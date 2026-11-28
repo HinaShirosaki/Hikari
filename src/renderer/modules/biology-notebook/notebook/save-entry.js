@@ -53,14 +53,26 @@ function createNotebookSaveEntry({
   setEditingEntryId,
   getExperimentNameSourceDraft,
   getExperimentNameGeneratedAtDraft,
-  getExperimentNameGeneratedModelDraft
+  getExperimentNameGeneratedModelDraft,
+  getCurrentDraftSnapshot = () => '',
+  setSavedDraftSnapshot = () => {},
+  getViewerRevision = () => 0,
+  refreshViewerChrome = () => {},
+  renderResultFileAttachments = () => {}
 } = {}) {
   const { notebookExperimentName, notebookResult } = elements;
+  // Writes run one at a time, in the order they were read.
+  let commitChain = Promise.resolve();
 
+  function findStoredEntry(entryId) {
+    return entryId ? state.notebookEntries.find((item) => item.id === entryId && matchesType(item)) || null : null;
+  }
+
+  // options.quiet is the autosave: no page-name generation, no redraw of the
+  // page (the user is still typing in it), only the header and rail refresh.
   async function saveEntry(options = {}) {
-    const editingEntry = getEditingEntryId()
-      ? state.notebookEntries.find((item) => item.id === getEditingEntryId() && matchesType(item))
-      : null;
+    const quiet = Boolean(options.quiet);
+    const editingEntry = findStoredEntry(getEditingEntryId());
     const project = resolveViewerProject(editingEntry);
     const selectedProtocol = findSelectedProtocol();
     const baseProtocol = resolveViewerProtocol(editingEntry) || selectedProtocol;
@@ -82,9 +94,42 @@ function createNotebookSaveEntry({
     );
     // Values accepted from a previous run (Tab on ghost text), kept as provenance.
     const carriedOver = collectCarriedOverKeys().filter((key) => values[key]);
-    await maybeGenerateNotebookPageName({ protocol, values });
-    const entryId = editingEntry?.id || createId();
-    const selectedResultFiles = getSelectedNotebookResultFiles();
+    if (!quiet) await maybeGenerateNotebookPageName({ protocol, values });
+
+    // Everything else read from the page is read here, before any further
+    // await: by the time the write runs, another page may be on screen.
+    const entryId = getEditingEntryId() || createId();
+    // A draft keeps one id from its first autosave on, so later saves update it.
+    if (quiet && !getEditingEntryId()) setEditingEntryId(entryId);
+    const page = {
+      entryId,
+      project,
+      protocol,
+      baseProtocol,
+      values,
+      carriedOver,
+      selectedResultFiles: getSelectedNotebookResultFiles(),
+      resultText: String(options.resultText ?? notebookResult.value).trim(),
+      resultTables: resultTableController.getCurrentTables(),
+      toolCalculations: toolSidebarController.getCalculations(),
+      sampleLinks: collectNotebookSampleLinks(editingEntry, protocol),
+      currentExperimentName: String(notebookExperimentName?.value || '').trim(),
+      experimentNameSource: normalizeNotebookExperimentNameSource(getExperimentNameSourceDraft()) || 'protocol',
+      experimentNameGeneratedAt: getExperimentNameGeneratedAtDraft(),
+      experimentNameGeneratedModel: getExperimentNameGeneratedModelDraft(),
+      snapshot: quiet ? getCurrentDraftSnapshot() : '',
+      viewerRevision: getViewerRevision()
+    };
+    const run = commitChain.then(() => commitEntry(page, options));
+    commitChain = run.catch(() => {});
+    return run;
+  }
+
+  async function commitEntry(page, options = {}) {
+    // Re-read the stored record: fields this page does not edit (state,
+    // executedAt, links written by other modules) may have changed meanwhile.
+    const editingEntry = findStoredEntry(page.entryId);
+    const { entryId, project, protocol, selectedResultFiles } = page;
     const existingResultFiles = Array.isArray(editingEntry?.resultFiles)
       ? editingEntry.resultFiles.map((name) => String(name || '').trim()).filter(Boolean)
       : [];
@@ -125,33 +170,32 @@ function createNotebookSaveEntry({
       importedResultFileRecords,
       selectedResultFiles
     });
-    const resultTables = resultTableController.getCurrentTables();
 
     const baseEntry = buildSaveableNotebookEntry({
       editingEntry,
       project,
       protocol,
-      baseProtocol,
+      baseProtocol: page.baseProtocol,
       notebookType,
       entryId,
-      values,
-      resultText: String(options.resultText ?? notebookResult.value).trim(),
-      resultTables,
-      toolCalculations: toolSidebarController.getCalculations(),
-      sampleLinks: collectNotebookSampleLinks(editingEntry, protocol),
+      values: page.values,
+      resultText: page.resultText,
+      resultTables: page.resultTables,
+      toolCalculations: page.toolCalculations,
+      sampleLinks: page.sampleLinks,
       resultFiles,
       resultFileRecords,
       storageFolder,
-      currentExperimentName: String(notebookExperimentName?.value || '').trim(),
+      currentExperimentName: page.currentExperimentName,
       nowIso: new Date().toISOString()
     });
-    const experimentNameSource = normalizeNotebookExperimentNameSource(getExperimentNameSourceDraft()) || 'protocol';
+    const experimentNameSource = page.experimentNameSource;
     const entry = {
       ...baseEntry,
-      ...(carriedOver.length ? { carriedOver } : {}),
+      ...(page.carriedOver.length ? { carriedOver: page.carriedOver } : {}),
       experimentNameSource,
-      experimentNameGeneratedAt: experimentNameSource === 'generated' ? getExperimentNameGeneratedAtDraft() : '',
-      experimentNameGeneratedModel: experimentNameSource === 'generated' ? getExperimentNameGeneratedModelDraft() : '',
+      experimentNameGeneratedAt: experimentNameSource === 'generated' ? page.experimentNameGeneratedAt : '',
+      experimentNameGeneratedModel: experimentNameSource === 'generated' ? page.experimentNameGeneratedModel : '',
       agentAppendProposalIds: Array.from(new Set([
         ...(Array.isArray(editingEntry?.agentAppendProposalIds) ? editingEntry.agentAppendProposalIds : []),
         String(options.agentAppendProposalId || '').trim()
@@ -160,13 +204,32 @@ function createNotebookSaveEntry({
 
     // Merge over the stored record so fields this editor does not own (links
     // written by Gel, workflows, the agent) survive the save.
-    const index = editingEntry
-      ? state.notebookEntries.findIndex((item) => item.id === editingEntry.id)
-      : -1;
+    const index = state.notebookEntries.findIndex((item) => item.id === entryId && matchesType(item));
+    const previousName = index >= 0 ? state.notebookEntries[index].experimentName : null;
     if (index >= 0) {
       state.notebookEntries[index] = { ...state.notebookEntries[index], ...entry };
     } else {
       state.notebookEntries.push(entry);
+    }
+    const stored = index >= 0 ? state.notebookEntries[index] : entry;
+
+    if (options.quiet) {
+      persist();
+      const stillOpen = getEditingEntryId() === entryId && getViewerRevision() === page.viewerRevision;
+      if (stillOpen) {
+        setSavedDraftSnapshot(page.snapshot);
+        if (selectedResultFiles.length) {
+          clearPendingNotebookResultFiles();
+          renderResultFileAttachments(stored);
+        }
+        refreshViewerChrome(stored);
+      }
+      if (index < 0 || previousName !== stored.experimentName) entryListRenderer.renderEntries();
+      if (typeof onNotebookEntriesChanged === 'function') {
+        onNotebookEntriesChanged();
+      }
+      if (index < 0 && stored.notebookState === 'executed') onEntryExecuted(stored);
+      return stored;
     }
 
     setEditingEntryId(entry.id);

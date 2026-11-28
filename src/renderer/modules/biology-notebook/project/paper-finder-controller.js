@@ -4,6 +4,7 @@ const i18nUi = createPresentation("notebook");
 import { showTransientNotice } from '../../../lib/notify.js';
 import { asArray, ensureObject } from '../../../lib/normalize.js';
 import { escapeHtml } from '../../../lib/html.js';
+import { setNotebookText } from '../localization.js';
 
 function cleanText(value) {
   return String(value || '').trim();
@@ -138,8 +139,56 @@ export function createProjectPaperFinderController({
       toggleBtn: findElement('[data-paper-finder-toggle]'),
       removeBtn: findElement('[data-paper-finder-remove]'),
       status: findElement('[data-paper-finder-status]'),
-      results: findElement('[data-paper-finder-results]')
+      results: findElement('[data-paper-finder-results]'),
+      panel: findElement('[data-paper-finder-panel]'),
+      summary: findElement('[data-paper-finder-summary]'),
+      expandBtn: findElement('[data-paper-finder-expand]'),
+      expandLabel: findElement('[data-paper-finder-expand-label]')
     };
+  }
+
+  // The panel folds to one row: "Set up" when nothing is scheduled, otherwise
+  // the saved schedule in words with Run now / Pause / Edit schedule. The
+  // summary is taken from the fields right after they load a saved task, so
+  // edits that were never saved do not show up in it.
+  let savedScheduleSummary = null;
+
+  function describeSchedule(controls) {
+    const count = Math.max(1, Number(controls.frequencyValue?.value) || 1);
+    const unit = controls.frequencyUnit?.value || 'week';
+    const [hours, minutes] = String(controls.time?.value || '09:00').split(':').map(Number);
+    const time = new Date(2000, 0, 1, hours || 0, minutes || 0).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const weekday = String(controls.weekday?.selectedOptions?.[0]?.textContent || '').trim();
+    const day = String(controls.monthday?.value || '1');
+    const key = unit === 'day' ? 'day' : unit === 'month' ? 'month' : 'week';
+    return { key: `paperFinder.summary.${key}${count > 1 ? 's' : ''}`, params: { count, time, weekday, day } };
+  }
+
+  function syncFoldedRow() {
+    const controls = elements();
+    if (!controls.panel) return;
+    const collapsed = controls.panel.dataset.collapsed !== 'false';
+    const hasTask = Boolean(activeTask?.id);
+    if (controls.summary) {
+      if (hasTask && savedScheduleSummary) setNotebookText(controls.summary, savedScheduleSummary.key, savedScheduleSummary.params);
+      else setNotebookText(controls.summary, 'paperFinder.hint');
+    }
+    if (controls.expandBtn) {
+      controls.expandBtn.setAttribute('aria-expanded', String(!collapsed));
+      controls.expandBtn.classList.toggle('primary-btn', collapsed && !hasTask);
+      controls.expandBtn.classList.toggle('ghost-btn', !(collapsed && !hasTask));
+    }
+    if (controls.expandLabel) {
+      setNotebookText(controls.expandLabel, !collapsed ? 'paperFinder.close' : hasTask ? 'paperFinder.editSchedule' : 'paperFinder.setUp');
+    }
+  }
+
+  function setCollapsed(collapsed) {
+    const controls = elements();
+    if (!controls.panel) return;
+    controls.panel.dataset.collapsed = String(collapsed);
+    syncFoldedRow();
+    if (!collapsed) controls.requirements?.focus?.();
   }
 
   function syncScheduleFields() {
@@ -223,6 +272,7 @@ export function createProjectPaperFinderController({
     if (controls.toggleBtn && hasTask) {
       i18nUi.setText(controls.toggleBtn, (activeTask.enabled === false ? i18nUi.message("Resume") : i18nUi.message("Pause")));
     }
+    syncFoldedRow();
   }
 
   function hydrateFields(task = null) {
@@ -258,6 +308,8 @@ export function createProjectPaperFinderController({
       controls.requirements.value = cleanText(config.requirements);
     }
     syncScheduleFields();
+    savedScheduleSummary = task ? describeSchedule(controls) : null;
+    syncFoldedRow();
   }
 
   function taskMatchesProject(task, project) {
@@ -369,6 +421,7 @@ export function createProjectPaperFinderController({
       }
       syncTask(response.task);
       hydrateFields(response.task);
+      setCollapsed(true);
       setStatus(i18nUi.text("Schedule saved. Results will remain metadata-only."));
       onTaskChanged(response.task);
       return response.task;
@@ -482,7 +535,9 @@ export function createProjectPaperFinderController({
 
   function onHostClick(event) {
     const target = event?.target;
-    if (target?.closest?.('[data-paper-finder-run]') || target?.dataset?.paperFinderRun !== undefined) {
+    if (target?.closest?.('[data-paper-finder-expand]')) {
+      setCollapsed(elements().panel?.dataset.collapsed === 'false');
+    } else if (target?.closest?.('[data-paper-finder-run]') || target?.dataset?.paperFinderRun !== undefined) {
       void runNow();
     } else if (target?.closest?.('[data-paper-finder-toggle]') || target?.dataset?.paperFinderToggle !== undefined) {
       void toggleEnabled();
@@ -512,6 +567,7 @@ export function createProjectPaperFinderController({
     load,
     remove,
     runNow,
+    setCollapsed,
     save,
     syncScheduleFields,
     syncTask,

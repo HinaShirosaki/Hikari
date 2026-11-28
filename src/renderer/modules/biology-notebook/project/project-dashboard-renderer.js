@@ -6,6 +6,7 @@ import { getGelAnalyses } from '../../../lib/gel-records.js';
 import { summarizeNotebookResultTables } from '../../../lib/notebook-result-tables.js';
 import { createDashboardRecords } from './dashboard-records.js';
 import { createDashboardContributions } from './dashboard-contributions.js';
+import { notebookMessage } from '../localization.js';
 
 const CONTRIBUTION_WEEK_COUNT = 22;
 
@@ -69,7 +70,10 @@ export function createProjectDashboardRenderer({ state, safeText } = {}) {
         label: day.date.toLocaleDateString([], { month: 'short' })
       });
     });
-    return labels.map((label) => `
+    // Same rule as Home: a label needs three columns, so a partial first month
+    // is dropped rather than drawn over the next one ("May"+"Jun" → "Majun").
+    const visible = labels.filter((label, index) => !labels[index + 1] || labels[index + 1].column - label.column >= 3);
+    return visible.map((label) => `
       <span class="project-contribution-month-label" style="grid-column: ${label.column} / span ${Math.min(3, CONTRIBUTION_WEEK_COUNT - label.column + 1)}; grid-row: 1;">${escapeText(label.label)}</span>
     `).join('');
   }
@@ -131,19 +135,30 @@ export function createProjectDashboardRenderer({ state, safeText } = {}) {
     `;
   }
 
+  // Read mode shows the description as text; Edit swaps in the textarea, which saves as you type. An empty
+  // description is one "Add a description" line instead of a blank box.
   function renderProjectDescriptionEditor(project) {
+    const description = String(project?.description || '');
+    const hasText = Boolean(description.trim());
     return `
-      <section class="panel project-description-panel" aria-labelledby="project-description-heading">
-        <div class="project-panel-copy">
+      <section class="panel project-description-panel" aria-labelledby="project-description-heading" data-project-description-panel data-mode="${hasText ? 'read' : 'empty'}">
+        <div class="project-panel-copy project-description-head">
           <h3 id="project-description-heading">${i18nUi.html("Project Description")}</h3>
+          <button type="button" class="ghost-btn project-description-mode" data-project-description-mode>${notebookMessage('project.descriptionEdit')}</button>
         </div>
+        <div class="project-description-preview" data-project-description-preview>${escapeText(description)}</div>
+        <button type="button" class="project-description-add" data-project-description-add>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
+          <span class="project-description-add-label">${notebookMessage('project.descriptionAdd')}</span>
+          <span class="project-description-add-hint">${notebookMessage('project.descriptionAddHint')}</span>
+        </button>
         <textarea
           class="project-description-input"
           data-project-description="${escapeText(project?.id || '')}"
-          rows="6"
+          rows="4"
           aria-label="Project description"
           placeholder="Add project notes, goals, or context"
-        >${escapeText(project?.description || '')}</textarea>
+        >${escapeText(description)}</textarea>
       </section>
     `;
   }
@@ -163,19 +178,24 @@ export function createProjectDashboardRenderer({ state, safeText } = {}) {
       return `<option value="${day}">${day}</option>`;
     }).join('');
     return `
-      <section class="panel project-paper-finder-panel" aria-labelledby="project-paper-finder-heading" data-requires-agent>
+      <section class="panel project-paper-finder-panel" aria-labelledby="project-paper-finder-heading" data-requires-agent data-paper-finder-panel data-collapsed="true">
         <div class="project-panel-head project-paper-finder-head">
           <div class="project-panel-copy">
             <h3 id="project-paper-finder-heading">${i18nUi.html("Paper Finder")}</h3>
             <span class="project-paper-finder-state" data-paper-finder-state data-state="none">${i18nUi.html("Not scheduled")}</span>
+            <span class="project-paper-finder-summary" data-paper-finder-summary>${notebookMessage('paperFinder.hint')}</span>
           </div>
           <div class="project-paper-finder-task-actions">
             <button type="button" class="ghost-btn" data-paper-finder-run hidden>${i18nUi.html("Run now")}</button>
             <button type="button" class="ghost-btn" data-paper-finder-toggle hidden>${i18nUi.html("Pause")}</button>
             <button type="button" class="ghost-btn danger-btn" data-paper-finder-remove hidden>${i18nUi.html("Remove")}</button>
+            <button type="button" class="primary-btn project-paper-finder-expand" data-paper-finder-expand aria-expanded="false" aria-controls="project-paper-finder-form">
+              <span data-paper-finder-expand-label>${notebookMessage('paperFinder.setUp')}</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"></path></svg>
+            </button>
           </div>
         </div>
-        <form class="project-paper-finder-form" data-paper-finder-form data-project-id="${escapeText(project?.id || '')}">
+        <form id="project-paper-finder-form" class="project-paper-finder-form" data-paper-finder-form data-project-id="${escapeText(project?.id || '')}">
           <label class="project-paper-finder-requirements">
             <span>${i18nUi.html("Requirements")} <span class="small-note">${i18nUi.html("(optional)")}</span></span>
             <textarea
@@ -237,8 +257,8 @@ export function createProjectDashboardRenderer({ state, safeText } = {}) {
               <button type="submit" class="primary-btn project-paper-finder-save" data-paper-finder-save>${i18nUi.html("Schedule")}</button>
             </div>
           </fieldset>
-          <span class="small-note project-paper-finder-status" role="status" aria-live="polite" data-paper-finder-status></span>
         </form>
+        <span class="small-note project-paper-finder-status" role="status" aria-live="polite" data-paper-finder-status></span>
         <div class="project-paper-finder-results" data-paper-finder-results hidden></div>
       </section>
     `;

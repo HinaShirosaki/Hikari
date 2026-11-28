@@ -1,8 +1,8 @@
 import { createPresentation } from "../../../lib/i18n/presentation.js";
 import "../localization.js";
 const i18nUi = createPresentation("notebook");
-import { setNotebookText, setNotebookAttribute } from '../localization.js';
-import { resolveEntryExperimentName } from '../entry/entry-helpers.js';
+import { setNotebookText, setNotebookAttribute, notebookMessage } from '../localization.js';
+import { normalizeNotebookState, resolveEntryExperimentName } from '../entry/entry-helpers.js';
 import { buildProtocolStepsHtml, buildViewerMetaHtml } from '../entry/viewer-renderer.js';
 import { buildPlaceholderPrefill } from '../protocol/placeholder-prefill.js';
 import { resolveSampleTypeForPlaceholder } from '../samples/sample-helpers.js';
@@ -46,7 +46,9 @@ function createNotebookViewerRender({
   setActiveProjectDashboardId,
   setSavedDraftSnapshot,
   getSampleLinkDrafts,
-  setSampleLinkDrafts
+  setSampleLinkDrafts,
+  bumpViewerRevision = () => {},
+  afterPendingSave = (run) => run()
 } = {}) {
   const {
     notebookEmptyState,
@@ -59,8 +61,52 @@ function createNotebookViewerRender({
     notebookResult,
     notebookSteps,
     saveNotebookBtn,
-    clarifySaveNotebookBtn
+    clarifySaveNotebookBtn,
+    notebookPageStatus,
+    notebookSaveStatus,
+    notebookProtocolSummary
   } = elements;
+  const protocolSection = notebookSteps?.closest?.('details') || null;
+  let summaryProtocol = null;
+
+  // The state pill beside the title; a draft that was never saved has none.
+  function syncPageStatus(entry) {
+    if (!notebookPageStatus) return;
+    const pageState = entry ? normalizeNotebookState(entry.notebookState) : '';
+    notebookPageStatus.hidden = !pageState;
+    if (!pageState) return;
+    notebookPageStatus.dataset.state = pageState;
+    setNotebookText(notebookPageStatus, `state.${pageState}`);
+  }
+
+  // Header bits that follow the stored record. An autosave refreshes only these,
+  // so the page being typed in is never redrawn.
+  function refreshViewerChrome(entry) {
+    i18nUi.setHtml(notebookProtocolMeta, buildViewerMetaHtml({ entry }));
+    syncPageStatus(entry);
+    protocolEditor.syncControls(resolveViewerProtocol(entry), entry);
+  }
+
+  // The closed Protocol row still says what ran: name, step count, and the
+  // values filled in. Read from the page, so it follows edits made since.
+  function renderProtocolSummary() {
+    if (!notebookProtocolSummary) return;
+    const tokens = typeof notebookSteps?.querySelectorAll === 'function'
+      ? [...notebookSteps.querySelectorAll('.inline-placeholder-token:not(.is-empty)')] : [];
+    const filled = [...new Set(tokens.map((token) => String(token.textContent || '').trim()).filter(Boolean))].slice(0, 6);
+    const count = Array.isArray(summaryProtocol?.steps) ? summaryProtocol.steps.length : 0;
+    const name = String(summaryProtocol?.name || '').trim();
+    i18nUi.setHtml(notebookProtocolSummary, [
+      name ? `<span class="biology-notebook-protocol-summary-name">${safeText(name)}</span>` : '',
+      count ? `<span class="biology-notebook-protocol-summary-count">${notebookMessage(count === 1 ? 'viewer.stepCount.one' : 'viewer.stepCount.other', { count })}</span>` : '',
+      filled.length ? `<span class="biology-notebook-protocol-summary-values">${filled.map((value) => `<span>${safeText(value)}</span>`).join('')}</span>` : ''
+    ].join(''));
+  }
+  protocolSection?.addEventListener?.('toggle', () => {
+    if (!protocolSection.open) renderProtocolSummary();
+  });
+
+
 
   function renderProtocolViewer({
     protocol,
@@ -73,6 +119,7 @@ function createNotebookViewerRender({
     preserveToolCalculations = false,
     markSavedBaseline = true
   }) {
+    bumpViewerRevision();
     hideProjectDashboard();
     setPageStarterVisible(!entry && !isSavedEntry);
     notebookProtocolArea.hidden = false;
@@ -92,6 +139,8 @@ function createNotebookViewerRender({
     notebookProtocolMeta.removeAttribute?.('data-i18n');
     notebookProtocolMeta.removeAttribute?.('data-i18n-params');
     i18nUi.setHtml(notebookProtocolMeta, buildViewerMetaHtml({ entry }));
+    syncPageStatus(entry);
+    if (notebookSaveStatus) notebookSaveStatus.hidden = true;
 
     if (entry) {
       seedSampleLinkDrafts(entry);
@@ -110,6 +159,11 @@ function createNotebookViewerRender({
       samplePlaceholderTypeAliases: SAMPLE_PLACEHOLDER_TYPE_ALIASES,
       getSampleLink: (key) => getSampleLinkDrafts().get(key)
     }));
+    summaryProtocol = protocol;
+    renderProtocolSummary();
+    // An executed page opens on its results; planned and suggested pages keep
+    // the steps open because that is where the work happens.
+    if (protocolSection) protocolSection.open = !(entry && normalizeNotebookState(entry.notebookState) === 'executed');
 
     notebookResult.value = entry?.result || '';
     notesPreview?.refresh({ reset: true });
@@ -150,6 +204,10 @@ function createNotebookViewerRender({
   }
 
   function showProjectDashboard(projectId, projectName = '') {
+    return afterPendingSave(() => showProjectDashboardNow(projectId, projectName));
+  }
+
+  function showProjectDashboardNow(projectId, projectName = '') {
     const project = findDashboardProject(projectId, projectName);
     if (!project || !notebookProjectDashboard) {
       return;
@@ -217,8 +275,11 @@ function createNotebookViewerRender({
     if (!preserveProjectDashboard) {
       hideProjectDashboard();
     }
+    bumpViewerRevision();
     setPageStarterVisible(true);
     notebookProtocolArea.hidden = true;
+    syncPageStatus(null);
+    if (notebookSaveStatus) notebookSaveStatus.hidden = true;
     protocolEditor.clearDraft();
     setSampleLinkDrafts(new Map());
     sampleLinkMenu.close();
@@ -282,8 +343,8 @@ function createNotebookViewerRender({
     if (!saveNotebookBtn) {
       return;
     }
+    // A menu item with its own visible label: no hover caption.
     setNotebookAttribute(saveNotebookBtn, 'aria-label', label);
-    setNotebookAttribute(saveNotebookBtn, 'data-hover-caption', label);
     saveNotebookBtn.removeAttribute('title');
     const accessibleLabel = saveNotebookBtn.querySelector('.sr-only');
     if (accessibleLabel) {
@@ -293,6 +354,7 @@ function createNotebookViewerRender({
 
   return {
     renderProtocolViewer,
+    refreshViewerChrome,
     hideProjectDashboard,
     showProjectDashboard,
     loadPaperFinderForProject,

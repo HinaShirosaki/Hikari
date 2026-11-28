@@ -16,8 +16,13 @@ function createNotebookDraftState() {
   let pageNameGenerationPendingRevision = -1;
   let pageNameGenerationPromise = null;
   let notebookTitleRenameStartValue = '';
+  // Bumped whenever the viewer is redrawn, so a save that finishes later can
+  // tell whether the page it read is still the one on screen.
+  let viewerRevision = 0;
 
   return {
+    getViewerRevision: () => viewerRevision,
+    bumpViewerRevision: () => ++viewerRevision,
     getEditingEntryId: () => editingEntryId,
     setEditingEntryId: (next) => { editingEntryId = next; },
     getActiveProjectDashboardId: () => activeProjectDashboardId,

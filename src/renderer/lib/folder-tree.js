@@ -378,3 +378,52 @@ export function startInlineRename(target, {
   input.select?.();
   return input;
 }
+
+// Keyboard for a rail tree: ↑/↓ move between visible rows, Home/End jump,
+// ←/→ fold or unfold a folder row. Enter and Space are the rows' own button
+// activation. Row actions usually redraw the list, so focus is put back on
+// the same row (found again by its data-* attributes) afterwards.
+const FOLDER_TREE_ROW = '.folder-tree-template__main, .folder-tree-template__leaf-control';
+
+export function bindFolderTreeKeyboard(listEl) {
+  if (!listEl?.addEventListener) return () => {};
+  const visibleRows = () => [...listEl.querySelectorAll(FOLDER_TREE_ROW)]
+    .filter((row) => row.getClientRects?.().length > 0);
+  const identify = (row) => [...row.attributes]
+    .filter((attribute) => attribute.name.startsWith('data-') && attribute.value)
+    .map((attribute) => `[${attribute.name}="${CSS.escape(attribute.value)}"]`)
+    .join('');
+  function keepFocusOn(row) {
+    const selector = identify(row);
+    if (!selector) return;
+    setTimeout(() => {
+      if (listEl.contains(document.activeElement)) return;
+      listEl.querySelector(`:is(${FOLDER_TREE_ROW})${selector}`)?.focus();
+    }, 0);
+  }
+  function onKeydown(event) {
+    const row = event.target?.closest?.(FOLDER_TREE_ROW);
+    if (!row || !listEl.contains(row) || event.altKey || event.metaKey || event.ctrlKey) return;
+    const rows = visibleRows();
+    const index = rows.indexOf(row);
+    const move = (next) => {
+      event.preventDefault();
+      rows[Math.max(0, Math.min(rows.length - 1, next))]?.focus();
+    };
+    if (event.key === 'ArrowDown') move(index + 1);
+    else if (event.key === 'ArrowUp') move(index - 1);
+    else if (event.key === 'Home') move(0);
+    else if (event.key === 'End') move(rows.length - 1);
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      const toggle = row.closest('.folder-tree-template__row')?.querySelector('[data-folder-tree-toggle]');
+      if (!toggle || (toggle.getAttribute('aria-expanded') === 'true') !== (event.key === 'ArrowLeft')) return;
+      event.preventDefault();
+      toggle.click();
+      keepFocusOn(row);
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      keepFocusOn(row);
+    }
+  }
+  listEl.addEventListener('keydown', onKeydown);
+  return () => listEl.removeEventListener('keydown', onKeydown);
+}

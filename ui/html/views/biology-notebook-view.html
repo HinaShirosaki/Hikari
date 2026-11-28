@@ -5,6 +5,7 @@
             <button id="biology-notebook-new-experiment-btn" class="primary-btn biology-notebook-new-experiment-btn" type="button" aria-haspopup="dialog" aria-controls="biology-notebook-experiment-dialog-overlay">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
               <span data-i18n="notebook.action.newExperiment">New experiment</span>
+              <kbd class="biology-notebook-shortcut-chip" data-notebook-shortcut="N" aria-hidden="true">⌘N</kbd>
             </button>
             <div class="biology-notebook-project-list-head">
               <h2 data-i18n="notebook.rail.projects">Projects</h2>
@@ -15,6 +16,12 @@
             </div>
           </div>
           <div id="biology-notebook-entry-list" class="biology-notebook-page-list left-rail-template__scroll folder-tree-template"></div>
+          <div class="biology-notebook-key-hints" aria-hidden="true">
+              <span><kbd>↑</kbd><kbd>↓</kbd><span data-i18n="notebook.rail.keys.move">move</span></span>
+              <span><kbd>←</kbd><kbd>→</kbd><span data-i18n="notebook.rail.keys.fold">fold</span></span>
+              <span><kbd>↵</kbd><span data-i18n="notebook.rail.keys.open">open</span></span>
+              <span><kbd data-notebook-shortcut="N">⌘N</kbd><span data-i18n="notebook.rail.keys.new">new</span></span>
+            </div>
           <div id="biology-notebook-project-context-menu" class="biology-notebook-context-menu" hidden>
             <button id="biology-notebook-add-project-btn" class="biology-notebook-context-item" type="button" data-i18n="notebook.action.newProject">New project</button>
           </div>
@@ -41,9 +48,15 @@
           <div id="biology-notebook-protocol-area" class="panel biology-notebook-viewer" hidden>
             <div class="biology-notebook-viewer-head">
               <div class="biology-notebook-viewer-copy">
-                <textarea id="biology-notebook-experiment-name" class="biology-notebook-title-editor" rows="1" spellcheck="false" placeholder="Name this specific experiment" aria-label="Experiment Name" hidden data-i18n-aria-label="notebook.viewer.nameLabel" data-i18n-placeholder="notebook.viewer.namePlaceholder"></textarea>
-                <h3 id="biology-notebook-protocol-title" class="biology-notebook-title-display" title="Double-click to rename" data-i18n-title="notebook.viewer.rename"></h3>
-                <p id="biology-notebook-protocol-meta" class="small-note"><span data-i18n="notebook.full.a8e5da10">Select a notebook page or start a new one.</span></p>
+                <div class="biology-notebook-title-row">
+                  <textarea id="biology-notebook-experiment-name" class="biology-notebook-title-editor" rows="1" spellcheck="false" placeholder="Name this specific experiment" aria-label="Experiment Name" hidden data-i18n-aria-label="notebook.viewer.nameLabel" data-i18n-placeholder="notebook.viewer.namePlaceholder"></textarea>
+                  <h3 id="biology-notebook-protocol-title" class="biology-notebook-title-display" title="Double-click to rename" data-i18n-title="notebook.viewer.rename"></h3>
+                  <span id="biology-notebook-page-status" class="biology-notebook-page-status" hidden></span>
+                </div>
+                <div class="biology-notebook-meta-row">
+                  <p id="biology-notebook-protocol-meta" class="small-note"><span data-i18n="notebook.full.a8e5da10">Select a notebook page or start a new one.</span></p>
+                  <p id="biology-notebook-save-status" class="small-note biology-notebook-save-status" role="status" aria-live="polite" hidden></p>
+                </div>
               </div>
               <div class="biology-notebook-viewer-actions" aria-label="Notebook page actions" data-i18n-aria-label="notebook.viewer.actions">
                 <button id="biology-notebook-edit-protocol-btn" class="ghost-btn biology-notebook-viewer-icon-btn" type="button" aria-label="Edit page copy" data-hover-caption="Edit page copy" hidden data-i18n-aria-label="notebook.action.editCopy" data-i18n-hover-caption="notebook.action.editCopy">
@@ -66,47 +79,58 @@
                   </svg>
                   <span class="sr-only" data-i18n="notebook.action.cancelCopy">Cancel page edit</span>
                 </button>
-                <button id="biology-notebook-take-into-plan-btn" class="primary-btn biology-notebook-viewer-icon-btn" type="button" aria-label="Take Into Plan" data-hover-caption="Take Into Plan" hidden data-i18n-aria-label="notebook.action.plan" data-i18n-hover-caption="notebook.action.plan">
+                <button id="biology-notebook-take-into-plan-btn" class="primary-btn biology-notebook-state-btn" type="button" hidden>
                   <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false">
                     <rect x="4" y="5.5" width="16" height="15" rx="2"></rect>
                     <path d="M8 3.5v4M16 3.5v4M4 10h16"></path>
                     <path d="m8.5 15 2.5 2.5 4.5-4.5"></path>
                   </svg>
-                  <span class="sr-only" data-i18n="notebook.action.plan">Take Into Plan</span>
+                  <span data-i18n="notebook.action.plan">Add to plan</span>
                 </button>
-                <button id="biology-notebook-mark-executed-btn" class="primary-btn biology-notebook-viewer-icon-btn" type="button" aria-label="Executed" data-hover-caption="Executed" hidden data-i18n-aria-label="notebook.meta.executed" data-i18n-hover-caption="notebook.meta.executed">
+                <button id="biology-notebook-mark-executed-btn" class="primary-btn biology-notebook-state-btn" type="button" hidden>
                   <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false">
                     <circle cx="12" cy="12" r="8.25"></circle>
                     <path d="m8.25 12.25 2.4 2.4 5.1-5.1"></path>
                   </svg>
-                  <span class="sr-only" data-i18n="notebook.meta.executed">Executed</span>
+                  <span data-i18n="notebook.action.markExecuted">Mark executed</span>
                 </button>
-                <button id="biology-notebook-export-btn" class="ghost-btn biology-notebook-viewer-icon-btn" type="button" aria-label="Export PDF" data-hover-caption="Export PDF" hidden data-i18n-aria-label="notebook.action.export" data-i18n-hover-caption="notebook.action.export">
+                <button id="biology-notebook-more-btn" class="ghost-btn biology-notebook-viewer-icon-btn" type="button" popovertarget="biology-notebook-more-menu" aria-haspopup="menu" aria-label="More page actions" data-hover-caption="More page actions" data-i18n-aria-label="notebook.action.more" data-i18n-hover-caption="notebook.action.more">
                   <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false">
-                    <path d="M6 3.75h8l4 4v12.5H6V3.75Z"></path>
-                    <path d="M14 3.75v4h4"></path>
-                    <path d="M12 10v6"></path>
-                    <path d="m9.5 13.5 2.5 2.5 2.5-2.5"></path>
+                    <circle cx="6" cy="12" r="1.1"></circle>
+                    <circle cx="12" cy="12" r="1.1"></circle>
+                    <circle cx="18" cy="12" r="1.1"></circle>
                   </svg>
-                  <span class="sr-only" data-i18n="notebook.action.export">Export PDF</span>
                 </button>
-                <button id="biology-notebook-print-btn" class="ghost-btn biology-notebook-viewer-icon-btn" type="button" aria-label="Print" data-hover-caption="Print" hidden data-i18n-aria-label="notebook.action.print" data-i18n-hover-caption="notebook.action.print">
-                  <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false">
-                    <path d="M7 8V4.75h10V8"></path>
-                    <rect x="6" y="14" width="12" height="5.25" rx="1"></rect>
-                    <path d="M6.5 17H5.25A2.25 2.25 0 0 1 3 14.75v-4A2.25 2.25 0 0 1 5.25 8.5h13.5A2.25 2.25 0 0 1 21 10.75v4A2.25 2.25 0 0 1 18.75 17H17.5"></path>
-                    <path d="M8.25 16.5h7.5"></path>
-                  </svg>
-                  <span class="sr-only" data-i18n="notebook.action.print">Print</span>
-                </button>
-                <button id="save-biology-notebook-btn" class="ghost-btn biology-notebook-viewer-icon-btn" type="button" aria-label="Save notebook page" data-hover-caption="Save notebook page" data-i18n-aria-label="notebook.action.save" data-i18n-hover-caption="notebook.action.save">
-                  <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false">
-                    <path d="M5 3.75h12.25L20 6.5v13.75H5V3.75Z"></path>
-                    <path d="M8 3.75v6h8v-6"></path>
-                    <rect x="8" y="13" width="8" height="7.25" rx="1"></rect>
-                  </svg>
-                  <span class="sr-only" data-i18n="notebook.action.save">Save notebook page</span>
-                </button>
+                <div id="biology-notebook-more-menu" class="biology-notebook-more-menu" popover="auto" role="menu" aria-label="More page actions" data-i18n-aria-label="notebook.action.more">
+                  <button id="biology-notebook-export-btn" class="biology-notebook-menu-item" type="button" role="menuitem" hidden>
+                    <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false">
+                      <path d="M6 3.75h8l4 4v12.5H6V3.75Z"></path>
+                      <path d="M14 3.75v4h4"></path>
+                      <path d="M12 10v6"></path>
+                      <path d="m9.5 13.5 2.5 2.5 2.5-2.5"></path>
+                    </svg>
+                    <span data-i18n="notebook.action.export">Export PDF</span>
+                  </button>
+                  <button id="biology-notebook-print-btn" class="biology-notebook-menu-item" type="button" role="menuitem" hidden>
+                    <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false">
+                      <path d="M7 8V4.75h10V8"></path>
+                      <rect x="6" y="14" width="12" height="5.25" rx="1"></rect>
+                      <path d="M6.5 17H5.25A2.25 2.25 0 0 1 3 14.75v-4A2.25 2.25 0 0 1 5.25 8.5h13.5A2.25 2.25 0 0 1 21 10.75v4A2.25 2.25 0 0 1 18.75 17H17.5"></path>
+                      <path d="M8.25 16.5h7.5"></path>
+                    </svg>
+                    <span data-i18n="notebook.action.print">Print</span>
+                  </button>
+                  <div class="biology-notebook-menu-separator" role="separator"></div>
+                  <button id="save-biology-notebook-btn" class="biology-notebook-menu-item" type="button" role="menuitem" aria-label="Save notebook page" data-i18n-aria-label="notebook.action.save">
+                    <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false">
+                      <path d="M5 3.75h12.25L20 6.5v13.75H5V3.75Z"></path>
+                      <path d="M8 3.75v6h8v-6"></path>
+                      <rect x="8" y="13" width="8" height="7.25" rx="1"></rect>
+                    </svg>
+                    <span data-i18n="notebook.action.saveNow">Save now</span>
+                    <kbd class="biology-notebook-menu-kbd" data-notebook-shortcut="S">⌘S</kbd>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -114,6 +138,7 @@
               <details class="biology-notebook-viewer-section" open>
                 <summary class="biology-notebook-viewer-section-summary">
                   <span data-i18n="notebook.viewer.protocol">Protocol</span>
+                  <span id="biology-notebook-protocol-summary" class="biology-notebook-protocol-summary"></span>
                   <span class="biology-notebook-viewer-section-chevron" aria-hidden="true"></span>
                 </summary>
                 <div class="biology-notebook-viewer-section-body">
@@ -153,12 +178,17 @@
                     <div id="biology-notebook-notes-preview" class="biology-notebook-notes-preview" role="region" aria-labelledby="biology-notebook-notes-label" hidden></div>
                     <div id="biology-notebook-notes-composer" class="biology-notebook-notes-composer">
                       <textarea id="biology-notebook-result" rows="4" placeholder="Path, summary, or notes" data-i18n-placeholder="notebook.viewer.notesPlaceholder"></textarea>
-                      <button id="clarify-save-biology-notebook-btn" class="ghost-btn biology-notebook-notes-clarify-btn hikari-agent-action" type="button" data-i18n="notebook.action.clarify">Clarify and Save</button>
+                      <button id="clarify-save-biology-notebook-btn" class="ghost-btn biology-notebook-notes-clarify-btn hikari-agent-action" type="button" data-i18n="notebook.action.clarify">Clarify</button>
                     </div>
                   </div>
-                  <label>
-                    <span data-i18n="notebook.viewer.files">Experiment Result Files</span>
-                    <input id="biology-notebook-result-file" type="file" multiple />
+                  <label class="biology-notebook-result-files-field">
+                    <span class="biology-notebook-result-files-label" data-i18n="notebook.viewer.files">Experiment Result Files</span>
+                    <input id="biology-notebook-result-file" class="biology-notebook-result-files-input" type="file" multiple />
+                    <span class="biology-notebook-result-files-drop" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" focusable="false"><path d="M12 15V4m0 0L8 8m4-4 4 4"></path><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path></svg>
+                      <span data-i18n="notebook.viewer.filesDrop">Drop result files here, or</span>
+                      <span class="biology-notebook-result-files-browse" data-i18n="notebook.viewer.filesBrowse">browse</span>
+                    </span>
                   </label>
                   <div id="biology-notebook-result-attachments" class="biology-notebook-result-attachments" aria-live="polite" hidden></div>
                 </div>

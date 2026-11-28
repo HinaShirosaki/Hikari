@@ -29,6 +29,63 @@
   display: none;
 }
 
+/* The file input stays in the label (the label opens the picker, and drops on
+   the page feed it); only the browser's "Choose Files" chrome is replaced. */
+.biology-notebook-result-files-field {
+  position: relative;
+  display: grid;
+  gap: var(--space-6);
+}
+
+.biology-notebook-result-files-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.biology-notebook-result-files-drop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-12) var(--space-16);
+  border: 1.5px dashed var(--theme-border);
+  border-radius: 10px;
+  background: var(--theme-surface-elevated);
+  color: var(--theme-text-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.biology-notebook-result-files-drop svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-right: var(--space-4);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.biology-notebook-result-files-browse {
+  color: var(--theme-accent);
+  font-weight: 600;
+}
+
+.biology-notebook-result-files-field:hover .biology-notebook-result-files-drop {
+  border-color: var(--theme-accent);
+  background: var(--theme-highlight);
+}
+
+.biology-notebook-result-files-field:has(:focus-visible) .biology-notebook-result-files-drop {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: 2px;
+}
+
+
 .biology-notebook-notes-field {
   display: grid;
   gap: var(--space-6);
@@ -217,6 +274,35 @@
 .biology-notebook-viewer-section-summary::-webkit-details-marker {
   display: none;
 }
+
+/* Name and step count always; the filled values only while the section is
+   closed, where they stand in for the steps. */
+.biology-notebook-protocol-summary {
+  display: contents;
+  font-weight: 400;
+}
+.biology-notebook-protocol-summary-name { color: var(--theme-text-strong); font-weight: 600; }
+.biology-notebook-protocol-summary-count { color: var(--theme-text-muted); font-size: var(--text-sm); }
+.biology-notebook-protocol-summary-values { display: none; flex-wrap: wrap; gap: var(--space-6); }
+.biology-notebook-protocol-summary-values > span {
+  padding: 0 var(--space-8);
+  border-radius: 6px;
+  background: var(--theme-accent-wash);
+  color: var(--theme-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.6;
+}
+.biology-notebook-viewer-section:not([open]) > .biology-notebook-viewer-section-summary {
+  flex-wrap: wrap;
+  row-gap: var(--space-6);
+  padding: var(--space-10) var(--space-14);
+  border: 1px solid var(--theme-border-soft);
+  border-radius: 10px;
+  background: var(--theme-surface-elevated);
+}
+.biology-notebook-viewer-section:not([open]) .biology-notebook-protocol-summary-values { display: inline-flex; }
+
 
 .biology-notebook-viewer-section-chevron {
   width: 0;
@@ -651,6 +737,14 @@
   gap: var(--space-6);
   margin-bottom: var(--space-8);
 }
+
+/* Steps are generic .card articles; the shared card spacing (18px padding plus
+   18px between cards) put a blank band under every one-line step. */
+#biology-notebook-view .notebook-steps > .card {
+  margin-top: 0;
+  padding-block: var(--space-4);
+}
+
 
 #biology-notebook-view .notebook-step-line {
   margin: 0;

@@ -108,7 +108,46 @@ function createNotebookProjectDashboard({
     updateProjectDescription(input.dataset.projectDescription, input.value);
   }
 
+  // Description panel modes: read (rendered text + Edit), empty (one "Add a
+  // description" line), edit (textarea + Done). Typing saves as before.
+  function setDescriptionMode(panel, mode) {
+    const input = panel.querySelector('[data-project-description]');
+    const preview = panel.querySelector('[data-project-description-preview]');
+    const button = panel.querySelector('[data-project-description-mode]');
+    if (mode === 'read' && !String(input?.value || '').trim()) mode = 'empty';
+    if (mode !== 'edit' && preview && input) {
+      preview.textContent = String(input.value || '');
+    }
+    panel.dataset.mode = mode;
+    if (button) setNotebookText(button, mode === 'edit' ? 'project.descriptionDone' : 'project.descriptionEdit');
+    if (mode === 'edit') {
+      input?.focus?.();
+      input?.setSelectionRange?.(input.value.length, input.value.length);
+    }
+  }
+
+  function onProjectDashboardDescriptionClick(event) {
+    const panel = event?.target?.closest?.('[data-project-description-panel]');
+    if (!panel) return;
+    if (event.target.closest('[data-project-description-mode]')) {
+      setDescriptionMode(panel, panel.dataset.mode === 'edit' ? 'read' : 'edit');
+    } else if (event.target.closest('[data-project-description-add]')
+      || (event.target.closest('[data-project-description-preview]') && !event.target.closest('a'))) {
+      setDescriptionMode(panel, 'edit');
+    }
+  }
+
+  function onProjectDashboardDescriptionKeydown(event) {
+    if (event?.key !== 'Escape' || !findProjectDescriptionInputTarget(event)) return;
+    const panel = event.target.closest('[data-project-description-panel]');
+    if (panel?.dataset.mode !== 'edit') return;
+    event.preventDefault();
+    setDescriptionMode(panel, 'read');
+  }
+
   return {
+    onProjectDashboardDescriptionClick,
+    onProjectDashboardDescriptionKeydown,
     matchesType,
     getEntryProject,
     getEntryProtocol,

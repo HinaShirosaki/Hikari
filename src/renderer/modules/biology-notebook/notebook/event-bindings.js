@@ -291,6 +291,10 @@ function bindNotebookEvents({
   elements.notebookEntryList?.addEventListener('click', onEntryListClick);
   elements.notebookProjectDashboard?.addEventListener('input', onProjectDashboardDescriptionInput);
   elements.notebookProjectDashboard?.addEventListener('change', onProjectDashboardDescriptionInput);
+  // The ⋯ menu is a native popover; picking an item closes it.
+  elements.notebookMoreMenu?.addEventListener('click', (event) => {
+    if (event?.target?.closest?.('button')) elements.notebookMoreMenu.hidePopover?.();
+  });
   elements.notebookExportBtn?.addEventListener('click', onExportButtonClick);
   elements.notebookPrintBtn?.addEventListener('click', onPrintButtonClick);
   elements.notebookMarkExecutedBtn?.addEventListener('click', markEntryExecuted);
