@@ -57,6 +57,10 @@ export function createProtocolSnapshotEditor({
     if (editorEl) {
       editorEl.hidden = !hasProtocol || !isEditing;
     }
+    // An executed page starts with the Protocol section closed; editing the
+    // page copy has to show it.
+    const section = editorEl?.closest?.('details');
+    if (section && hasProtocol && isEditing) section.open = true;
     if (stepsHost) {
       stepsHost.hidden = Boolean(hasProtocol && isEditing);
     }

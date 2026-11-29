@@ -33,7 +33,9 @@ function createNotebookEntryActions({
   getEntryProject,
   getEntryProtocol,
   syncPageStarterProject,
-  onProtocolChange
+  onProtocolChange,
+  // Runs a step after the open page is saved; see notebook/autosave.js.
+  afterPendingSave = (run) => run()
 } = {}) {
   const {
     notebookProjectSelect,
@@ -119,21 +121,28 @@ function createNotebookEntryActions({
     showProjectDashboard(projectFolder.dataset.notebookProjectId, projectFolder.dataset.notebookProjectName);
   }
 
+  // Export and print read the stored page, so the open page is saved first.
   function onExportButtonClick() {
     if (!getEditingEntryId()) {
       return;
     }
-    void linkedWorkActions.exportEntryPdf(getEditingEntryId());
+    afterPendingSave(() => { void linkedWorkActions.exportEntryPdf(getEditingEntryId()); });
   }
 
   function onPrintButtonClick() {
     if (!getEditingEntryId()) {
       return;
     }
-    void linkedWorkActions.exportEntryPdf(getEditingEntryId(), { print: true });
+    afterPendingSave(() => { void linkedWorkActions.exportEntryPdf(getEditingEntryId(), { print: true }); });
   }
 
+  // Opening a page redraws the viewer from the stored record, so whatever the
+  // open page holds is saved first.
   function editEntry(entryId) {
+    return afterPendingSave(() => editEntryNow(entryId));
+  }
+
+  function editEntryNow(entryId) {
     const entry = state.notebookEntries.find((item) => item.id === entryId && matchesType(item));
     if (!entry) {
       return;

@@ -27,6 +27,8 @@ import { createNotebookAgentAppend } from './notebook/agent-append.js';
 import { createExperimentSuggestions } from './project/experiment-suggestions.js';
 import { bindNotebookEvents } from './notebook/event-bindings.js';
 import { createNotebookNotesPreview } from './notebook/notes-preview.js';
+import { createNotebookAutosave } from './notebook/autosave.js';
+import { bindFolderTreeKeyboard } from '../../lib/folder-tree.js';
 
 // Initialize the biology notebook module and wire it to app state plus DOM controls.
 export function initLabNotebook({
@@ -51,6 +53,9 @@ export function initLabNotebook({
   const notesPreview = createNotebookNotesPreview(elements, safeText);
 
   const drafts = createNotebookDraftState();
+  // Created once the save path exists (below); earlier factories call through this.
+  let autosave = null;
+  const afterPendingSave = (run) => (autosave ? autosave.afterPendingSave(run) : run());
   const appliedAgentAppendProposalIds = new Set();
 
   if (elements.notebookProjectDashboard) {
@@ -109,7 +114,9 @@ export function initLabNotebook({
     syncPageStarterProject,
     setPageStarterVisible,
     findDashboardProject,
-    onProjectDashboardDescriptionInput
+    onProjectDashboardDescriptionInput,
+    onProjectDashboardDescriptionClick,
+    onProjectDashboardDescriptionKeydown
   } = createNotebookProjectDashboard({
     state,
     persist,
@@ -321,6 +328,9 @@ export function initLabNotebook({
     maybeGenerateNotebookPageName: (...args) => maybeGenerateNotebookPageName(...args),
     renderProtocolViewer: (...args) => renderProtocolViewer(...args),
     setNotebookSaveBusy: (...args) => setNotebookSaveBusy(...args),
+    getCurrentDraftSnapshot: () => getCurrentDraftSnapshot(),
+    refreshViewerChrome: (...args) => refreshViewerChrome(...args),
+    renderResultFileAttachments: (...args) => renderResultFileAttachments(...args),
     ...drafts
   });
 
@@ -358,7 +368,8 @@ export function initLabNotebook({
     showProjectDashboard,
     clearViewer,
     syncViewerVisibility,
-    setNotebookSaveBusy
+    setNotebookSaveBusy,
+    refreshViewerChrome
   } = createNotebookViewerRender({
     onProjectDashboardRendered: () => experimentSuggestions.render(),
     elements,
@@ -391,6 +402,7 @@ export function initLabNotebook({
     seedSampleLinkDrafts: (...args) => seedSampleLinkDrafts(...args),
     syncNotebookTitle: (...args) => syncNotebookTitle(...args),
     syncPageStarterProject: (...args) => syncPageStarterProject(...args),
+    afterPendingSave,
     ...drafts
   });
 
@@ -402,6 +414,7 @@ export function initLabNotebook({
     onPrintButtonClick,
     editEntry
   } = createNotebookEntryActions({
+    afterPendingSave,
     state,
     safeText,
     elements,
@@ -448,7 +461,7 @@ export function initLabNotebook({
     onProtocolChange: (...args) => onProtocolChange(...args),
     onProjectChange: (...args) => onProjectChange(...args),
     isExperimentDialogOpen: (...args) => isExperimentDialogOpen(...args),
-    openExperimentDialog: (...args) => openExperimentDialog(...args),
+    openExperimentDialog: (...args) => afterPendingSave(() => openExperimentDialog(...args)),
     closeExperimentDialog: (...args) => closeExperimentDialog(...args),
     startExperiment: (...args) => startExperiment(...args),
     onExperimentProjectChange: (...args) => onExperimentProjectChange(...args),
@@ -469,7 +482,7 @@ export function initLabNotebook({
     onProjectDashboardDescriptionInput: (...args) => onProjectDashboardDescriptionInput(...args),
     onExportButtonClick: (...args) => onExportButtonClick(...args),
     onPrintButtonClick: (...args) => onPrintButtonClick(...args),
-    markEntryExecuted: (...args) => markEntryExecuted(...args)
+    markEntryExecuted: (...args) => afterPendingSave(() => markEntryExecuted(...args))
   });
 
   updateSaveButtonLabel();
@@ -490,6 +503,8 @@ export function initLabNotebook({
     updateRecord: updateNotebookEntryRecord
   });
 
+  elements.notebookProjectDashboard?.addEventListener('click', onProjectDashboardDescriptionClick);
+  elements.notebookProjectDashboard?.addEventListener('keydown', onProjectDashboardDescriptionKeydown);
   elements.notebookProjectDashboard?.addEventListener('click', (event) => {
     const add = event.target.closest('[data-project-workflow-add]');
     if (add) {
@@ -505,13 +520,47 @@ export function initLabNotebook({
     && getCurrentDraftSnapshot() !== drafts.getSavedDraftSnapshot()
   );
 
+  autosave = createNotebookAutosave({
+    isDirty: hasUnsavedChanges,
+    // The page copy editor has its own Apply / Cancel.
+    canSave: () => !protocolEditor.isEditing(),
+    save: () => saveEntry({ quiet: true }),
+    statusEl: elements.notebookSaveStatus,
+    getViewerRevision: drafts.getViewerRevision
+  });
+  const isNotebookActive = () => Boolean(elements.notebookView?.classList?.contains?.('is-active'));
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    // Any interaction may have changed the page (tables and the toolbox do not
+    // all fire input events); the timer only compares snapshots when it fires.
+    ['input', 'change', 'click', 'keyup', 'drop', 'paste'].forEach((type) => {
+      document.addEventListener(type, () => { if (isNotebookActive()) autosave.schedule(); }, true);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (!isNotebookActive() || event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey)) return;
+      const key = String(event.key || '').toLowerCase();
+      if (key === 'n' && !isExperimentDialogOpen()) {
+        event.preventDefault();
+        elements.notebookNewExperimentBtn?.click?.();
+      } else if (key === 's' && !elements.notebookProtocolArea.hidden) {
+        event.preventDefault();
+        void autosave.flush();
+      }
+    });
+  }
+  // Shortcut hints follow the platform: ⌘ on macOS, Ctrl elsewhere.
+  const modifierLabel = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || '') ? '⌘' : 'Ctrl+';
+  document.querySelectorAll?.('[data-notebook-shortcut]').forEach((hint) => {
+    hint.textContent = `${modifierLabel}${hint.dataset.notebookShortcut}`;
+  });
+  bindFolderTreeKeyboard(elements.notebookEntryList);
+
   return {
     hasUnsavedChanges,
     getOpenEntryId: drafts.getEditingEntryId,
     openEntry: editEntry,
     renderLinkedPreviews,
     appendAgentNotebookContent,
-    openExperimentDialog,
+    openExperimentDialog: (...args) => afterPendingSave(() => openExperimentDialog(...args)),
     openProjectDashboard: showProjectDashboard,
     refreshProjectDashboard: () => {
       const id = drafts.getActiveProjectDashboardId();

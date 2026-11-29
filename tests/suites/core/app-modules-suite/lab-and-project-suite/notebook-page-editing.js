@@ -541,7 +541,7 @@ test('biology-notebook page metadata shows only times', () => {
   assert.match(viewerModule.buildViewerMeta({ entry: { ...entry, notebookState: 'planned' } }), /^Updated [^·]+$/);
   assert.equal(viewerModule.buildViewerMeta({ entry: null }), '');
 });
-test('biology-notebook places Clarify and Save inside the notes composer', () => {
+test('biology-notebook places Clarify in a footer inside the notes composer', () => {
   const html = fs.readFileSync(path.join(
     __dirname,
     'ui',
@@ -557,15 +557,14 @@ test('biology-notebook places Clarify and Save inside the notes composer', () =>
     'biology-notebook-view',
     'notebook-and-tables.css'
   ), 'utf8');
-  assert.match(stripI18nMarkup(html), /class="biology-notebook-notes-field"[\s\S]*?for="biology-notebook-result"[\s\S]*?class="biology-notebook-notes-composer"[\s\S]*?id="biology-notebook-result"[\s\S]*?id="clarify-save-biology-notebook-btn"/);
+  assert.match(stripI18nMarkup(html), /class="biology-notebook-notes-field"[\s\S]*?for="biology-notebook-result"[\s\S]*?class="biology-notebook-notes-composer"[\s\S]*?id="biology-notebook-result"[\s\S]*?class="biology-notebook-notes-footer"[\s\S]*?id="clarify-save-biology-notebook-btn"/);
   assert.match(stripI18nMarkup(html), /<label\b[^>]*for="biology-notebook-result"[^>]*>Notes<\/label>/);
   assert.doesNotMatch(stripI18nMarkup(html), /class="form-actions"[\s\S]*?id="clarify-save-biology-notebook-btn"/);
   assert.doesNotMatch(stripI18nMarkup(html), /class="biology-notebook-linked-toolbar"/);
   assert.match(stripI18nMarkup(html), /id="biology-notebook-table-context-menu"[^>]*role="menu"[\s\S]*?id="biology-notebook-add-table-row-btn"[^>]*role="menuitem"[\s\S]*?id="biology-notebook-add-table-column-btn"[^>]*role="menuitem"[\s\S]*?id="biology-notebook-remove-table-btn"[^>]*role="menuitem"/);
   assert.match(css, /\.biology-notebook-linked-results:empty,[\s\S]*?\.biology-notebook-tool-calculations:empty\s*\{[^}]*display:\s*none;/s);
-  assert.match(css, /\.biology-notebook-notes-composer\s*\{[^}]*position:\s*relative;/s);
-  assert.match(css, /\.biology-notebook-notes-composer textarea\s*\{[^}]*padding:\s*var\(--space-10\)\s+var\(--space-12\)\s+50px;/s);
-  assert.match(css, /\.biology-notebook-notes-clarify-btn\s*\{[^}]*position:\s*absolute;[^}]*right:\s*8px;[^}]*bottom:\s*8px;/s);
+  // Clarify sits in its own row, so it never covers the text being typed.
+  assert.doesNotMatch(css, /\.biology-notebook-notes-clarify-btn\s*\{[^}]*position:\s*absolute;/s);
 });
 test('biology-notebook quick sample submit is a compact accessible icon', () => {
   const html = fs.readFileSync(path.join(
@@ -622,7 +621,7 @@ test('biology-notebook buffer preparer floats one autocomplete menu and appends 
   assert.match(stripI18nMarkup(html), /id="biology-notebook-tool-buffer-adjustment-row"/);
   const molarityButtonStart = html.indexOf('<button id="biology-notebook-add-molarity-btn"');
   const molarityButton = html.slice(molarityButtonStart, html.indexOf('</button>', molarityButtonStart) + 9);
-  assert.match(stripI18nMarkup(molarityButton), /aria-label="Add molarity table"[\s\S]*?<svg[^>]*aria-hidden="true"[^>]*focusable="false"[\s\S]*?<span class="sr-only">Add molarity table<\/span>/);
+  assert.match(stripI18nMarkup(molarityButton), /aria-label="Add molarity table"[\s\S]*?<svg[^>]*aria-hidden="true"[^>]*focusable="false"[\s\S]*?<\/svg>\s*Molarity table\s*<\/button>/);
   assert.doesNotMatch(stripI18nMarkup(molarityButton), /biology-notebook-molarity-icon/);
   assert.match(css, /\.biology-notebook-buffer-suggestions--floating\s*\{[^}]*position:\s*fixed;[^}]*z-index:\s*120;/s);
 

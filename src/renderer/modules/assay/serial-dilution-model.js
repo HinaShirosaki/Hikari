@@ -269,6 +269,8 @@ export function buildSerialDilutionSummaryModel({
     const firstRow = plan.rows[0];
     return {
       sample: group.sampleId,
+      // The first well's own concentration, so a drawing can label it.
+      targetConcentration: firstRow.concentrationDisplay || firstRow.concentrationLabel || '',
       stockVolume: formatVolumeText(firstRow.inputVolume),
       bufferVolume: formatVolumeText(firstRow.bufferVolume)
     };
