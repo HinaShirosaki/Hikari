@@ -138,5 +138,14 @@ export const notebookSpanish = Object.freeze({
   "tools.molarity": "Tabla de molaridad",
   "tools.samples": "Muestras",
   "tools.gel": "Gel",
-  "tools.assay": "Ensayo"
+  "tools.assay": "Ensayo",
+  "serialDilution.viewTable": "Tabla",
+  "serialDilution.viewIllustration": "Ilustración",
+  "serialDilution.stock": "Solución madre",
+  "serialDilution.firstWell": "Primer pocillo",
+  "serialDilution.perSample": "Por muestra",
+  "serialDilution.stockVolume": "{volume} de solución madre",
+  "serialDilution.plusBuffer": "+ {volume} de tampón",
+  "serialDilution.stockAndBuffer": "{stock} de solución madre + {buffer} de tampón",
+  "serialDilution.discard": "Desechar {volume}"
 });

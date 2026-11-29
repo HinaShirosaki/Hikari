@@ -1987,3 +1987,59 @@ body.theme-night #biology-notebook-view .biology-notebook-project-dashboard .pro
 .biology-notebook-tool-icon-action:focus-visible { background: var(--theme-highlight); color: var(--theme-text-strong); }
 .biology-notebook-tool-tab.is-active { background: var(--theme-accent-wash); color: var(--theme-accent); }
 .biology-notebook-tool-tab.is-active svg { color: currentColor; }
+
+/* Fewer lines on the page. One rule under the page header; below it, space
+   separates blocks. The folded Protocol row is already a boundary, so the
+   results section only draws its rule when the steps are open above it.
+   Calculation tables keep the row lines that help reading and drop the
+   column grid; their stored type id (e.g. "fixed-reaction") is no longer
+   printed beside the title. */
+.biology-notebook-viewer-section:not([open]) + .biology-notebook-viewer-section-static {
+  border-top: 0;
+  padding-top: 0;
+}
+.biology-notebook-tool-calculations { gap: var(--space-20); }
+.biology-notebook-tool-calculation,
+.biology-notebook-tool-calculation:last-child {
+  gap: var(--space-8);
+  padding: 0;
+  border: 0;
+}
+.biology-notebook-tool-calculation-head { align-items: center; justify-content: flex-start; }
+.biology-notebook-tool-calculation-head h5 {
+  margin-right: auto;
+  color: var(--theme-text-strong);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.biology-notebook-tool-calculation-edit,
+.biology-notebook-tool-calculation-remove { background: transparent; }
+.biology-notebook-tool-calculation-edit:hover,
+.biology-notebook-tool-calculation-remove:hover,
+.biology-notebook-tool-calculation-edit:focus-visible,
+.biology-notebook-tool-calculation-remove:focus-visible { background: var(--theme-highlight); }
+.biology-notebook-tool-calculation-table-wrap {
+  border: 1px solid var(--theme-border-soft);
+  border-radius: 8px;
+  background: var(--theme-surface-elevated);
+}
+.biology-notebook-tool-calculation-table th,
+.biology-notebook-tool-calculation-table td {
+  padding: var(--space-8) var(--space-12);
+  border: 0;
+  border-top: 1px solid var(--theme-border-soft);
+}
+/* No rule above the table's very first row (thead's, or tbody's when there is no thead). */
+.biology-notebook-tool-calculation-table > :first-child > tr:first-child > :is(th, td) { border-top: 0; }
+.biology-notebook-tool-calculation-table thead th {
+  color: var(--theme-text-muted);
+  font-weight: 600;
+  background: transparent;
+}
+.biology-notebook-tool-calculation-meta-row th,
+.biology-notebook-tool-calculation-meta-row td,
+.biology-notebook-tool-calculation-footer-row th,
+.biology-notebook-tool-calculation-footer-row td {
+  font-weight: 600;
+  background: transparent;
+}

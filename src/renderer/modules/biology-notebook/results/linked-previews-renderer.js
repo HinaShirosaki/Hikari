@@ -11,6 +11,24 @@ import {
 } from '../../../lib/analysis-labels.js';
 
 export { formatAssayAnalysisMethodLabel, formatGelAnalysisTypeLabel };
+import {
+  buildSerialDilutionIllustrationHtml,
+  buildSerialDilutionViewSwitchHtml,
+  getSerialDilutionView
+} from '../../../lib/serial-dilution-illustration.js';
+import { notebookMessage } from '../localization.js';
+
+const serialDilutionLabels = {
+  table: notebookMessage('serialDilution.viewTable'),
+  illustration: notebookMessage('serialDilution.viewIllustration'),
+  stock: notebookMessage('serialDilution.stock'),
+  firstWell: notebookMessage('serialDilution.firstWell'),
+  perSample: notebookMessage('serialDilution.perSample'),
+  stockVolume: (volume) => notebookMessage('serialDilution.stockVolume', { volume }),
+  plusBuffer: (volume) => notebookMessage('serialDilution.plusBuffer', { volume }),
+  stockAndBuffer: (stock, buffer) => notebookMessage('serialDilution.stockAndBuffer', { stock, buffer }),
+  discard: (volume) => notebookMessage('serialDilution.discard', { volume })
+};
 
 export function buildLinkedGelPreviewHtml(analysis, previewImage, safeText) {
   const updatedAt = formatLinkedPreviewTimestamp(analysis?.updatedAt);
@@ -18,9 +36,6 @@ export function buildLinkedGelPreviewHtml(analysis, previewImage, safeText) {
     ? `
         <figure class="biology-notebook-linked-preview-figure">
           <img src="${safeText(previewImage)}" ${i18nUi.attributeMessage("alt", (analysis?.name || i18nUi.message("Linked gel preview")))} />
-          <figcaption class="biology-notebook-linked-preview-caption small-note">
-            ${i18nUi.render(i18nUi.message("{p0} · Updated {p1}", { p0: formatGelAnalysisTypeLabel(analysis?.analysisType), p1: updatedAt }))}
-          </figcaption>
         </figure>
       `
     : `<p class="small-note">${i18nUi.html("Save a gel image to show its linked preview here.")}</p>`;
@@ -129,15 +144,26 @@ function buildSerialDilutionSectionHtml(serialDilutionSummary, safeText) {
       ? `<p class="small-note">${i18nUi.html("No downstream dilution steps are needed for this assay.")}</p>`
       : '');
 
+  const view = getSerialDilutionView();
+  const illustrationHtml = buildSerialDilutionIllustrationHtml({
+    initialRows: serialDilutionSummary.initialDilutionRows,
+    followingRows: serialDilutionSummary.followingDilutionRows,
+    safeText,
+    labels: serialDilutionLabels
+  });
   return `
-        <section class="biology-notebook-linked-assay-serial-dilution">
+        <section class="biology-notebook-linked-assay-serial-dilution" data-serial-dilution-views="${illustrationHtml ? view : 'table'}">
           <div class="biology-notebook-linked-assay-serial-dilution-head">
             <h5>${i18nUi.html("Serial Dilution")}</h5>
             ${volumeNote}
+            ${illustrationHtml ? buildSerialDilutionViewSwitchHtml(view, serialDilutionLabels) : ''}
           </div>
           ${feedbackHtml}
-          ${initialHtml}
-          ${followingHtml}
+          <div class="biology-notebook-linked-assay-serial-dilution-tables" data-serial-dilution-tables>
+            ${initialHtml}
+            ${followingHtml}
+          </div>
+          ${illustrationHtml}
         </section>
       `;
 }

@@ -470,5 +470,14 @@ export const notebookJapanese = Object.freeze({
   "tools.molarity": "モル濃度表",
   "tools.samples": "サンプル",
   "tools.gel": "ゲル",
-  "tools.assay": "アッセイ"
+  "tools.assay": "アッセイ",
+  "serialDilution.viewTable": "表",
+  "serialDilution.viewIllustration": "図",
+  "serialDilution.stock": "ストック",
+  "serialDilution.firstWell": "最初のウェル",
+  "serialDilution.perSample": "サンプルごと",
+  "serialDilution.stockVolume": "ストック {volume}",
+  "serialDilution.plusBuffer": "+ バッファー {volume}",
+  "serialDilution.stockAndBuffer": "ストック {stock} + バッファー {buffer}",
+  "serialDilution.discard": "{volume} を廃棄"
 });

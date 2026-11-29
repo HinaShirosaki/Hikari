@@ -332,7 +332,6 @@ export function buildNotebookToolCalculationsHtml({
       <article class="biology-notebook-tool-calculation" data-tool-calculation-id="${escapeText(calculation.id)}">
         <div class="biology-notebook-tool-calculation-head">
           <h5>${escapeText(calculation.title)}</h5>
-          <span>${escapeText(calculation.type)}</span>
           <button
             type="button"
             class="ghost-btn biology-notebook-tool-calculation-edit"

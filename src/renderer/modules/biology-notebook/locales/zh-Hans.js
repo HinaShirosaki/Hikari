@@ -470,5 +470,14 @@ export const notebookSimplifiedChinese = Object.freeze({
   "tools.molarity": "摩尔浓度表",
   "tools.samples": "样品",
   "tools.gel": "凝胶",
-  "tools.assay": "检测"
+  "tools.assay": "检测",
+  "serialDilution.viewTable": "表格",
+  "serialDilution.viewIllustration": "图示",
+  "serialDilution.stock": "储备液",
+  "serialDilution.firstWell": "第一个孔",
+  "serialDilution.perSample": "按样品",
+  "serialDilution.stockVolume": "储备液 {volume}",
+  "serialDilution.plusBuffer": "+ 缓冲液 {volume}",
+  "serialDilution.stockAndBuffer": "储备液 {stock} + 缓冲液 {buffer}",
+  "serialDilution.discard": "弃去 {volume}"
 });

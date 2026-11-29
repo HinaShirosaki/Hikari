@@ -469,5 +469,14 @@ export const notebookEnglish = Object.freeze({
   "tools.molarity": "Molarity table",
   "tools.samples": "Samples",
   "tools.gel": "Gel",
-  "tools.assay": "Assay"
+  "tools.assay": "Assay",
+  "serialDilution.viewTable": "Table",
+  "serialDilution.viewIllustration": "Illustration",
+  "serialDilution.stock": "Stock",
+  "serialDilution.firstWell": "First well",
+  "serialDilution.perSample": "Per sample",
+  "serialDilution.stockVolume": "{volume} stock",
+  "serialDilution.plusBuffer": "+ {volume} buffer",
+  "serialDilution.stockAndBuffer": "{stock} stock + {buffer} buffer",
+  "serialDilution.discard": "Discard {volume}"
 });

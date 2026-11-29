@@ -6,6 +6,24 @@ import {
   buildSerialDilutionSummaryModel
 } from './serial-dilution-model.js';
 import { bindPlateMessage, plateAttributes, plateMessage, setPlateText } from './localization.js';
+import {
+  bindSerialDilutionViewSwitch,
+  buildSerialDilutionIllustrationHtml,
+  buildSerialDilutionViewSwitchHtml,
+  getSerialDilutionView
+} from '../../lib/serial-dilution-illustration.js';
+
+const serialDilutionLabels = {
+  table: plateMessage('dilution.viewTable'),
+  illustration: plateMessage('dilution.viewIllustration'),
+  stock: plateMessage('dilution.illus.stock'),
+  firstWell: plateMessage('dilution.illus.firstWell'),
+  perSample: plateMessage('dilution.illus.perSample'),
+  stockVolume: (volume) => plateMessage('dilution.illus.stockVolume', { volume }),
+  plusBuffer: (volume) => plateMessage('dilution.illus.plusBuffer', { volume }),
+  stockAndBuffer: (stock, buffer) => plateMessage('dilution.illus.stockAndBuffer', { stock, buffer }),
+  discard: (volume) => plateMessage('dilution.discardVolume', { volume })
+};
 
 export function createSerialDilutionController({
   elements,
@@ -26,6 +44,9 @@ export function createSerialDilutionController({
   const state = {
     stockConcentrations: Object.create(null)
   };
+  // The switch sits in the dialog's control row, the views in its content.
+  const viewSlot = overlay?.querySelector?.('#assay-serial-dilution-view-slot') || null;
+  bindSerialDilutionViewSwitch(overlay);
 
   function getSerialDilutionStockValue(sampleId) {
     if (Object.prototype.hasOwnProperty.call(state.stockConcentrations, sampleId)) {
@@ -124,6 +145,7 @@ export function createSerialDilutionController({
     } = model;
 
     if (!groups.length) {
+      if (viewSlot) i18nUi.setHtml(viewSlot, '');
       setPlateText(summary, 'dilution.mapFirst');
       i18nUi.setHtml(content, `<p class="small-note">${plateMessage('dilution.noSeries')}</p>`);
       return;
@@ -246,7 +268,19 @@ export function createSerialDilutionController({
       ? `<p class="small-note">${plateMessage('dilution.noRecipe')}</p>`
       : '';
 
-    i18nUi.setHtml(content, `${feedbackLines}<div class="assay-serial-dilution-overview">${sampleInputTable}${initialDilutionSection}</div>${followingDilutionSection}${emptyState}`);
+    const illustration = buildSerialDilutionIllustrationHtml({
+      initialRows: initialDilutionRows,
+      followingRows: followingDilutionRows,
+      safeText,
+      labels: serialDilutionLabels
+    });
+    const view = illustration ? getSerialDilutionView() : 'table';
+    content.dataset.serialDilutionViews = view;
+    if (viewSlot) i18nUi.setHtml(viewSlot, illustration ? buildSerialDilutionViewSwitchHtml(view, serialDilutionLabels) : '');
+    const tablesOnly = (html) => (html ? `<div data-serial-dilution-tables>${html}</div>` : '');
+    // Stock inputs stay visible in both views; only the recipe tables swap
+    // with the drawing.
+    i18nUi.setHtml(content, `${feedbackLines}<div class="assay-serial-dilution-overview">${sampleInputTable}${tablesOnly(initialDilutionSection)}</div>${tablesOnly(followingDilutionSection)}${illustration}${emptyState}`);
   }
 
   function open() {

@@ -2,6 +2,7 @@ import { showTransientNotice } from '../../../lib/notify.js';
 import { bindFileDropTarget } from '../../../lib/file-drop.js';
 import { shellText } from '../../../lib/i18n/shell.js';
 import { positionContextMenu } from '../../../lib/context-menu.js';
+import { bindSerialDilutionViewSwitch } from '../../../lib/serial-dilution-illustration.js';
 
 function bindNotesContextMenu(elements, sampleLinkMenu, showNotesEditor) {
   const {
@@ -301,6 +302,8 @@ function bindNotebookEvents({
   elements.notebookEntryList?.addEventListener('click', onEntryListClick);
   elements.notebookProjectDashboard?.addEventListener('input', onProjectDashboardDescriptionInput);
   elements.notebookProjectDashboard?.addEventListener('change', onProjectDashboardDescriptionInput);
+  // Table / Illustration switch on linked serial dilutions (re-rendered with the page).
+  bindSerialDilutionViewSwitch(elements.notebookLinkedResults);
   // The ⋯ menu is a native popover; picking an item closes it.
   elements.notebookMoreMenu?.addEventListener('click', (event) => {
     if (event?.target?.closest?.('button')) elements.notebookMoreMenu.hidePopover?.();

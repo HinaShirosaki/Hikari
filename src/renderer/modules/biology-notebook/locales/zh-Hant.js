@@ -470,5 +470,14 @@ export const notebookTraditionalChinese = Object.freeze({
   "tools.molarity": "莫耳濃度表",
   "tools.samples": "樣品",
   "tools.gel": "凝膠",
-  "tools.assay": "檢測"
+  "tools.assay": "檢測",
+  "serialDilution.viewTable": "表格",
+  "serialDilution.viewIllustration": "圖示",
+  "serialDilution.stock": "儲備液",
+  "serialDilution.firstWell": "第一個孔",
+  "serialDilution.perSample": "依樣品",
+  "serialDilution.stockVolume": "儲備液 {volume}",
+  "serialDilution.plusBuffer": "+ 緩衝液 {volume}",
+  "serialDilution.stockAndBuffer": "儲備液 {stock} + 緩衝液 {buffer}",
+  "serialDilution.discard": "丟棄 {volume}"
 });
