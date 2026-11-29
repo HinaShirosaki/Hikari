@@ -363,22 +363,76 @@
   padding-top: var(--space-10);
 }
 
+/* Page-copy editor: one light card with a short notice, Name and Steps, and
+   its own Cancel / Apply row (Esc / ⌘↵), so the commit buttons sit next to
+   what they apply rather than as unlabeled icons in the page header. */
 .biology-notebook-protocol-editor {
   display: grid;
-  gap: var(--space-12);
-  padding: var(--space-14);
-  border: 1px dashed var(--theme-border-soft);
-  border-radius: 14px;
+  gap: var(--space-14);
+  padding: var(--space-14) var(--space-16) var(--space-12);
+  border: 1px solid var(--theme-border-soft);
+  border-radius: 10px;
   background: var(--theme-surface-elevated);
 }
 
 .biology-notebook-protocol-editor-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
   margin: 0;
+  color: var(--theme-text-muted);
+  font-size: var(--text-sm);
+}
+
+.biology-notebook-protocol-editor-note svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: var(--theme-accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.biology-notebook-protocol-editor-field {
+  display: grid;
+  gap: var(--space-6);
 }
 
 #biology-notebook-page-protocol-steps {
-  min-height: 180px;
-  resize: vertical;
+  min-height: calc(4 * 1.6em + var(--space-20));
+  max-height: calc(24 * 1.6em + var(--space-20));
+  field-sizing: content;
+  line-height: 1.6;
+  resize: none;
+}
+
+.biology-notebook-protocol-editor-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
+}
+
+.biology-notebook-protocol-editor-hint {
+  margin: 0;
+}
+
+.biology-notebook-protocol-editor-actions {
+  display: flex;
+  gap: var(--space-8);
+  margin-left: auto;
+}
+
+.biology-notebook-protocol-editor-actions button {
+  min-height: 32px;
+  padding: 0 var(--space-14);
+  font-size: var(--text-sm);
+}
+
+.biology-notebook-protocol-editor-actions button[hidden] {
+  display: none;
 }
 
 .biology-notebook-viewer-section-static > .biology-notebook-viewer-section-body {

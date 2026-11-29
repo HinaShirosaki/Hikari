@@ -621,7 +621,7 @@ test('biology-notebook buffer preparer floats one autocomplete menu and appends 
   assert.match(stripI18nMarkup(html), /id="biology-notebook-tool-buffer-adjustment-row"/);
   const molarityButtonStart = html.indexOf('<button id="biology-notebook-add-molarity-btn"');
   const molarityButton = html.slice(molarityButtonStart, html.indexOf('</button>', molarityButtonStart) + 9);
-  assert.match(stripI18nMarkup(molarityButton), /aria-label="Add molarity table"[\s\S]*?<svg[^>]*aria-hidden="true"[^>]*focusable="false"[\s\S]*?<span class="sr-only">Add molarity table<\/span>/);
+  assert.match(stripI18nMarkup(molarityButton), /aria-label="Add molarity table"[\s\S]*?<svg[^>]*aria-hidden="true"[^>]*focusable="false"[\s\S]*?<\/svg>\s*Molarity table\s*<\/button>/);
   assert.doesNotMatch(stripI18nMarkup(molarityButton), /biology-notebook-molarity-icon/);
   assert.match(css, /\.biology-notebook-buffer-suggestions--floating\s*\{[^}]*position:\s*fixed;[^}]*z-index:\s*120;/s);
 

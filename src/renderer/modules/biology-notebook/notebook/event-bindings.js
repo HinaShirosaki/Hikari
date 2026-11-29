@@ -176,6 +176,16 @@ function bindNotebookEvents({
   elements.notebookEditProtocolBtn?.addEventListener('click', beginProtocolEdit);
   elements.notebookApplyProtocolEditBtn?.addEventListener('click', applyProtocolEdit);
   elements.notebookCancelProtocolEditBtn?.addEventListener('click', cancelProtocolEdit);
+  // In the page-copy editor, Esc cancels and ⌘↵ / Ctrl+↵ applies.
+  elements.notebookProtocolEditor?.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      cancelProtocolEdit();
+    } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      applyProtocolEdit();
+    }
+  });
   elements.saveNotebookBtn.addEventListener('click', () => { void saveEntry(); });
   elements.clarifySaveNotebookBtn?.addEventListener('click', () => { void clarifyAndSaveEntry(); });
   elements.notebookProtocolTitle?.addEventListener('dblclick', beginNotebookTitleRename);

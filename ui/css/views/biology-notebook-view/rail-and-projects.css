@@ -1929,3 +1929,61 @@ body.theme-night #biology-notebook-view .biology-notebook-project-dashboard .pro
 .project-paper-finder-expand { display: inline-flex; align-items: center; gap: var(--space-6); }
 .project-paper-finder-expand svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .project-paper-finder-expand[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+/* Bench toolbox, expanded: a labeled menu (two calculators, five things to add
+   to the page) instead of a 3×3 grid of unlabeled icons with the fold arrow
+   mixed in. Folding, dragging and where it opens are unchanged. */
+.biology-notebook-tool-sidebar {
+  width: 15rem;
+  height: auto;
+  max-height: none;
+  border-color: var(--theme-border-soft);
+  box-shadow: var(--hikari-context-menu-shadow, 0 12px 32px var(--theme-shadow-color));
+}
+.biology-notebook-tool-content { height: auto; padding: var(--space-6); }
+.biology-notebook-tool-toolbar { display: flex; flex-direction: column; gap: var(--space-2); }
+.biology-notebook-tool-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-8);
+}
+.biology-notebook-tool-title { color: var(--theme-text-strong); font-size: var(--text-sm); font-weight: 600; }
+.biology-notebook-tool-head .biology-notebook-tool-collapse-btn {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: var(--space-4);
+}
+.biology-notebook-tool-head .biology-notebook-tool-collapse-btn svg { width: 18px; height: 18px; }
+.biology-notebook-tool-group-label {
+  margin: var(--space-8) var(--space-8) var(--space-2);
+  color: var(--theme-text-muted);
+  font-size: var(--text-2xs, 11px);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.biology-notebook-tool-tabs,
+.biology-notebook-tool-icon-actions { display: grid; gap: var(--space-2); }
+.biology-notebook-tool-tab,
+.biology-notebook-tool-icon-action {
+  justify-content: flex-start;
+  gap: var(--space-10);
+  width: 100%;
+  height: auto;
+  min-height: 34px;
+  padding: var(--space-6) var(--space-8);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+.biology-notebook-tool-tab svg,
+.biology-notebook-tool-icon-action svg { width: 18px; height: 18px; flex: none; color: var(--theme-text-muted); }
+.biology-notebook-tool-tab:hover,
+.biology-notebook-tool-icon-action:hover,
+.biology-notebook-tool-tab:focus-visible,
+.biology-notebook-tool-icon-action:focus-visible { background: var(--theme-highlight); color: var(--theme-text-strong); }
+.biology-notebook-tool-tab.is-active { background: var(--theme-accent-wash); color: var(--theme-accent); }
+.biology-notebook-tool-tab.is-active svg { color: currentColor; }
