@@ -157,24 +157,64 @@
   text-align: right;
 }
 
+/* Notes: one box that grows with what is written (three lines when empty,
+   scrolling past ~18), with Clarify in a footer row inside the box rather than
+   floating over the text. The box, not the textarea, carries border and focus. */
 .biology-notebook-notes-composer {
-  position: relative;
+  display: grid;
+  border: 1px solid var(--theme-border);
+  border-radius: 8px;
+  background: var(--theme-control-background);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.biology-notebook-notes-composer:focus-within {
+  border-color: var(--theme-focus);
+  box-shadow: 0 0 0 3px var(--theme-accent-wash);
 }
 
 .biology-notebook-notes-composer textarea {
-  min-height: 132px;
-  padding: var(--space-10) var(--space-12) 50px;
-  resize: vertical;
+  min-height: calc(3 * 1.55em + var(--space-16));
+  max-height: calc(18 * 1.55em + var(--space-16));
+  field-sizing: content;
+  padding: var(--space-12) var(--space-14) var(--space-4);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  line-height: 1.55;
+  resize: none;
+}
+
+.biology-notebook-notes-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 0 var(--space-8) var(--space-8);
+}
+
+/* An empty box invites three lines; once there is text it hugs it more closely. */
+.biology-notebook-notes-composer textarea:not(:placeholder-shown) {
+  min-height: calc(2 * 1.55em + var(--space-16));
+}
+
+/* Nothing to clarify yet: no footer, just the empty box. */
+.biology-notebook-notes-composer:has(> textarea:placeholder-shown) .biology-notebook-notes-footer {
+  display: none;
 }
 
 .biology-notebook-notes-clarify-btn {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  z-index: 1;
-  min-height: 32px;
-  padding: var(--space-6) var(--space-10);
-  background: var(--theme-surface-elevated);
+  min-height: 28px;
+  padding: var(--space-2) var(--space-10) var(--space-2) var(--space-8);
+  font-size: var(--text-sm);
+}
+
+/* The shared assistant mark is sized for toolbar buttons; this is a row control. */
+.biology-notebook-notes-clarify-btn::before {
+  width: 1.05rem;
+  height: 1.05rem;
 }
 
 .biology-notebook-attachment-head {

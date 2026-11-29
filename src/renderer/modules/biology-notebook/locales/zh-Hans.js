@@ -38,7 +38,7 @@ export const notebookSimplifiedChinese = Object.freeze({
   "viewer.notes": "备注",
   "action.editNotesMarkdown": "编辑 Markdown",
   "action.previewNotesMarkdown": "预览",
-  "viewer.notesPlaceholder": "路径、摘要或备注",
+  "viewer.notesPlaceholder": "观察、结果、与方案的偏差……",
   "viewer.files": "实验结果文件",
   "viewer.tables": "实验记录结果表",
   "table.add": "添加表格",

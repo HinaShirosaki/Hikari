@@ -38,7 +38,7 @@ export const notebookJapanese = Object.freeze({
   "viewer.notes": "メモ",
   "action.editNotesMarkdown": "Markdownを編集",
   "action.previewNotesMarkdown": "プレビュー",
-  "viewer.notesPlaceholder": "パス、概要、またはメモ",
+  "viewer.notesPlaceholder": "観察、結果、手順との違い…",
   "viewer.files": "実験結果ファイル",
   "viewer.tables": "実験ノートの結果テーブル",
   "table.add": "テーブルを追加",

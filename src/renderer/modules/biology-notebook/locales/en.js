@@ -37,7 +37,7 @@ export const notebookEnglish = Object.freeze({
   "viewer.notes": "Notes",
   "action.editNotesMarkdown": "Edit Markdown",
   "action.previewNotesMarkdown": "Preview",
-  "viewer.notesPlaceholder": "Path, summary, or notes",
+  "viewer.notesPlaceholder": "Observations, results, deviations…",
   "viewer.files": "Experiment Result Files",
   "viewer.tables": "Notebook result tables",
   "table.add": "Add table",

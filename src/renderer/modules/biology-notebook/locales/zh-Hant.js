@@ -38,7 +38,7 @@ export const notebookTraditionalChinese = Object.freeze({
   "viewer.notes": "備註",
   "action.editNotesMarkdown": "編輯 Markdown",
   "action.previewNotesMarkdown": "預覽",
-  "viewer.notesPlaceholder": "路徑、摘要或備註",
+  "viewer.notesPlaceholder": "觀察、結果、與方案的偏差……",
   "viewer.files": "實驗結果檔案",
   "viewer.tables": "實驗紀錄結果表",
   "table.add": "新增表格",
