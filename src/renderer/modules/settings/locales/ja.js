@@ -31,7 +31,6 @@ export const settingsJapanese = Object.freeze({
   "appearance.themeDescription": "ワークスペースの外観を選択します。",
   "appearance.day": "ライト",
   "appearance.night": "ダーク",
-  "appearance.miku": "初音ミク",
   "appearance.textSize": "文字サイズ",
   "appearance.textSizeDescription": "Hikari 全体に適用されます。",
   "appearance.small": "小",

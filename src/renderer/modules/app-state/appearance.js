@@ -1,7 +1,6 @@
 export const APPEARANCE_MODES = Object.freeze({
   DAY: 'day',
-  NIGHT: 'night',
-  MIKU: 'miku'
+  NIGHT: 'night'
 });
 
 const SUPPORTED_APPEARANCE_MODES = new Set(Object.values(APPEARANCE_MODES));

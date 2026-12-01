@@ -22,7 +22,6 @@ export const settingsSpanish = Object.freeze({
   "appearance.themeDescription": "Elige el aspecto de tu espacio de trabajo.",
   "appearance.day": "Día",
   "appearance.night": "Noche",
-  "appearance.miku": "Hatsune Miku",
   "appearance.textSize": "Tamaño del texto",
   "appearance.textSizeDescription": "Se aplica en todo Hikari.",
   "appearance.small": "Pequeño",
