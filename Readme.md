@@ -4,21 +4,23 @@
 
 # Hikari
 
-### Your whole lab bench in one desktop app, and all of it stays on your machine.
+### Your whole lab bench in one desktop app.
 
-The AI-native lab workspace, with an agent that runs experiments with you.<br/>
-**No account. No server. No API key.**
+Plan experiments, keep records, analyze results, and read the literature in one connected workspace.<br/>
+**Records stored on your disk. Optional AI through Codex. No LLM API key required.**
 
 <p>
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-555?style=flat-square" alt="macOS | Windows" />
-  <img src="https://img.shields.io/badge/local--first-no%20backend-7C3AED?style=flat-square" alt="local-first, no backend" />
-  <img src="https://img.shields.io/badge/AI-no%20API%20key-10A37F?style=flat-square" alt="AI with no API key" />
+  <img src="https://img.shields.io/badge/data-on%20your%20disk-7C3AED?style=flat-square" alt="Data stored on your disk" />
+  <img src="https://img.shields.io/badge/AI-optional-10A37F?style=flat-square" alt="Optional AI through Codex" />
   <img src="https://img.shields.io/npm/v/@hinashirosaki/hikari?style=flat-square&color=0EA5E9&label=version" alt="npm version" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square" alt="Apache-2.0 license" /></a>
 </p>
 
 <a href="https://hikari-lab-agent.com/"><b>Website</b></a> ·
 <a href="#quick-start"><b>Install</b></a> ·
+<a href="#workspaces"><b>Features</b></a> ·
+<a href="#plugins-and-figura"><b>Figura & Plugins</b></a> ·
 <a href="docs/getting-started/first-experiment.md"><b>15-min Tutorial</b></a> ·
 <a href="https://github.com/HinaShirosaki/hikari-tutorial"><b>Illustrated Tutorials</b></a> ·
 <a href="docs/guide/README.md"><b>Full Guide</b></a> ·
@@ -46,6 +48,8 @@ You do not need Node.js. The script opens a folder dialog so you can choose wher
 
 Then open Hikari, click **Choose Folder**, and follow the **[15-minute first experiment tutorial](docs/getting-started/first-experiment.md)**.
 
+You can use the notebook, inventories, sequence tools, plate analysis, and Gel without AI or a Hikari account. For AI features, sign in through **Settings → Codex**; see [AI setup and data](#ai-setup-and-data).
+
 The [installation guide](docs/guide/README.md#install) covers the other options: running from source, installing from GitHub Packages, and letting a coding agent install it for you.
 
 ## Highlights
@@ -56,21 +60,21 @@ The [installation guide](docs/guide/README.md#install) covers the other options:
 
 ### 🔒 Your data stays yours
 
-Records, PDFs, gels, plates, and sequences all live in **one folder on your disk**. There is no cloud account and no hosted backend. Back up that folder and you have backed up the lab.
+Records, PDFs, gels, plates, and sequences live in **a storage folder you choose**. Core lab work needs no Hikari account or hosted backend. Back up that folder to preserve your lab records.
 
 </td>
 <td width="33%" valign="top">
 
 ### 🧪 One app, whole bench
 
-**Twelve workspaces** in a single dock: protocols, notebook, papers, samples, chemicals, workflows, sequences, assays, and bench calculators.
+**Twelve built-in workspaces**, a bundled Gel plugin, and installable extensions cover experiment planning, record keeping, literature, inventories, and analysis.
 
 </td>
 <td width="33%" valign="top">
 
 ### 🔗 Everything connects
 
-A notebook entry pulls in **the protocol you ran, the samples you used, the assay plate, the gel, and the paper**, all without leaving the page.
+Keep **the protocol you ran, sample links, notes, tables, and linked Plate and Gel results** together. Notebook pages autosave, and editing a page's protocol copy preserves the library original.
 
 </td>
 </tr>
@@ -79,25 +83,45 @@ A notebook entry pulls in **the protocol you ran, the samples you used, the assa
 
 ### 🤖 AI that knows your lab
 
-The assistant answers from **your actual notebook, protocols, samples, and papers**, and every claim from a paper links to the passage it came from. Anything it drafts lands as a review card that you approve before it is saved.
+Ask questions using **your notebook, protocols, samples, and papers**. Paper evidence cards show supporting excerpts, citations open source passages, and proposed protocol step edits show the original and replacement for review.
 
 </td>
 <td width="33%" valign="top">
 
-### 🔑 No API key to buy
+### 🔑 Optional AI, familiar sign-in
 
-AI runs through the Codex CLI, which is **covered by a ChatGPT subscription**. Sign in once and there is no per-token bill. The AI is optional; everything else works without it.
+AI features use the **signed-in Codex CLI**. Codex access and usage limits follow your account; no separate LLM API key is needed. Choose agent permissions from the chat composer.
 
 </td>
 <td width="33%" valign="top">
 
 ### 📊 Analysis built in
 
-**Cloning, primer design, and DNA assembly**, plate assays with **curve fitting**, gel **band quantification**, a colony counter, and eight bench calculators.
+**DNA assembly and primer design**, a **Protein Builder**, plate assays with **curve fitting and layout exports**, gel **band quantification**, a colony counter, and eight bench calculators.
 
 </td>
 </tr>
 </table>
+
+## Workspaces
+
+| Workspace | What you can do |
+| --- | --- |
+| **Home** | Keep timers, quick experiment logs, recent notebook notes, activity, passage reminders, incubation reminders, and suggested papers in view. |
+| **Protocols** | Write structured methods with per-run placeholders, import or export JSON, and use AI to draft, polish, or propose changes to individual steps. |
+| **Notebook** | Organize projects and experiment pages with autosave and a visible save status. Keep a snapshot of the protocol, notes that expand as you type, attachments, linked results, and formula tables with drag-fill. Use the bench toolbox and export pages to PDF. |
+| **Papers** | Import or find PDFs, organize a project library, annotate passages, generate summaries, extract methods, and follow Agent citations back to highlighted source text. |
+| **Samples** | Map samples to storage containers and wells, choose which sample fields appear in each well, and import or export CSV. |
+| **Chemicals** | Track reagents, lots, locations, quantities, and inventory activity. |
+| **Workflows** | Build reusable process graphs, link runs to projects, and follow step progress and the next experiment to record. |
+| **Agent** | Work in named chat sessions or beside Notebook, Plate, and Papers. Search saved records, research papers, inspect evidence, and review protocol edits. |
+| **DNA** | Annotate sequences, find ORFs and restriction sites, align sequencing reads, save PCR products and digests, manage primers, and plan cloning. Assemble fragments with inferred order and orientation from compatible ends or exact overlaps; build proteins from blocks and generate their DNA. |
+| **Plate** | Edit wells directly, assign condition fields to row and column axes, plan dilutions, import results, apply formulas, fit curves, and format charts. Export layouts as CSV, PNG, or PDF, print them, and keep original and transformed plate CSVs beside the saved analysis. |
+| **Tools** | Use eight bench calculators, including a serial dilution planner with a tube illustration, plus an image-based colony counter. |
+| **Settings** | Choose storage, appearance, startup behavior, shared sample vocabularies, Codex settings, tool access, skills, and plugins. Download tutorials for offline reading. |
+| **Gel · bundled plugin** | Open gel images, detect lanes, calibrate ladders, quantify bands, and export reports, CSV, PNG, or PowerPoint with an editable lane table. |
+
+**[Tour every workspace in the full guide →](docs/guide/README.md#app-surface)**
 
 ## See it in action
 
@@ -105,7 +129,7 @@ AI runs through the Codex CLI, which is **covered by a ChatGPT subscription**. S
 <tr>
 <td width="50%" valign="top">
 <img src="docs/screenshots/notebook-entry.png" alt="Notebook page with the protocol that was run and a result table" /><br/>
-<b>Notebook</b>: experiment records that snapshot the protocol you ran
+<b>Notebook</b>: autosaved experiment records with a copy of the protocol you ran
 </td>
 <td width="50%" valign="top">
 <img src="docs/screenshots/sequence-detail.png" alt="Annotated sequence in the Sequence Viewer" /><br/>
@@ -115,7 +139,7 @@ AI runs through the Codex CLI, which is **covered by a ChatGPT subscription**. S
 <tr>
 <td width="50%" valign="top">
 <img src="docs/screenshots/assay-layout.png" alt="24-well plate layout with a two-sample dilution series" /><br/>
-<b>Plate</b>: plate layouts, spreadsheet formulas, and curve fitting
+<b>Plate</b>: editable well layouts, spreadsheet formulas, curve fitting, and exports
 </td>
 <td width="50%" valign="top">
 <img src="docs/screenshots/gel-analysis.png" alt="Gel analysis with detected lanes and an intensity trace" /><br/>
@@ -125,11 +149,11 @@ AI runs through the Codex CLI, which is **covered by a ChatGPT subscription**. S
 <tr>
 <td width="50%" valign="top">
 <img src="docs/screenshots/papers-viewer.png" alt="Papers PDF viewer with a teaching paper open" /><br/>
-<b>Papers</b>: a local PDF library with comments, summaries, and method extraction
+<b>Papers</b>: a PDF library with annotations, summaries, methods, and citation navigation
 </td>
 <td width="50%" valign="top">
 <img src="docs/screenshots/agent-chat.png" alt="Agent chat rail beside a notebook page" /><br/>
-<b>Agent</b>: a chat rail scoped to the page you are on, grounded in your records
+<b>Agent</b>: a chat rail with record lookup, paper evidence, and reviewed protocol edits
 </td>
 </tr>
 <tr>
@@ -142,7 +166,25 @@ AI runs through the Codex CLI, which is **covered by a ChatGPT subscription**. S
 
 <sub>All screenshots use fictional demonstration data. See the <a href="docs/screenshots/README.md">capture notes</a>.</sub>
 
-**Also in the dock:** Protocols · Samples · Chemicals · Workflows · Tools · Settings, plus sandboxed plugins. **[Tour every workspace →](docs/guide/README.md#app-surface)**
+## Plugins and Figura
+
+Add workspaces and bench tools from **Settings → Plugins**. Paste a public repository URL into **Install from GitHub**, review the requested access, turn the plugin on, and reload Hikari. Git is not required. You can also use **Add Plugin Folder** for a local copy. Plugins run in a sandbox and declare the host capabilities they need.
+
+**[Figura](https://github.com/HinaShirosaki/Figura) is Hikari's scientific illustration plugin**, installed separately. Start from a description, a saved protocol, or selected paper text, then refine the figure with Codex. Keep artwork, images, and labels as separate editable layers; group and reorder them, reuse described assets, and export SVG, PNG, or PowerPoint with editable labels. Optional image generation runs through Codex.
+
+To install Figura, paste `https://github.com/HinaShirosaki/Figura` into the GitHub plugin installer. After enabling it and reloading, open **More → Figura**. See the [Figura guide](https://github.com/HinaShirosaki/Figura/blob/main/USER_GUIDE.md) for its editing tools and exports.
+
+Build your own extension with the [plugin quickstart](docs/plugins/quickstart.md), [host API](docs/plugins/plugin-api.md), and [GitHub installation guide](docs/plugins/github-installation.md).
+
+## AI setup and data
+
+1. Open **Settings → Codex**, set up the Codex CLI if needed, and sign in.
+2. Choose an available model and reasoning effort. **Settings → Tool access** controls which Hikari tools the assistant can call.
+3. In the Agent composer, choose **Read Only**, **Workspace**, **Auto Review**, or **Full Access** to control Codex's file and network permissions. Hikari's protocol edit proposals still require review before they are applied.
+
+AI can look up saved records, help prepare notebook pages and protocols, research literature with evidence cards, and work alongside your open experiment or analysis. Citations to saved protocols and notebook pages open their source records; paper citations open the supporting passage. You can also connect the separate Codex Desktop app through **Settings → Codex → Connect Codex Desktop** to use Hikari's tools while Hikari is open.
+
+**Your lab records are stored on disk; AI processing is online.** Prompts and the record or paper content used for an AI request are sent through Codex to OpenAI. Literature searches and downloads also use the network. See the [AI setup guide](docs/guide/README.md#ai-and-agent-setup) and [storage reference](docs/guide/README.md#data-and-storage) for details.
 
 ## Learn more
 
@@ -153,6 +195,7 @@ AI runs through the Codex CLI, which is **covered by a ChatGPT subscription**. S
 | 📚 **[Illustrated tutorials](https://github.com/HinaShirosaki/hikari-tutorial)** | Eleven chapters, one per workspace, with annotated screenshots; `Settings > Tutorial` downloads them for offline reading |
 | 🏗️ **[Architecture](Architecture.md)** | How the app fits together |
 | 🧩 **[Plugins](docs/plugins/README.md)** | Build, share, and install sandboxed workspaces and tools |
+| 🎨 **[Figura](https://github.com/HinaShirosaki/Figura)** | Install the scientific illustration plugin and learn its editable figure workflow |
 | 🛠️ **[Contributor docs](docs/README.md)** | Internal docs for working on the codebase |
 
 ## Disclaimer
