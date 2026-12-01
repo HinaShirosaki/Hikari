@@ -108,8 +108,8 @@ AI features use the **signed-in Codex CLI**. Codex access and usage limits follo
 | Workspace | What you can do |
 | --- | --- |
 | **Home** | Keep timers, quick experiment logs, recent notebook notes, activity, passage reminders, incubation reminders, and suggested papers in view. |
-| **Protocols** | Write structured methods with per-run placeholders, import or export JSON, and use AI to draft, polish, or propose changes to individual steps. |
-| **Notebook** | Organize projects and experiment pages with autosave and a visible save status. Keep a snapshot of the protocol, notes that expand as you type, attachments, linked results, and formula tables with drag-fill. Use the bench toolbox and export pages to PDF. |
+| **Protocols** | Write structured methods with reusable placeholders and a compact library and viewer. Import or export JSON, export or print PDFs, and use AI to draft, polish, or propose changes to individual steps. |
+| **Notebook** | Organize projects and experiment pages with autosave, editable protocol copies, sample links, notes, and attachments. Work with spreadsheet formulas, unit-aware columns, drag-fill, and the bench toolbox; review linked results inline and export pages to PDF. |
 | **Papers** | Import or find PDFs, organize a project library, annotate passages, generate summaries, extract methods, and follow Agent citations back to highlighted source text. |
 | **Samples** | Map samples to storage containers and wells, choose which sample fields appear in each well, and import or export CSV. |
 | **Chemicals** | Track reagents, lots, locations, quantities, and inventory activity. |
@@ -123,13 +123,37 @@ AI features use the **signed-in Codex CLI**. Codex access and usage limits follo
 
 **[Tour every workspace in the full guide →](docs/guide/README.md#app-surface)**
 
+## Notebook, protocols, and tables
+
+Keep the instructions, values, calculations, and results of an experiment together on a page that saves as you work.
+
+### Protocols you can reuse and adapt
+
+The searchable protocol library has separate fields for purpose, materials, steps, and troubleshooting. Add preset or custom placeholders for values such as volume, temperature, time, or a sample, then fill them in for each experiment.
+
+Each notebook page keeps its own protocol snapshot. **Edit page copy** opens a focused Name and Steps editor with **Cancel** and **Apply to this page** actions, preserving the original library protocol. Compact steps distinguish blank fields, suggested values, recorded values, and linked samples. Collapse the protocol to keep its name, step count, and entered values visible while you work on results.
+
+### Spreadsheet tables for bench work
+
+- **Multiple tables per page**, with column letters, row numbers, resizable columns, and horizontal scrolling for wide sheets.
+- **Cell formulas and references**: click cells to insert references while editing a formula; reopen a calculated cell to edit its formula. Missing inputs and calculation errors remain visible.
+- **Select and fill**: select a range and drag to repeat its values or extend formulas, with relative cell references adjusted for the destination.
+- **Units in column headers**: change a supported unit to convert existing values. Entering `5 uL` in an `mL` column records `0.005`, preserving the quantity.
+- **Calculations beside the record**: add molarity tables, prepare buffers and fixed-volume reactions, and keep their outputs on the notebook page. Markdown tables in Notes have a rendered preview and an **Edit Markdown** action.
+
+### A clearer page layout
+
+The page header keeps the title, planned or executed state, and save status together, with compact action buttons and a menu for additional actions. Notes expand as you type, and the labelled **Bench toolbox** keeps calculations and linked-work actions close by.
+
+Protocol steps use tighter spacing and inline value controls. Linked Gel, Plate, dilution, and chart results appear as titled sections. Result and Notes tables use subdued headers and light row dividers, while attachments put image previews and file links on separate rows. These layout changes make instructions and results easier to scan through a long experiment record.
+
 ## See it in action
 
 <table>
 <tr>
 <td width="50%" valign="top">
 <img src="docs/screenshots/notebook-entry.png" alt="Notebook page with the protocol that was run and a result table" /><br/>
-<b>Notebook</b>: autosaved experiment records with a copy of the protocol you ran
+<b>Notebook</b>: autosaved pages with editable protocol copies, spreadsheet tables, and inline results
 </td>
 <td width="50%" valign="top">
 <img src="docs/screenshots/sequence-detail.png" alt="Annotated sequence in the Sequence Viewer" /><br/>
