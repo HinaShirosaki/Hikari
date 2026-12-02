@@ -30,6 +30,10 @@ import { createStorageImportController } from '../app/storage-import.js';
 import { createStorageSetup } from '../app/storage-setup.js';
 import { installPlugins, loadPluginIcons } from '../app/plugin-loader.js';
 import { createPluginBridge } from '../app/plugin-bridge.js';
+import { installChemicalServerSync } from '../app/chemical-server-sync.js';
+import { installProjectServerSync } from '../app/project-server-sync.js';
+import { isServerProjectTemporary, maySaveServerProject, setServerProjectContext } from '../lib/server-project-context.js';
+import { installServerProjectReadOnly } from '../app/server-project-readonly.js';
 import { createPluginHistoryDelegate } from '../app/plugin-history.js';
 import { createPluginPromptHandler, createPluginChatContextHandler } from '../app/plugin-agent.js';
 import { createPluginServiceRegistry } from '../app/plugin-services.js';
@@ -137,7 +141,8 @@ export function startHikariCore({
     onPluginActivate: plugin => navigationShell?.showView(`plugin-${plugin.id}-view`),
     notify: showTransientNotice,
     windowObject,
-    api: windowObject.hikariApi || null
+    api: windowObject.hikariApi || null,
+    getModules: () => moduleRuntime?.modules, showView: id => viewController.showView(id)
   });
   windowObject.hikariApi?.onPluginCanvasRequest?.(async (request) => {
     const result = await pluginBridge.requestCanvas(request);
@@ -154,6 +159,10 @@ export function startHikariCore({
     services: pluginServices,
     api: windowObject.hikariApi || null
   });
+  if (!state.settings?.plugins?.some(plugin => plugin.id === 'server-sync' && plugin.enabled !== false
+    && plugin.permissions?.includes('server:sync'))) {
+    void windowObject.hikariApi?.serverSync?.({ pluginId: 'server-sync', action: 'suspend' })?.catch(() => {});
+  }
   windowObject.addEventListener?.('hikari:appearance-changed', () => {
     pluginBridge.broadcastAppContext('appearance');
   });
@@ -190,8 +199,9 @@ export function startHikariCore({
   let saveError = '';
 
   function persistStateNow() {
+    if (!maySaveServerProject(state)) return { ok: false, error: 'This server project is read only.' };
     normalizeStateStoragePaths(state);
-    persistState(state);
+    if (!isServerProjectTemporary(state)) persistState(state);
     if (windowObject.hikariApi?.autoSaveDataFile && String(state.settings?.storagePath || '').trim()) {
       return syncMarkdownRecordState(windowObject.hikariApi, state)
         .then((result) => {
@@ -266,7 +276,7 @@ export function startHikariCore({
   const storageImportController = createStorageImportController({
     state,
     persist,
-    persistState,
+    persistState: value => { if (!isServerProjectTemporary(state)) persistState(value); },
     normalizeStateStoragePaths,
     windowObject
   });
@@ -300,6 +310,7 @@ export function startHikariCore({
     windowObject,
     onReloadRequested: unsavedChangesService.requestReload,
     onStoragePathSaved: async (storagePath, options = {}) => {
+      setServerProjectContext(state, null, windowObject);
       const result = await storageImportController.runStorageRootImport(storagePath, {
         persistMergedState: true,
         resetWorkspace: options.resetWorkspace === true
@@ -357,6 +368,21 @@ export function startHikariCore({
   // they queue until initApp drains them.
   let hydrationComplete = false;
   const pendingProtocolRecordEvents = [];
+  installProjectServerSync({ state, api: windowObject.hikariApi, isReady: () => hydrationComplete,
+    flushPendingSaves: () => flushMarkdownRecordState(windowObject.hikariApi, state), persist, render: () => renderAll(),
+    isEditing: () => unsavedChangesService.getUnsavedSources().length > 0, windowObject, documentObject,
+    openWorkspace: async (root, initialize) => {
+      if (initialize) { storageImportController.refreshWorkspaceForStorageRoot(root); await initialize(); }
+      else {
+        const result = await storageImportController.runStorageRootImport(root, { resetWorkspace: true, persistMergedState: true });
+        if (!result.ok) throw new Error(result.error || 'Could not open the shared workspace.');
+      }
+      undoService?.reset();
+    } });
+  installServerProjectReadOnly({ state, documentObject, windowObject });
+  installChemicalServerSync({ state, api: windowObject.hikariApi, isReady: () => hydrationComplete,
+    isEditing: () => { const dialog = documentObject.getElementById('chemical-dialog-overlay'); return !!dialog && !dialog.hidden; },
+    persist, render: () => moduleRuntime?.modules.labCommonInventory?.renderAll?.() });
 
   function openStartupView() {
     const viewId = navigationShell.resolveStartupViewId(state);

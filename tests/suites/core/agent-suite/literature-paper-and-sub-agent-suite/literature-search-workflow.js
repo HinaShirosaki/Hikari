@@ -480,7 +480,7 @@ module.exports = function registerAgentLiteraturePaperAndSubAgentSuiteLiterature
       assert.equal(folder, path.join('/tmp/hikari-storage', 'Papers', 'Atlas'));
     });
     test('paper download context resolves an id-only project by snapshot lookup and drops a stale id', () => {
-      const { resolvePaperDownloadContext } = require(path.join(__dirname, 'src', 'main', 'agent', 'tools', 'tool-executors', 'shared.js'));
+      const { resolvePaperDownloadContext } = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'app-services', 'shared.js'));
       const snapshot = { settings: { storagePath: '/tmp/hikari-storage' }, projects: [{ id: 'project-atlas', name: 'Atlas' }] };
 
       const found = resolvePaperDownloadContext({ collection_name: 'MAPK' }, { project: { id: 'project-atlas', name: '' }, snapshot });

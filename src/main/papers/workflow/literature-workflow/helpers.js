@@ -1,6 +1,7 @@
 'use strict';
 
 const { ensureObject: defaultEnsureObject } = require('../../../lib/normalize.js');
+const { sanitizeFolderName: sanitizeStorageFolderName } = require('../../../../shared/storage-layout.mjs');
 
 const SEARCH_BATCH_SIZE = 8;
 const DEFAULT_DOWNLOAD_CONCURRENCY = 4;
@@ -34,13 +35,7 @@ function chunkArray(items, size) {
 }
 
 function sanitizeFolderName(value, fallback = 'Literature Search') {
-  const cleaned = String(value || '')
-    .trim()
-    .replace(/[<>:"/\\|?*\x00-\x1F]+/g, '_')
-    .replace(/\s+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 180);
-  return cleaned || fallback;
+  return sanitizeStorageFolderName(value, fallback);
 }
 
 function buildDoiUrl(value) {

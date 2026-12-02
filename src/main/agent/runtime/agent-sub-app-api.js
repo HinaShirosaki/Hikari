@@ -1,8 +1,8 @@
 'use strict';
 
 const { resolveAgentRuntimeFactory } = require('../shared/agent-runtime-registry.js');
-const { createProtocolMatchingRuntime } = require('../tools/agent-protocol-matching.js');
-const { createNotebookGenerationRuntime } = require('../tools/agent-notebook-generation.js');
+const { createProtocolMatchingRuntime } = require('../mcp-contract/services/protocol/matching.js');
+const { createNotebookGenerationRuntime } = require('../mcp-contract/services/notebook/generation.js');
 const {
   asArray: defaultAsArray,
   ensureObject: defaultEnsureObject
@@ -34,11 +34,7 @@ const AGENT_SUB_APP_API_CATALOG = Object.freeze({
 });
 
 function defaultCleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
+  return String(value || '');
 }
 
 function createAgentSubAppApi(deps = {}) {

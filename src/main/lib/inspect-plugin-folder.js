@@ -27,6 +27,7 @@ const PLUGIN_PERMISSIONS = Object.freeze([
   'storage',
   'settings',
   'files',
+  'server:sync',
   'downloads',
   'clipboard:read',
   'python',

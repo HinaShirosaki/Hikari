@@ -77,10 +77,10 @@ function createNotebookEntryActions({
       : '');
   }
 
-  async function ensureNotebookEntryForLinkedWork() {
+  async function ensureNotebookEntryForLinkedWork({ save = false } = {}) {
     const existingEntry = getActiveEntry();
     if (existingEntry) {
-      return existingEntry;
+      return save ? saveEntry() : existingEntry;
     }
     // No page in the viewer (project dashboard or empty state): the dropdowns
     // still hold the last protocol, so saving here would mint a stray page.

@@ -1,11 +1,7 @@
 /* Home-specific dimensions take precedence over the shared window defaults. */
 #home-view .home-dialog.home-dashboard-dialog.app-dialog-surface {
   --app-dialog-width: 30rem;
-  --app-dialog-padding: var(--space-24);
-  --app-dialog-gap: var(--space-20);
   width: min(var(--app-dialog-width), 100%);
-  border-color: var(--home-tile-line);
-  border-radius: 1rem;
   color: var(--home-tile-text);
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
@@ -19,17 +15,6 @@
 
 #home-view .home-dialog .app-dialog-head {
   align-items: center;
-  padding-block-end: var(--space-16);
-  border-block-end: 1px solid var(--home-tile-line-soft);
-}
-
-#home-view .home-dialog h3 {
-  margin: 0;
-  color: var(--theme-text-strong);
-  font-size: var(--text-2xl);
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: -0.02em;
 }
 
 #home-view .home-dialog-section {
@@ -45,11 +30,9 @@
 
 #home-view .home-dialog-section h4 {
   margin: 0;
-  color: var(--home-tile-muted);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--theme-text-strong);
+  font-size: var(--text-md);
+  font-weight: 500;
 }
 
 #home-view .home-dialog-saved-section:has(> :last-child:empty) {
@@ -74,9 +57,7 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  padding: var(--space-10) var(--space-12);
   border: 1px solid var(--home-tile-control-border);
-  border-radius: 0.5rem;
   background: var(--home-tile-control-bg);
   color: var(--home-tile-text);
   font: inherit;
@@ -126,12 +107,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.5rem;
-  padding: 0.55rem var(--space-14);
-  border-radius: 0.5rem;
-  font-size: var(--text-base);
   font-weight: 500;
-  line-height: 1.4;
 }
 
 #home-view .home-dialog .ghost-btn {
@@ -257,9 +233,6 @@
 }
 
 @media (max-width: 480px) {
-  #home-view .home-dialog.home-dashboard-dialog.app-dialog-surface {
-    --app-dialog-padding: var(--space-16);
-  }
   #home-view .home-dialog-form {
     gap: var(--space-16);
   }

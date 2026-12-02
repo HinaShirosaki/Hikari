@@ -1,6 +1,5 @@
 module.exports = function registerAgentRetrievalAndToolCallSuiteInventoryAndNotebookLookup(context = {}) {
   const scope = context.scope || {};
-  const toolLoading = scope.agentToolLoading || {};
   const __dirname = context.__dirname || process.cwd();
   const { assert, fs, fsPromises, path, test, agentInventoryLookup } = scope;
     test('inventory lookup runtime is reusable with fallback snapshot search', async () => {
@@ -64,14 +63,7 @@ module.exports = function registerAgentRetrievalAndToolCallSuiteInventoryAndNote
       assert.equal(result.terms_used.includes('Atlas construct'), true);
     });
     test('notebook lookup runtime is reusable with fallback snapshot search', async () => {
-      const { createAgentNotebookLookupRuntime } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'agent-notebook-lookup.js'
-      ));
+      const { createAgentNotebookLookupRuntime } = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'services', 'notebook', 'lookup.js'));
       const runtime = createAgentNotebookLookupRuntime();
       const result = await runtime.execute({
         message: 'Find protein purification notebook for Atlas.',
@@ -105,14 +97,7 @@ module.exports = function registerAgentRetrievalAndToolCallSuiteInventoryAndNote
       assert.equal(result.items[0].ui_target.entry_id, 'note-1');
     });
     test('notebook lookup returns full structured page content when detail is full', async () => {
-      const { createAgentNotebookLookupRuntime } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'agent-notebook-lookup.js'
-      ));
+      const { createAgentNotebookLookupRuntime } = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'services', 'notebook', 'lookup.js'));
       const runtime = createAgentNotebookLookupRuntime();
       const result = await runtime.execute({
         protocolName: 'Protein Purification',
@@ -146,14 +131,7 @@ module.exports = function registerAgentRetrievalAndToolCallSuiteInventoryAndNote
       assert.equal(result.items[0].ui_target.view, 'biology-notebook');
     });
     test('notebook lookup reports permission-limited coverage instead of a false no-match', async () => {
-      const { createAgentNotebookLookupRuntime } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'agent-notebook-lookup.js'
-      ));
+      const { createAgentNotebookLookupRuntime } = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'services', 'notebook', 'lookup.js'));
       const runtime = createAgentNotebookLookupRuntime({
         buildLookupContext: async ({ snapshot = {} } = {}) => ({
           snapshot: { notebookEntries: [] },
@@ -207,14 +185,7 @@ module.exports = function registerAgentRetrievalAndToolCallSuiteInventoryAndNote
       assert.equal(liveFallback.access.complete, false);
     });
     test('notebook lookup runtime does not provide assay data', async () => {
-      const { createAgentNotebookLookupRuntime } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'agent-notebook-lookup.js'
-      ));
+      const { createAgentNotebookLookupRuntime } = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'services', 'notebook', 'lookup.js'));
       const runtime = createAgentNotebookLookupRuntime();
       const result = await runtime.execute({
         message: 'Find viability assay notebook for Atlas.',
@@ -316,14 +287,7 @@ module.exports = function registerAgentRetrievalAndToolCallSuiteInventoryAndNote
       assert.equal(typeof api.notebook.generateFromProtocol, 'function');
     });
     test('notebook lookup runtime can source fallback results through the agent sub-app API layer', async () => {
-      const { createAgentNotebookLookupRuntime } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'agent-notebook-lookup.js'
-      ));
+      const { createAgentNotebookLookupRuntime } = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'services', 'notebook', 'lookup.js'));
       const runtime = createAgentNotebookLookupRuntime({
         agentAppApi: {
           notebook: {
@@ -361,14 +325,7 @@ module.exports = function registerAgentRetrievalAndToolCallSuiteInventoryAndNote
     });
     test('lookup query derivation prefers the searched entity over requested output hints', async () => {
       const inventoryRuntime = agentInventoryLookup.createAgentInventoryLookupRuntime();
-      const { createAgentNotebookLookupRuntime } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'agent-notebook-lookup.js'
-      ));
+      const { createAgentNotebookLookupRuntime } = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'services', 'notebook', 'lookup.js'));
       const lookupRuntime = createAgentNotebookLookupRuntime();
 
       assert.equal(
@@ -406,87 +363,7 @@ module.exports = function registerAgentRetrievalAndToolCallSuiteInventoryAndNote
       });
       assert.equal(notebookResult.query, 'Protein Purification');
     });
-    test('agent tool-call catalog stays in sync and prompt builders render tool metadata', () => {
-      const toolNames = toolLoading.AGENT_TOOL_CATALOG.map((entry) => entry.name);
-      const schemaNames = Object.keys(toolLoading.AGENT_TOOL_CALL_CATALOG).filter((name) => name !== '$defs');
-      assert.deepEqual(toolNames, ['inventory-lookup', 'notebook-lookup', 'notebook-list', 'protocol-matching', 'notebook-generation', 'notebook-draft', 'python-sandbox', 'command-line', 'web-search', 'sub-agent', 'memory', 'container', 'assay-table', 'plotly-graph', 'literature-search', 'purchase-recommendation', 'paper-download', 'paper-analysis', 'paper-search', 'protocol-generation']);
-      assert.deepEqual(schemaNames, toolNames);
-      const inventoryEntry = toolLoading.AGENT_TOOL_CATALOG.find((entry) => entry.name === 'inventory-lookup');
-      const protocolEntry = toolLoading.AGENT_TOOL_CATALOG.find((entry) => entry.name === 'protocol-matching');
-      const inventorySchema = toolLoading.AGENT_TOOL_CALL_CATALOG['inventory-lookup'];
-      const pythonSchema = toolLoading.AGENT_TOOL_CALL_CATALOG['python-sandbox'];
-
-      const selectionPrompt = toolLoading.buildToolSelectionPrompt({
-        message: 'Find the right protocol and draft the notebook.',
-        conversation: [
-          { role: 'user', text: 'I ran the HEK293 transfection.' }
-        ],
-        parserPayload: {
-          primary_intent: 'protocol_to_notebook',
-          protocol_candidates: ['HEK293 Transfection']
-        },
-        projectName: 'Atlas'
-      });
-      assert.equal(selectionPrompt.includes(`- ${inventoryEntry.name}: ${inventoryEntry.description}`), true);
-      assert.equal(selectionPrompt.includes(`- ${protocolEntry.name}: ${protocolEntry.description}`), true);
-      assert.equal(selectionPrompt.includes(`Usage: ${inventorySchema.description}`), false);
-      assert.equal(selectionPrompt.includes('Active project context: Atlas'), true);
-      assert.equal(selectionPrompt.includes('Recent conversation:\n1. user: I ran the HEK293 transfection.'), true);
-      assert.equal(selectionPrompt.includes('User message: Find the right protocol and draft the notebook.'), true);
-      assert.equal(selectionPrompt.includes('"primary_intent": "protocol_to_notebook"'), true);
-      assert.equal(selectionPrompt.includes('"protocol_candidates": [\n    "HEK293 Transfection"\n  ]'), true);
-
-      const argumentsPrompt = toolLoading.buildToolArgumentsPrompt({
-        message: 'Use inventory lookup first, then run python if needed.',
-        conversation: [
-          { role: 'assistant', text: 'Protocol was likely HEK293 Transfection.' }
-        ],
-        parserPayload: {
-          primary_intent: 'protocol_to_notebook',
-          protocol_candidates: ['HEK293 Transfection']
-        },
-        selectedToolNames: ['inventory-lookup', 'python-sandbox']
-      });
-      assert.equal(argumentsPrompt.includes('Selected tools in order: inventory-lookup, python-sandbox'), true);
-      assert.equal(argumentsPrompt.includes('Tool: inventory-lookup'), true);
-      assert.equal(argumentsPrompt.includes('Tool: python-sandbox'), true);
-      assert.equal(argumentsPrompt.includes(`Detailed usage: ${inventorySchema.description}`), true);
-      assert.equal(argumentsPrompt.includes(`Detailed usage: ${pythonSchema.description}`), true);
-      assert.equal(argumentsPrompt.includes('Input schema JSON:'), true);
-      assert.equal(argumentsPrompt.includes('"readback_paths"'), true);
-      assert.equal(argumentsPrompt.includes('"sub_agent_id"'), true);
-      assert.equal(argumentsPrompt.includes('Recent conversation:\n1. assistant: Protocol was likely HEK293 Transfection.'), true);
-      assert.equal(argumentsPrompt.includes('"primary_intent": "protocol_to_notebook"'), true);
-      assert.equal(argumentsPrompt.includes('Tool: protocol-matching'), false);
-      assert.equal(Array.isArray(pythonSchema.input_schema.anyOf), true);
-      assert.equal(pythonSchema.input_schema.anyOf.some((entry) => Array.isArray(entry.required) && entry.required.includes('sub_agent_id')), true);
-      assert.equal(Object.prototype.hasOwnProperty.call(pythonSchema.input_schema.properties, 'feedback'), true);
-      assert.equal(Object.prototype.hasOwnProperty.call(pythonSchema.input_schema.properties, 'max_repair_attempts'), true);
-    });
-    test('command-line runtime executes focused commands and blocks mutating commands when write tools are disabled', async () => {
-      const { createAgentCommandLineRuntime } = require(path.join(__dirname, 'src', 'main', 'agent', 'tools', 'agent-command-line.js'));
-      const runtime = createAgentCommandLineRuntime({
-        defaultCwd: __dirname
-      });
-      const completed = await runtime.execute({
-        command: `node -e "process.stdout.write('hello-world')"`
-      }, {
-        allowWriteTools: false
-      });
-      const blockedTarget = path.join(__dirname, 'tmp', 'command-line-blocked.txt');
-      fs.rmSync(blockedTarget, { force: true });
-      const blocked = await runtime.execute({
-        command: `touch ${JSON.stringify(blockedTarget)}`
-      }, {
-        allowWriteTools: false
-      });
-
-      assert.equal(completed.status, 'completed');
-      assert.equal(completed.stdout, 'hello-world');
-      assert.equal(blocked.status, 'blocked');
-      assert.equal(fs.existsSync(blockedTarget), false);
-    });
-    test('skill runtime loads OpenClaw-style SKILL.md files with workspace precedence and direct tool dispatch metadata', async () => {
+    test('skill runtime loads OpenClaw-style SKILL.md files with workspace precedence and Codex skill prompts', async () => {
       const { createAgentSkillRuntime } = require(path.join(__dirname, 'src', 'main', 'agent', 'skills', 'agent-skill-runtime.js'));
       const tempRoot = await fsPromises.mkdtemp(path.join(__dirname, 'tmp', 'agent-skills-'));
       const homeDir = path.join(tempRoot, 'home');
@@ -531,8 +408,9 @@ Workspace body
         assert.equal(skills[0].description, 'Workspace copy');
         assert.equal(promptPayload.skills_catalog_prompt.includes('command-line'), true);
         assert.equal(promptPayload.active_skills_prompt.includes('Workspace body'), true);
-        assert.equal(invocation.type, 'direct_tool');
-        assert.equal(invocation.tool_name, 'command-line');
+        assert.equal(invocation.type, 'skill_prompt');
+        assert.equal(invocation.cleaned_message, 'pwd');
+        assert.equal(runtime.parseSkillInvocation('/command_line pwd', { workspaceDir }).type, 'skill_prompt');
         assert.equal(invocation.active_skill_names.includes('command-line'), true);
         assert.equal(invocation.raw_args, 'pwd');
 

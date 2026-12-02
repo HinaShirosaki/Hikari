@@ -24,6 +24,8 @@ export function createProteinBuilderContext(config = {}) {
   const state = {
     nextRowId: 1,
     rows: [],
+    selectedRowId: '',
+    blockSearchQuery: '',
     featureSearchQuery: '',
     featureSearchResults: [],
     isSearchingFeatures: false,
@@ -174,12 +176,20 @@ export function createProteinBuilderContext(config = {}) {
       return;
     }
     const insertBeforePoi = options?.insertBeforePoi !== false;
+    const selectedIndex = state.rows.findIndex((item) => item.id === state.selectedRowId);
     const poiIndex = state.rows.findIndex((item) => item.type === 'poi');
+    if (insertBeforePoi && selectedIndex >= 0) {
+      state.rows.splice(selectedIndex + 1, 0, row);
+      state.selectedRowId = row.id;
+      return;
+    }
     if (insertBeforePoi && row.type !== 'poi' && poiIndex >= 0) {
       state.rows.splice(poiIndex, 0, row);
+      state.selectedRowId = row.id;
       return;
     }
     state.rows.push(row);
+    state.selectedRowId = row.id;
   };
 
   ctx.resetRows = function resetRows() {
@@ -198,6 +208,7 @@ export function createProteinBuilderContext(config = {}) {
         ctx.appendRow(createPoiRow(state.nextRowId++), { insertBeforePoi: false });
       }
     });
+    state.selectedRowId = state.rows[1]?.id || state.rows[0]?.id || '';
   };
 
   ctx.currentRows = function currentRows() {

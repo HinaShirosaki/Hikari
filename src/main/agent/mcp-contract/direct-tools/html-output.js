@@ -1,6 +1,6 @@
 'use strict';
 const { createHash } = require('node:crypto');
-const { validateValueAgainstSchema } = require('../../tools/tool-loading/schema-validation.js');
+const { validateValueAgainstSchema } = require('../schema-validation.js');
 const MAX_HTML_BYTES = 512 * 1024;
 const HTML_OUTPUT_MCP_TOOL = Object.freeze({
   name: 'html_output',

@@ -22,7 +22,8 @@ export function installProteinBuilderBlockRendering(ctx) {
     elements.proteinBuilderFeatureAddBtn.disabled = !record?.sequence?.length;
   };
 
-  function renderCommonGroup(group) {
+  state.commonBlockOpenGroups = new Map();
+  function renderCommonGroup(group, query = '') {
     const itemsMarkup = group.items.map((item) => `
       <button
         type="button"
@@ -30,13 +31,14 @@ export function installProteinBuilderBlockRendering(ctx) {
         data-protein-builder-add-library-type="${escapeAttribute(group.id)}"
         data-protein-builder-add-library-id="${escapeAttribute(item.id)}"
       >
-        <span class="sequence-viewer-protein-builder-common-item-name">${escapeHtml(item.label)}</span>
+        <span class="sequence-viewer-protein-builder-common-item-name">${escapeHtml(item.label)}<small>${escapeHtml(previewSequence(item.sequence, 16))}</small></span>
         <span class="sequence-viewer-protein-builder-common-item-meta">${escapeHtml(`${item.sequence.length} aa`)}</span>
+        <span aria-hidden="true">+</span>
       </button>
     `).join('');
 
     return `
-      <details class="sequence-viewer-protein-builder-common-fold">
+      <details class="sequence-viewer-protein-builder-common-fold" data-protein-builder-group="${escapeAttribute(group.id)}"${query || state.commonBlockOpenGroups.get(group.id) ? ' open' : ''}>
         <summary>
           <span>${escapeHtml(group.label)}</span>
           <span class="sequence-viewer-protein-builder-common-fold-meta">${escapeHtml(formatCount(group.items.length, 'block'))}</span>
@@ -52,7 +54,12 @@ export function installProteinBuilderBlockRendering(ctx) {
     if (!elements.proteinBuilderCommonBlocks) {
       return;
     }
-    i18nUi.setHtml(elements.proteinBuilderCommonBlocks, COMMON_BLOCK_GROUPS.map((group) => renderCommonGroup(group)).join(''));
+    const query = String(state.blockSearchQuery || '').toLowerCase();
+    const groups = COMMON_BLOCK_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) =>
+      !query || [item.label, item.sequence, item.note, group.label].some((value) => String(value || '').toLowerCase().includes(query))
+    ) })).filter((group) => group.items.length);
+    i18nUi.setHtml(elements.proteinBuilderCommonBlocks, groups.map((group) => renderCommonGroup(group, query)).join('')
+      || `<p class="small-note">${i18nUi.html('No matching common blocks.')}</p>`);
   };
 
   ctx.renderFeatureSearchResults = function renderFeatureSearchResults() {

@@ -52,7 +52,7 @@ on `body` instead: the theme class lives there, so one declaration resolves
 correctly in every theme. Re-declaring the property in each theme block works
 too, and is what `base/palette.css` does for the contract itself.
 
-`tests/night-palette-selfcheck.mjs` enforces this across every stylesheet, along
+`tests/selfchecks/night-palette-selfcheck.mjs` enforces this across every stylesheet, along
 with the night ramp's ordering and its text/border contrast minimums.
 
 Every palette must be listed in `ui/config/css-order.json` before view styles.
@@ -81,6 +81,11 @@ The load order is `ui/config/css-order.json`: palettes and base first, view styl
 - `.folder-tree-template__disclosure` wraps the CSS-drawn chevron; do not use text `>` characters.
 - `.folder-tree-template__rename-input` styles the input `startInlineRename` swaps in for a row control while it is being renamed.
 - `.folder-tree-template__hover-card` is the box `attachRailHoverCard` shows beside a row, e.g. the full text of a clipped name.
+
+`src/renderer/lib/rail-hover-card.js` owns the shared hover controller, re-exported
+from `folder-tree.js`. Attachments to the same list share one card. The returned
+`hide()` dismisses it before either local or remote rows are replaced; active
+cards also dismiss on ancestor scrolling, navigation, resize, or Escape.
 
 Modules keep ownership of their data, labels, and commands. Folder-based rails
 use `src/renderer/lib/folder-tree.js` for consistent node/leaf markup and

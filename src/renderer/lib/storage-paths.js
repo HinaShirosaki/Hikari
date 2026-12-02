@@ -1,11 +1,11 @@
 import { notebookPageFolderPath } from '../../shared/storage-layout.mjs';
 
-export function buildNotebookFolderPath({ storagePath, projectName, protocolName, entryId } = {}) {
+export function buildNotebookFolderPath({ storagePath, projectName, protocolName, entryId, cloningContext } = {}) {
   const rootPath = String(storagePath || '').trim();
   if (!rootPath) {
     return '';
   }
-  return `${rootPath}/${notebookPageFolderPath({ projectName, protocolName, id: entryId })}`;
+  return `${rootPath}/${notebookPageFolderPath({ projectName, protocolName, id: entryId, cloningContext })}`;
 }
 
 export function normalizeStoragePath(value) {

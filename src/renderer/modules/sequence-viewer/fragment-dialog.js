@@ -46,7 +46,7 @@ export function createDnaFragmentDialog({ rootDocument, getSelectedRecord, getEn
     i18nUi.setHtml(dialog, `<form class="app-dialog-surface sequence-viewer-fragment-dialog">
       <div class="app-dialog-head result-card-head">
         <h4 id="sequence-viewer-fragment-title" data-fragment-title></h4>
-        <button type="button" class="app-dialog-close-btn" data-fragment-close ${i18nUi.attribute('aria-label', 'Close')}>×</button>
+        <button type="button" class="app-dialog-close-btn" data-fragment-close ${i18nUi.attribute('aria-label', 'Close')}><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <fieldset data-fragment-fields>
         <label>${i18nUi.html('Fragment name')}<input data-fragment-name required maxlength="140" autocomplete="off"></label>

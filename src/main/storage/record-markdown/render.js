@@ -96,7 +96,7 @@ function readableDetails(value) {
   if (Array.isArray(value)) return value.map(readableDetails);
   if (!value || typeof value !== 'object') return /^(?:hikari-image-unavailable:)?data:image\//i.test(text(value)) ? '' : value;
   return Object.fromEntries(Object.entries(value).filter(([key]) =>
-    !/^(?:id|storageFolder|storageDocumentFile|markdownRevision|artifactDefinition|artifactAnalysis)$/.test(key)
+    !/^(?:id|storageFolder|storageDocumentFile|markdownRevision|artifactDefinition|artifactAnalysis|generatedResult)$/.test(key)
     && !/(?:Id|Ids|Path|RelativePath|DataUrl)$/.test(key))
     .map(([key, item]) => [key, readableDetails(item)]));
 }

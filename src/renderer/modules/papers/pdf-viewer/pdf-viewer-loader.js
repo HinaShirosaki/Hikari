@@ -9,12 +9,13 @@ export function buildViewerAssetUrl(relativePath) {
   return new URL(relativePath, window.location.href).href;
 }
 
-async function loadPdfJsModule() {
+async function loadPdfJsModule(assetBase = '') {
   if (!pdfJsModulePromise) {
+    const assetUrl = relative => assetBase ? new URL(relative, assetBase).href : buildViewerAssetUrl(relative);
     installPdfJsCompat(globalThis);
-    pdfJsModulePromise = import(buildViewerAssetUrl('./vendor/pdfjs/build/pdf.mjs'))
+    pdfJsModulePromise = import(assetUrl('./vendor/pdfjs/build/pdf.mjs'))
       .then((pdfjsLib) => {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = buildViewerAssetUrl('./src/renderer/modules/papers/pdfjs-worker.js');
+        pdfjsLib.GlobalWorkerOptions.workerSrc = assetUrl('./src/renderer/modules/papers/pdfjs-worker.js');
         return pdfjsLib;
       })
       .catch((error) => {

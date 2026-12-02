@@ -15,10 +15,6 @@ const { ensureObject } = require('../../lib/normalize.js');
 const DEFAULT_MAX_LINE_RANGES_PER_SELECTION = 8;
 const DEFAULT_MAX_LINES_PER_SELECTION = 120;
 
-function cleanText(value) {
-  return String(value || '');
-}
-
 function parsePositiveLineNumber(value) {
   if (Number.isInteger(value) && value > 0) {
     return value;
@@ -151,10 +147,10 @@ function inferMarkdownSectionLabel(lines = [], startLine = 1, fallback = '') {
     const line = String(safeLines[index] || '').trim();
     const heading = line.match(/^#{1,6}\s+(.+?)\s*$/);
     if (heading?.[1]) {
-      return cleanText(heading[1].replace(/\s*\(pp?\.\s*[^)]+\)\s*$/i, ''), 160);
+      return heading[1].replace(/\s*\(pp?\.\s*[^)]+\)\s*$/i, '');
     }
   }
-  return cleanText(fallback) || 'Paper lines';
+  return String(fallback || 'Paper lines');
 }
 
 function readLineRangesFromText(text = '', ranges = []) {

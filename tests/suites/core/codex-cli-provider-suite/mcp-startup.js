@@ -122,7 +122,7 @@ module.exports = function registerMcpStartup(context = {}) {
     try {
       await client.connect(transport, { timeout: 10000 });
       const result = await client.listTools();
-      assert.ok(result.tools.some((tool) => tool.name === 'inventory_lookup'));
+      assert.ok(result.tools.some((tool) => tool.name === 'sample_lookup'));
       assert.ok(!result.tools.some((tool) => tool.name === 'memory'));
       const response = await client.callTool({ name: 'ask_user', arguments: { question: 'Fixture question?', options: ['Yes'] } });
       assert.equal(response.isError, false);

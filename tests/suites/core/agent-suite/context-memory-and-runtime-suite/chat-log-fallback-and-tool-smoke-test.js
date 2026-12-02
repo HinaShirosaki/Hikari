@@ -27,7 +27,6 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteChatLogFallba
       assert.equal(result.items.every((item) => item.ok === true), true);
       assert.equal(result.items.every((item) => Number.isFinite(Number(item.duration_ms))), true);
       assert.equal(result.items.some((item) => item.tool_name === 'notebook-draft' && /Viability Assay/i.test(String(item.preview || ''))), true);
-      assert.equal(result.items.some((item) => item.tool_name === 'python-sandbox' && /out\.json/.test(String(item.preview || ''))), true);
       assert.equal(result.items.some((item) => item.tool_name === 'paper-download' && /\.pdf/i.test(String(item.preview || ''))), true);
       assert.equal(result.items.some((item) => item.tool_name === 'paper-search' && /Methods/i.test(String(item.preview || ''))), true);
       assert.match(String(result.summary || ''), /tools passed/i);

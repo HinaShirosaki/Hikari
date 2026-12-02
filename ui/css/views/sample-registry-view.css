@@ -330,8 +330,6 @@
 
 .inventory-add-container-dialog.app-dialog-surface {
   --app-dialog-width: 440px;
-  --app-dialog-padding: var(--space-18);
-  --app-dialog-gap: var(--space-14);
 }
 
 .inventory-add-container-head {

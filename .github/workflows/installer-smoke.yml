@@ -26,8 +26,8 @@ jobs:
           tarball=$(npm pack --silent --pack-destination "$RUNNER_TEMP" | tail -1)
           echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
       - name: Installer failures, recovery, and prebuilt downloads
-        run: node tests/installer-selfcheck.js
+        run: node tests/selfchecks/installer-selfcheck.js
       - name: Bootstrap without Node and repair an incomplete cache
         env:
           HIKARI_SMOKE_TARBALL: ${{ runner.temp }}/${{ steps.pack.outputs.tarball }}
-        run: node tests/installer-bootstrap-smoke.mjs
+        run: node tests/qa/installer-bootstrap-smoke.mjs

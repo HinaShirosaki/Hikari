@@ -264,15 +264,8 @@ module.exports = function registerAgentLiteraturePaperAndSubAgentSuitePaperAnaly
     test('paper analysis executor forwards the live snapshot and Codex request context', async () => {
       const executors = new Map();
       let capturedInput = null;
-      const { registerAgentToolExecutors } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'register-agent-tool-executors.js'
-      ));
-      registerAgentToolExecutors({
+      const { registerAppServiceFixtures } = require('../../../../support/app-service-fixtures.js');
+      registerAppServiceFixtures({
         genericAgentToolRuntime: {
           registerToolExecutor(name, executor) {
             executors.set(name, executor);
@@ -324,7 +317,7 @@ module.exports = function registerAgentLiteraturePaperAndSubAgentSuitePaperAnaly
       assert.equal(capturedInput.query, 'Compare the paper findings with the saved annotations.');
       assert.equal(capturedInput.message, capturedInput.query);
     });
-    test('sub-agent runtime creates, messages, lists, and deletes managed sub-agents', async () => {
+    test('sub-agent runtime creates and messages managed sub-agents', async () => {
       const runtime = agentSubAgent.createAgentSubAgentRuntime({
         now: (() => {
           let index = 0;
@@ -366,23 +359,7 @@ module.exports = function registerAgentLiteraturePaperAndSubAgentSuitePaperAnaly
       assert.equal(updated.agent.messages.length, 4);
       assert.match(String(updated.agent.last_response?.assistant_message || ''), /message: Now extract/i);
 
-      const listed = runtime.listSubAgents();
-      assert.equal(listed.ok, true);
-      assert.equal(listed.items.length, 1);
-      assert.equal(listed.items[0].id, 'subagent-fixed-1');
-
-      const deleted = runtime.deleteSubAgent({
-        agent_id: 'subagent-fixed-1',
-        reason: 'Task finished'
-      });
-      assert.equal(deleted.ok, true);
-      assert.equal(deleted.status, 'deleted');
-
-      const missing = runtime.getSubAgent({
-        agent_id: 'subagent-fixed-1'
-      });
-      assert.equal(missing.ok, false);
-      assert.equal(missing.status, 'missing');
+      assert.equal(runtime.getSubAgent({ agent_id: 'missing' }).status, 'missing');
     });
     test('sub-agent runtime preserves Codex session metadata for real session resumes', async () => {
       let messageTurnAgentMetadata = null;
@@ -433,7 +410,8 @@ module.exports = function registerAgentLiteraturePaperAndSubAgentSuitePaperAnaly
       assert.equal(updated.agent.metadata.command, 'exec resume');
     });
     test('sub-agent runtime builds a Codex prompt for delegated helper sessions', () => {
-      const prompt = agentSubAgent.buildCodexSubAgentPrompt({
+      const { buildCodexSubAgentPrompt } = require(path.join(__dirname, 'src/main/papers/workflow/research-agent/helpers.js'));
+      const prompt = buildCodexSubAgentPrompt({
         phase: 'create',
         agent: {
           id: 'subagent-codex-2',
@@ -451,47 +429,24 @@ module.exports = function registerAgentLiteraturePaperAndSubAgentSuitePaperAnaly
       assert.match(prompt, /Find protocol risks\./);
       assert.match(prompt, /Review the assay setup\./);
     });
-    test('sub-agent runtime supplies the python sandbox prompt internally when task metadata requests it', async () => {
-      const turns = [];
-      const runtime = agentSubAgent.createAgentSubAgentRuntime({
-        runSubAgentTurn: async (turnInput = {}) => {
-          turns.push(turnInput);
-          return {
-            assistant_message: `handled ${turnInput.phase}`,
-            summary: 'handled'
-          };
-        }
-      });
-
-      const created = await runtime.createSubAgent({
-        name: 'python-sandbox-helper',
-        message: 'Supervise the next run.',
-        metadata: {
-          task_type: 'python-sandbox'
-        }
-      });
-
-      assert.equal(created.ok, true);
-      assert.match(String(created.agent.system_prompt || ''), /Python sandbox supervisor sub-agent/);
-      assert.match(String(turns[0]?.system_prompt || ''), /Python sandbox supervisor sub-agent/);
-      assert.equal(turns[0]?.message, 'Supervise the next run.');
+    test('sub-agent store keeps only the 50 most recently saved agents', async () => {
+      const store = new Map();
+      let index = 0;
+      const runtime = agentSubAgent.createAgentSubAgentRuntime({ store, createId: () => `sa-${++index}` });
+      const create = () => runtime.createSubAgent({ system_prompt: 'Track.', message: 'go' });
+      await create();
+      for (let i = 0; i < 49; i += 1) await create();
+      runtime.startSubAgentTask({ agent_id: 'sa-1', task_type: 'analysis' });
+      for (let i = 0; i < 10; i += 1) await create();
+      assert.equal(store.size, 50);
+      assert.equal(runtime.getSubAgent({ agent_id: 'sa-1' }).ok, true);
+      assert.equal(runtime.getSubAgent({ agent_id: 'sa-2' }).status, 'missing');
+      assert.equal(runtime.getSubAgent({ agent_id: 'sa-60' }).ok, true);
     });
-    test('sub-agent runtime execute validates action-specific requirements', async () => {
-      const runtime = agentSubAgent.createAgentSubAgentRuntime();
-
-      const invalidCreate = await runtime.execute({
-        action: 'create',
-        system_prompt: '',
-        message: 'hello'
-      });
+    test('sub-agent runtime requires a system prompt', async () => {
+      const invalidCreate = await agentSubAgent.createAgentSubAgentRuntime().createSubAgent({ system_prompt: '', message: 'hello' });
       assert.equal(invalidCreate.ok, false);
       assert.match(String(invalidCreate.error || ''), /system_prompt/i);
-
-      const invalidAction = await runtime.execute({
-        action: 'unknown'
-      });
-      assert.equal(invalidAction.ok, false);
-      assert.match(String(invalidAction.error || ''), /must be one of create, message, delete, get, or list/i);
     });
     test('sub-agent runtime tracks liveness from process state instead of timeout-only age checks', async () => {
       let createIndex = 0;
@@ -514,10 +469,10 @@ module.exports = function registerAgentLiteraturePaperAndSubAgentSuitePaperAnaly
       });
       runtime.startSubAgentTask({
         agent_id: 'subagent-live-1',
-        task_type: 'python-sandbox',
+        task_type: 'analysis',
         started_at: '2026-03-22T08:00:00.000Z',
         process_id: 4312,
-        summary: 'Python still running.'
+        summary: 'Analysis still running.'
       });
       const processBacked = runtime.getSubAgent({
         agent_id: 'subagent-live-1'
@@ -533,7 +488,7 @@ module.exports = function registerAgentLiteraturePaperAndSubAgentSuitePaperAnaly
       });
       runtime.startSubAgentTask({
         agent_id: 'subagent-live-2',
-        task_type: 'python-sandbox',
+        task_type: 'analysis',
         started_at: '2026-03-22T08:00:00.000Z',
         summary: 'Long run with no OS pid exposed yet.'
       });
@@ -551,7 +506,7 @@ module.exports = function registerAgentLiteraturePaperAndSubAgentSuitePaperAnaly
       });
       runtime.startSubAgentTask({
         agent_id: 'subagent-live-3',
-        task_type: 'python-sandbox',
+        task_type: 'analysis',
         started_at: '2026-03-22T08:00:00.000Z',
         process_id: 9999,
         summary: 'This worker exited unexpectedly.'

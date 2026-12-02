@@ -1,7 +1,6 @@
 .biology-notebook-quick-sample-dialog.app-dialog-surface {
   --app-dialog-width: 900px;
   --app-dialog-max-height: min(620px, calc(100vh - 32px));
-  --app-dialog-gap: var(--space-12);
   box-sizing: border-box;
 }
 
@@ -128,9 +127,6 @@
 .biology-notebook-quick-sample-container-field select {
   width: 100%;
   min-width: 0;
-  height: 32px;
-  padding: var(--space-4) var(--space-28) var(--space-4) var(--space-8);
-  font-size: var(--text-xs);
 }
 
 .biology-notebook-quick-sample-grid-panel {
@@ -254,9 +250,6 @@
 .biology-notebook-quick-sample-fields input,
 .biology-notebook-quick-sample-fields select {
   min-width: 0;
-  height: 34px;
-  padding-top: var(--space-6);
-  padding-bottom: var(--space-6);
   color: var(--theme-text-strong);
   font-size: var(--text-sm);
 }
@@ -283,11 +276,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  min-width: 34px;
-  height: 34px;
+  width: 2.3rem;
+  min-width: 2.3rem;
+  height: 2.3rem;
   padding: 0;
-  border-radius: 8px;
 }
 
 .biology-notebook-quick-sample-submit-btn svg {

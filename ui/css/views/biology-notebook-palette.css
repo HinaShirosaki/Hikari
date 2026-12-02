@@ -1,4 +1,4 @@
-/* Gentle spectrum for agent suggestions, independent of the active theme. */
+/* Gentle spectrum for agent suggestions, shared across all themes. */
 :root {
   --biology-notebook-suggestion-ink: #50545a;
   --biology-notebook-suggestion-violet: #eee8f4;

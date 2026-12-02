@@ -95,7 +95,7 @@ function createWorkflowStepState({
     const stepState = ensureEntryStepState(entry, block.id);
     const now = new Date().toISOString();
     const project = (state.projects || []).find((item) => item.id === workflow.projectId) || null;
-    const protocol = (state.protocols || []).find((item) => item.id === block.protocolId) || null;
+    const protocol = (state.protocols || []).find((item) => item.id === block.protocolId) || block.protocolSnapshot || null;
     const existing = stepState.notebookEntryId
       ? (state.notebookEntries || []).find((item) => item.id === stepState.notebookEntryId) || null
       : null;

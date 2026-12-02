@@ -1,5 +1,8 @@
 // Traditional Chinese preview. Missing entries use the English catalog.
 export const workflowTraditionalChinese = Object.freeze({
+  "step.run": "執行",
+  "step.startRun": "開始執行",
+  "step.assignedTo": "負責人",
   "nav.templates": "工作流程範本",
   "nav.editor": "範本編輯器",
   "nav.back": "返回首頁",

@@ -5,46 +5,40 @@ const {
   createAgentLlmRuntimeHelpers
 } = require('../../lib/llm/runtime-helpers.js');
 const { createAgentLlmProviderBridge } = require('../../agent/shared/agent-llm-provider-bridge.js');
-const {
-  runPythonSandbox,
-  createManagedPythonSandboxRuntime
-} = require('../../agent/tools/agent-python-sandbox.js');
+const { runPythonSandbox } = require('../../assay/python/runner.js');
 const { buildInventorySearchTerms } = require('../../agent/shared/agent-inventory-search-terms.js');
 const observability = require('../../agent/shared/agent-observability');
 const { createAgentControllerUtils } = require('../../agent/shared/agent-controller-utils');
 const { createAgentRuntimeRegistry } = require('../../agent/shared/agent-runtime-registry.js');
 const { createAgentChatLogRuntime } = require('../../agent/context/agent-chat-log.js');
 const { createAgentSkillRuntime } = require('../../agent/skills/agent-skill-runtime.js');
-const { normalizeToolInvocationArgs } = require('../../agent/tools/agent-tool-loading.js');
-const { createAgentToolCallRuntime } = require('../../agent/tools/agent-tool-execution.js');
-const { createAgentCommandLineRuntime } = require('../../agent/tools/agent-command-line.js');
-const { createAgentSubAgentRuntime } = require('../../agent/tools/agent-sub-agent.js');
-const { createAgentContainerRuntime } = require('../../agent/tools/agent-container.js');
-const { createAgentAssayTableRuntime } = require('../../agent/tools/agent-assay-table.js');
-const { createAgentPlotlyGraphRuntime } = require('../../agent/tools/agent-plotly-graph.js');
+const { normalizeToolInvocationArgs } = require('../../agent/mcp-contract/arguments.js');
+const { createAppServiceRuntime } = require('../../agent/mcp-contract/app-services/index.js');
+const { createAgentSubAgentRuntime } = require('../../papers/workflow/research-agent.js');
+const { createAgentContainerRuntime } = require('../../agent/mcp-contract/services/container.js');
+const { createAgentAssayTableRuntime } = require('../../assay/scratch-table.js');
+const { createAgentPlotlyGraphRuntime } = require('../../agent/mcp-contract/services/plotly/graph.js');
 const { createAgentMemoryRuntime } = require('../../agent/context/agent-memory.js');
-const { createNotebookDraftRuntime } = require('../../agent/tools/agent-notebook-draft.js');
-const { createWebSearchRuntime } = require('../../agent/tools/agent-web-search.js');
-const { hydrateToolSnapshot } = require('../../agent/tools/tool-executors/shared.js');
+const { createNotebookDraftRuntime } = require('../../agent/mcp-contract/services/notebook/draft.js');
+const { createWebSearchRuntime } = require('../../papers/search/web-search.js');
+const { hydrateToolSnapshot } = require('../../agent/mcp-contract/app-services/shared.js');
 const { createLiteratureSearchRuntime } = require('../../papers/search/agent-literature-search.js');
 const { createLiteratureSearchWorkflowRuntime } = require('../../papers/workflow/agent-literature-search-workflow.js');
-const { createPurchaseRecommendationRuntime } = require('../../agent/tools/agent-purchase-recommendation.js');
-const { createProtocolGenerationRuntime } = require('../../agent/tools/agent-protocol-generation.js');
-const { createProtocolSaveRuntime } = require('../../agent/tools/agent-protocol-save.js');
+const { createPurchaseRecommendationRuntime } = require('../../agent/mcp-contract/services/procurement/recommendation.js');
+const { createProtocolGenerationRuntime } = require('../../agent/mcp-contract/services/protocol/generation.js');
+const { createProtocolSaveRuntime } = require('../../agent/mcp-contract/services/protocol/save.js');
 const { createPaperAnalysisRuntime } = require('../../papers/analysis/agent-paper-analysis.js');
 const { createPaperContextLoaderRuntime } = require('../../papers/retrieve/agent-paper-context-loader.js');
 const { createPaperDownloadRuntime } = require('../../papers/download/agent-paper-download.js');
 const { createPaperKnowledgeDatabaseRuntime } = require('../../papers/store/agent-paper-knowledge-database.js');
-const { createPaperWikiSearchRuntime } = require('../../papers/retrieve/agent-paper-wiki-search.js');
 const { createPdfTextExtractionRuntime } = require('../../papers/parse/agent-pdf-text-extraction.js');
-const { createProtocolMatchingRuntime } = require('../../agent/tools/agent-protocol-matching.js');
-const { createNotebookGenerationRuntime } = require('../../agent/tools/agent-notebook-generation.js');
-const { createAgentInventoryLookupRuntime } = require('../../agent/tools/agent-inventory-lookup.js');
-const { createAgentNotebookLookupRuntime } = require('../../agent/tools/agent-notebook-lookup.js');
-const { createAgentLookupSupport } = require('../../agent/tools/agent-lookup-support.js');
+const { createProtocolMatchingRuntime } = require('../../agent/mcp-contract/services/protocol/matching.js');
+const { createNotebookGenerationRuntime } = require('../../agent/mcp-contract/services/notebook/generation.js');
+const { createAgentInventoryLookupRuntime } = require('../../agent/mcp-contract/services/inventory/lookup.js');
+const { createAgentNotebookLookupRuntime } = require('../../agent/mcp-contract/services/notebook/lookup.js');
+const { createAgentLookupSupport } = require('../../storage/lookup-support.js');
 const { createAgentRuntimeSupport } = require('../../agent/runtime/agent-runtime-support.js');
 const { createAgentSubAppApi } = require('../../agent/runtime/agent-sub-app-api.js');
-const { registerAgentToolExecutors } = require('../../agent/tools/register-agent-tool-executors.js');
 const {
   createDirectLlmModuleRegistry,
   registerDefaultDirectLlmModules
@@ -85,7 +79,6 @@ function createMainAgentServices(deps = {}) {
   const requestCodexCliText = typeof deps.requestCodexCliText === 'function'
     ? deps.requestCodexCliText
     : (async () => '');
-  const getStorageRoot = typeof deps.getStorageRoot === 'function' ? deps.getStorageRoot : (() => '');
   const getCodexCliWorkingDirectory = typeof deps.getCodexCliWorkingDirectory === 'function'
     ? deps.getCodexCliWorkingDirectory
     : (() => process.cwd());
@@ -202,9 +195,6 @@ function createMainAgentServices(deps = {}) {
   const protocolMatchingRuntime = createProtocolMatchingRuntime({
     ...sharedAgentLlmDeps
   });
-  const notebookGenerationRuntime = createNotebookGenerationRuntime({
-    ...sharedAgentLlmDeps
-  });
 
   const lookupSupport = createAgentLookupSupport({
     asArray,
@@ -223,10 +213,7 @@ function createMainAgentServices(deps = {}) {
     agentAppApi
   });
 
-  const genericAgentToolRuntime = createAgentToolCallRuntime({
-    asArray,
-    cleanText
-  });
+  let appServices;
   agentToolRuntime = {
     normalizeToolInvocationArgs,
     normalizeAgentSnapshot: agentRuntimeSupport.normalizeAgentSnapshot,
@@ -262,11 +249,8 @@ function createMainAgentServices(deps = {}) {
           data_file_path: dataFilePath
         }
         : snapshot;
-      const envelope = await genericAgentToolRuntime.executeToolCall(
-        {
-          tool_name: toolName,
-          arguments: normalizedArgs
-        },
+      const envelope = await appServices.execute(
+        toolName, normalizedArgs,
         {
           ...options,
           snapshot: executionSnapshot,
@@ -362,7 +346,6 @@ function createMainAgentServices(deps = {}) {
     fetch: typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : null,
     pdfTextExtractionRuntime
   });
-  const paperWikiSearchRuntime = createPaperWikiSearchRuntime();
   const paperKnowledgeDatabaseRuntime = createPaperKnowledgeDatabaseRuntime({
     ...sharedAgentLlmDeps,
     requestStructuredJsonPayload: requestPaperIntakeStructuredJson,
@@ -398,41 +381,23 @@ function createMainAgentServices(deps = {}) {
     ...sharedAgentLlmDeps,
     fetch: typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : null
   });
-  const pythonSandboxToolRuntime = createManagedPythonSandboxRuntime({
-    runPythonSandbox,
-    sandboxRoot: getAgentPythonSandboxRoot(),
-    requestStructuredJsonPayload: agentLlmRuntimeHelpers.requestStructuredJsonPayload
-  });
-  const commandLineToolRuntime = createAgentCommandLineRuntime({
+  appServices = createAppServiceRuntime({
     cleanText,
-    defaultCwd: getStorageRoot
-  });
-
-  registerAgentToolExecutors({
-    cleanText,
-    genericAgentToolRuntime,
     inventoryLookupRuntime,
     notebookLookupRuntime,
-    webSearchRuntime,
     literatureSearchRuntime: literatureSearchWorkflowRuntime,
     purchaseRecommendationRuntime,
-    pythonSandboxToolRuntime,
-    commandLineRuntime: commandLineToolRuntime,
     notebookDraftRuntime,
     protocolMatchingRuntime,
-    notebookGenerationRuntime,
     agentAppApi,
-    subAgentRuntime,
     containerRuntime,
     assayTableRuntime,
     plotlyGraphRuntime,
     memoryRuntime,
     paperDownloadRuntime,
     paperAnalysisRuntime,
-    paperWikiSearchRuntime,
     protocolGenerationRuntime,
     protocolSaveRuntime,
-    getAgentPythonSandboxRoot,
     hydrateSnapshotFromBundle,
     getDefaultDataFilePath
   });

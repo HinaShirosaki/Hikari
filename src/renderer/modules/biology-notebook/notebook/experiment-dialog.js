@@ -1,7 +1,8 @@
 import { createPresentation } from "../../../lib/i18n/presentation.js";
 import "../localization.js";
 const i18nUi = createPresentation("notebook");
-import { notebookText, notebookMessage, setNotebookText, notebookNotice } from '../localization.js';
+import { notebookText, setNotebookText, notebookNotice } from '../localization.js';
+import { createExperimentProtocolPicker } from './protocol-picker.js';
 
 // The New Experiment dialog: picking a project and protocol, searching the
 // protocol list, and starting the page once both are chosen.
@@ -24,12 +25,17 @@ function createExperimentDialog({
     notebookProtocolSearchInput,
     notebookExperimentDialogOverlay,
     notebookExperimentDialogStatus,
-    notebookExperimentProtocolResults,
     notebookExperimentStartBtn,
     notebookNewExperimentBtn
   } = elements;
-  const isWorkflow = () => elements.notebookExperimentKind?.value === 'workflow';
+  const isWorkflow = () => Boolean(elements.notebookExperimentKindWorkflow?.checked);
   const selectedWorkflow = () => (state.workflowTemplates || []).find((item) => item.id === elements.notebookExperimentWorkflow?.value);
+  const protocolPicker = createExperimentProtocolPicker({
+    state, elements, safeText, dropdownRenderer,
+    hasProject: () => Boolean(findSelectedProject()),
+    isOpen: isExperimentDialogOpen,
+    onSelectionChange: syncExperimentDialogControls
+  });
   function syncKind() {
     const workflow = isWorkflow();
     if (elements.notebookExperimentProtocolFields) elements.notebookExperimentProtocolFields.hidden = workflow;
@@ -91,28 +97,7 @@ function createExperimentDialog({
   }
 
   function renderExperimentProtocolResults() {
-    if (!notebookExperimentProtocolResults) {
-      return;
-    }
-    const project = findSelectedProject();
-    if (!project) {
-      i18nUi.setHtml(notebookExperimentProtocolResults, '');
-      return;
-    }
-    const searchTerm = String(notebookProtocolSearchInput?.value || '').trim().toLowerCase();
-    const selectedProtocolId = String(notebookProtocolSelect?.value || '');
-    const matches = state.protocols
-      .filter((protocol) => String(protocol?.name || '').toLowerCase().includes(searchTerm))
-      .slice(0, 60);
-    if (!matches.length) {
-      i18nUi.setHtml(notebookExperimentProtocolResults, `<p class="biology-notebook-protocol-search-empty">${notebookMessage('experiment.noMatches')}</p>`);
-      return;
-    }
-    i18nUi.setHtml(notebookExperimentProtocolResults, matches.map((protocol) => {
-      const id = String(protocol?.id || '').trim();
-      const selected = id === selectedProtocolId ? ' is-selected' : '';
-      return `<button type="button" class="biology-notebook-protocol-search-result${selected}" data-notebook-experiment-protocol-id="${safeText(id)}" role="option" aria-selected="${id === selectedProtocolId ? 'true' : 'false'}">${protocol?.name ? safeText(protocol.name) : notebookMessage('experiment.untitledProtocol')}</button>`;
-    }).join(''));
+    protocolPicker.render();
   }
 
   function restoreExperimentDialogSelection() {
@@ -137,9 +122,7 @@ function createExperimentDialog({
       restoreExperimentDialogSelection();
     }
     notebookExperimentDialogOverlay.hidden = true;
-    if (notebookExperimentProtocolResults) {
-      i18nUi.setHtml(notebookExperimentProtocolResults, '');
-    }
+    protocolPicker.clear();
     setExperimentDialogStatus('');
     experimentDialogPreviousSelection = null;
     experimentDialogWorkspaceProjectId = '';
@@ -158,7 +141,8 @@ function createExperimentDialog({
       protocolSearch: String(notebookProtocolSearchInput?.value || '')
     };
     experimentDialogWorkspaceProjectId = String(options.projectId || getActiveProjectDashboardId() || notebookProjectSelect.value || '');
-    if (elements.notebookExperimentKind) elements.notebookExperimentKind.value = options.kind === 'workflow' ? 'workflow' : 'protocol';
+    if (elements.notebookExperimentKindProtocol) elements.notebookExperimentKindProtocol.checked = options.kind !== 'workflow';
+    if (elements.notebookExperimentKindWorkflow) elements.notebookExperimentKindWorkflow.checked = options.kind === 'workflow';
     if (elements.notebookExperimentWorkflow) {
       i18nUi.setHtml(elements.notebookExperimentWorkflow, `<option value="" data-i18n="notebook.experiment.chooseTemplate">${notebookText('experiment.chooseTemplate')}</option>` + (state.workflowTemplates || []).map((item) => `<option value="${safeText(item.id)}"${item.name ? '' : ' data-i18n="notebook.experiment.untitledTemplate"'}>${safeText(item.name || notebookText('experiment.untitledTemplate'))}</option>`).join(''));
       elements.notebookExperimentWorkflow.value = options.templateId || '';
@@ -178,11 +162,15 @@ function createExperimentDialog({
     renderExperimentProtocolResults();
     syncExperimentDialogControls();
 
-    const focusProject = () => notebookProjectSelect.focus?.();
+    const focusField = () => {
+      if (!isExperimentDialogOpen()) return;
+      const field = !findSelectedProject() ? notebookProjectSelect : isWorkflow() ? elements.notebookExperimentWorkflow : notebookProtocolSearchInput;
+      field?.focus?.();
+    };
     if (typeof window.requestAnimationFrame === 'function') {
-      window.requestAnimationFrame(focusProject);
+      window.requestAnimationFrame(focusField);
     } else {
-      focusProject();
+      focusField();
     }
   }
 
@@ -225,7 +213,7 @@ function createExperimentDialog({
       if (!project) {
         notebookProjectSelect?.focus?.();
       } else {
-        notebookProtocolSelect?.focus?.();
+        notebookProtocolSearchInput?.focus?.();
       }
       return;
     }

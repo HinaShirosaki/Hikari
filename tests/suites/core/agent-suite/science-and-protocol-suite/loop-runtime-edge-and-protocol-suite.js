@@ -73,7 +73,7 @@ module.exports = function registerLoopRuntimeEdgeAndProtocolSuite(context = {}) 
     });
 
     test('an agent protocol update keeps the stored protocol whole', async () => {
-      const { createProtocolSaveRuntime } = require(path.join(__dirname, 'src', 'main', 'agent', 'tools', 'agent-protocol-save.js'));
+      const { createProtocolSaveRuntime } = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'services', 'protocol', 'save.js'));
       const stored = {
         id: 'p1',
         name: 'Western blot',

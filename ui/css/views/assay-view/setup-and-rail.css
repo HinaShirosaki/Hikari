@@ -78,7 +78,7 @@
 }
 
 .assay-results-actions > .primary-btn {
-  border-color: transparent;
+  border-color: var(--theme-action-border, transparent);
 }
 
 .assay-results-actions > .assay-results-icon-btn {
@@ -102,14 +102,14 @@
 }
 
 .assay-results-actions > .assay-results-save-icon-btn.primary-btn {
-  border-color: transparent;
-  background: var(--theme-accent);
-  color: var(--theme-text-on-accent);
+  border-color: var(--theme-action-border, transparent);
+  background: var(--theme-action-background, var(--theme-accent));
+  color: var(--theme-action-text, var(--theme-text-on-accent));
 }
 
-.assay-results-actions > .assay-results-save-icon-btn.primary-btn:hover,
-.assay-results-actions > .assay-results-save-icon-btn.primary-btn:focus-visible {
-  background: var(--theme-accent-hover);
+.assay-results-actions > .assay-results-save-icon-btn.primary-btn:hover:not(:disabled),
+.assay-results-actions > .assay-results-save-icon-btn.primary-btn:focus-visible:not(:disabled) {
+  background: var(--theme-action-hover, var(--theme-accent-hover));
 }
 
 .assay-header-row {
@@ -527,7 +527,7 @@
   padding: 0 var(--space-10);
   display: inline-flex;
   gap: var(--space-6);
-  border-color: transparent;
+  border-color: var(--theme-action-border, transparent);
 }
 
 .assay-form-button-caption {
@@ -608,20 +608,42 @@
   width: 9rem;
   margin: 0;
   padding: var(--space-4);
-  border: 1px solid var(--theme-border);
+  border: 1px solid var(--theme-border-soft);
   border-radius: var(--space-8);
   background: var(--theme-surface-elevated);
   color: var(--theme-text);
-  box-shadow: var(--theme-shadow-medium);
+  box-shadow: var(--hikari-context-menu-shadow);
 }
 
 .assay-layout-export-menu:popover-open {
   display: grid;
 }
 
-.assay-plate-toolbar .assay-layout-export-menu > button {
+.assay-layout-export-menu > button {
+  display: flex;
+  align-items: center;
   justify-content: flex-start;
-  border-color: transparent;
+  width: 100%;
+  min-height: 1.875rem;
+  margin: 0;
+  padding: var(--space-6) var(--space-10);
+  border: 0;
+  border-radius: var(--space-4);
+  background: transparent;
+  color: var(--theme-text);
+  font-size: var(--text-sm);
+  line-height: 1.25;
+  text-align: left;
+}
+
+.assay-layout-export-menu > button:hover,
+.assay-layout-export-menu:not(:has(> button:hover)) > button:focus-visible {
+  background: var(--theme-highlight);
+  color: var(--theme-text-strong);
+}
+
+.assay-layout-export-menu > button:focus-visible {
+  outline: none;
 }
 
 .assay-plate-toolbar .assay-plate-fill-controls {

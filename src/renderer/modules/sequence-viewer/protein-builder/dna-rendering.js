@@ -37,9 +37,11 @@ export function installProteinBuilderDnaRendering(ctx) {
     }
 
     if (!state.dnaConstruct) {
-      i18nUi.setHtml(elements.proteinBuilderDnaSequence, `<p class="small-note">${i18nUi.html("Click Build DNA Sequence to generate a coding sequence for the current chain.")}</p>`);
+      elements.proteinBuilderDnaSequence.hidden = true;
+      i18nUi.setHtml(elements.proteinBuilderDnaSequence, '');
       return;
     }
+    elements.proteinBuilderDnaSequence.hidden = false;
 
     if (!state.dnaConstruct.ok || !state.dnaConstruct.sequence) {
       const messages = [

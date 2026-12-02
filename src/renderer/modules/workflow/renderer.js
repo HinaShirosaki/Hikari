@@ -1,3 +1,4 @@
+import { getSharedWorkflowLibrary } from '../../lib/shared-workflow-library.js';
 import { createPresentation } from "../../lib/i18n/presentation.js";
 import "./localization.js";
 const i18nUi = createPresentation("workflow");
@@ -66,7 +67,7 @@ export function createWorkflowRenderer(config = {}) {
     }
     const protocolId = String(block?.protocolId || '').trim();
     const protocol = (state.protocols || []).find(item => item.id === protocolId);
-    return protocol?.name || workflowText('missing.protocol', { id: protocolId });
+    return protocol?.name || block.protocolSnapshot?.name || workflowText('missing.protocol', { id: protocolId });
   }
 
   function collectProtocolPlaceholderFields(protocol) {
@@ -122,6 +123,7 @@ export function createWorkflowRenderer(config = {}) {
   function getVisibleTemplates() {
     const searchTerm = String(elements.workflowSearchInput?.value || runtime.workflowSearchTerm || '').trim().toLowerCase();
     const templates = [...(state.workflowTemplates || [])]
+      .filter(template=>!template.sharedServerKey || !getSharedWorkflowLibrary(state) || template.sharedServerKey===getSharedWorkflowLibrary(state).serverKey)
       .sort((a, b) => parseTimestamp(b.updatedAt || b.createdAt) - parseTimestamp(a.updatedAt || a.createdAt))
       .filter((template) => !searchTerm || templateSearchText(template).includes(searchTerm));
     runtime.workflowSearchTerm = searchTerm;

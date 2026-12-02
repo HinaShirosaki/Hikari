@@ -5,7 +5,6 @@ export const TOOL_ACTIVITY_LABELS = {
   'notebook-lookup': 'Checking lab notebook pages',
   'purchase-recommendation': 'Finding products to buy',
   'notebook-draft': 'Preparing notebook draft',
-  'python-sandbox': 'Running Python sandbox',
   'literature-search': 'Searching literature sources',
   search_projects: 'Checking project records',
   search_protocols: 'Checking stored protocols',
@@ -25,47 +24,9 @@ export const TOOL_ACTIVITY_LABELS = {
   toolbox_extinction_coefficient: 'Computing extinction coefficient',
   toolbox_qpcr_efficiency: 'Computing qPCR efficiency',
   toolbox_crispr_sgrna_designer: 'Designing CRISPR sgRNAs',
-  run_python_sandbox: 'Running Python sandbox',
   hybrid_web_fallback: 'Merging web and literature evidence',
   download_paper_pdf: 'Downloading papers'
 };
-
-export function inferRequestedActivities(requestText) {
-  const text = String(requestText || '').toLowerCase();
-  if (!text) {
-    return [];
-  }
-
-  const rows = [];
-  if (/\b(inventory|stock|reagent|chemical)\b/.test(text)) {
-    rows.push('Checking inventory records');
-  }
-  if (/\b(workflow|pipeline|next step|previous step)\b/.test(text)) {
-    rows.push('Checking workflow records');
-  }
-  if (/\b(paper|papers|pdf|literature|journal)\b/.test(text)) {
-    rows.push('Checking stored PDF papers');
-  }
-  if (/\b(web|internet|latest|recent|citation|reference)\b/.test(text)) {
-    rows.push('Searching web sources');
-  }
-  if (/\b(buy|purchase|shop|shopping|vendor|price)\b/.test(text)) {
-    rows.push('Searching web sources');
-  }
-  if (/\b(download|fetch|get)\b/.test(text) && /\b(paper|papers|pdf)\b/.test(text)) {
-    rows.push('Downloading papers (pending approval)');
-  }
-  if (/\b(protocol|sop|method)\b/.test(text) && /\b(generate|draft|create|write|build)\b/.test(text)) {
-    rows.push('Generating protocol draft (pending approval)');
-  }
-  if (/\b(lab notebook|notebook page|notebook)\b/.test(text) && /\b(generate|draft|create|write|build)\b/.test(text)) {
-    rows.push('Generating lab notebook page (pending approval)');
-  }
-  if (/\b(python|script|compute|calculate|transform)\b/.test(text)) {
-    rows.push('Running Python sandbox');
-  }
-  return rows;
-}
 
 export function formatStageActivity(stage, goal) {
   const normalizedStage = trimText(stage, 60).toLowerCase();

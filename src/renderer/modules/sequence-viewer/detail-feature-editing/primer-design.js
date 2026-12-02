@@ -156,7 +156,7 @@ function createPrimerDesignOverlay({
     const thresholdLabel = cleanText(primerPlan?.selectedThresholdLevel, 80) || 'none';
 
     if (elements.primerDesignTitle) {
-      i18nUi.setText(elements.primerDesignTitle, i18nUi.message("Designed Primers"));
+      i18nUi.setText(elements.primerDesignTitle, i18nUi.message("Designed primers"));
     }
     if (elements.primerDesignNote) {
       i18nUi.setText(elements.primerDesignNote, i18nUi.message("PCR primer pair for {p0}.", { p0: target.label }));

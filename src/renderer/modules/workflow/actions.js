@@ -313,6 +313,8 @@ export function createWorkflowActions(config = {}) {
     onExecutionBoardClick,
     onExecutionBoardChange
   } = createWorkflowExecutionBoard({
+    state,
+    createId,
     runtime,
     elements,
     onOpenNotebookEntry,

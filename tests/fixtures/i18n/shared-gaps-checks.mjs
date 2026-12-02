@@ -28,7 +28,7 @@ export async function checkLocalizedSharedGaps({ core, i18n, check }) {
   try {
     i18n.setLocale('en'); service.handleCloseRequested();
     check(byId('title').textContent === 'Save changes before quitting?' && byId('save-btn').textContent === 'Save 3 & Quit'
-      && byId('discard-btn').textContent === 'Discard All & Quit', 'English shared quit dialog retains its title and action wording');
+      && byId('discard-btn').textContent === 'Discard all & quit', 'English shared quit dialog retains its title and action wording');
     const boxes = [...byId('list').querySelectorAll('input')]; boxes[1].checked = false; boxes[1].dispatchEvent(new Event('change'));
     const formRows = [...byId('list').children]; const focused = byId('save-btn'); focused.focus(); i18n.setLocale('es');
     check(byId('title').textContent === '¿Guardar los cambios antes de salir?' && byId('save-btn').textContent === 'Guardar 2 y salir'

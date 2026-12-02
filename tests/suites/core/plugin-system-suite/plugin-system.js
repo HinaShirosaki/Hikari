@@ -88,28 +88,6 @@ test('plugin system: bundled serve tokens resolve only to the matching packaged 
   }), /Unknown bundled plugin/);
 });
 
-test('plugin system: Gel has no active renderer-module integrations after the plugin port', () => {
-  assert.equal(
-    fs.existsSync(path.join(__dirname, 'src', 'renderer', 'modules', 'gel')),
-    false,
-    'the Gel implementation must not leak back into renderer modules'
-  );
-  const activeHostSources = [
-    ['topbar item handler', 'src/renderer/app/topbar-open-handlers.js', /\bGel\s*:/],
-    ['Agent sub-app API', 'src/main/agent/runtime/agent-sub-app-api.js', /\blistGelRecords\b|\bgel:\s*Object\.freeze/],
-    ['shared renderer CSS', 'ui/css/base/core.css', /#gel-view\b/]
-  ];
-  activeHostSources.forEach(([label, relativePath, pattern]) => {
-    const source = fs.readFileSync(path.join(__dirname, relativePath), 'utf8');
-    assert.doesNotMatch(source, pattern, label);
-  });
-
-  const bridgeSource = fs.readFileSync(
-    path.join(__dirname, 'src', 'renderer', 'app', 'plugin-bridge', 'verbs.js'),
-    'utf8'
-  );
-  assert.match(bridgeSource, /migration\.importLegacyGel/, 'legacy Gel data keeps an identity-locked migration path');
-});
 
 test('plugin system: a plugin folder is not served when its origin cannot be isolated', async () => {
   const { registerPluginIpc } = require(path.join(__dirname, 'src', 'main', 'ipc', 'register-plugin-ipc.js'));

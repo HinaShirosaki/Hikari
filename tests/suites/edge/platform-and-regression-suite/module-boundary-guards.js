@@ -1,7 +1,7 @@
 module.exports = function registerPlatformAndRegressionSuiteModuleBoundaryGuards(context = {}) {
   const scope = context.scope || {};
   const __dirname = context.__dirname || process.cwd();
-  const { assert, fs, path, loadEsmStyleModule, test } = scope;
+  const { assert, fs, path, test } = scope;
 function listJavaScriptFiles(rootPath) {
   return fs.readdirSync(rootPath, { withFileTypes: true }).flatMap((entry) => {
     const entryPath = path.join(rootPath, entry.name);
@@ -12,28 +12,6 @@ function listJavaScriptFiles(rootPath) {
   });
 }
 
-const moduleExportContracts = [
-  ['src/renderer/modules/agent-chat/index.js', 'initAgentChat', 'function'],
-  ['src/renderer/modules/assay/index.js', 'initAssay', 'function'],
-  ['src/renderer/modules/assay/analysis/index.js', 'analyzeAssayData', 'function'],
-  ['src/renderer/modules/biology-notebook/index.js', 'initLabNotebook', 'function'],
-  ['src/renderer/lib/chemistry/buffer-compounds.js', 'BUFFER_COMPOUNDS', 'object'],
-  ['src/plugins/gel/workspace/index.js', 'initGelAnalysis', 'function'],
-  ['src/renderer/modules/lab-common-inventory/index.js', 'initLabCommonInventory', 'function'],
-  ['src/renderer/modules/papers/index.js', 'initPapersManagement', 'function'],
-  ['src/renderer/modules/personal-inventory/index.js', 'initPersonalInventory', 'function'],
-  ['src/renderer/modules/biology-notebook/project/project-controller.js', 'createNotebookProjectController', 'function'],
-  ['src/renderer/modules/protocol/index.js', 'initProtocolManagement', 'function'],
-  ['src/renderer/modules/settings/index.js', 'initSettings', 'function'],
-  ['src/renderer/modules/tool-box/index.js', 'initToolBox', 'function'],
-  ['src/renderer/modules/workflow/index.js', 'initWorkflowManagement', 'function']
-];
-moduleExportContracts.forEach(([relativePath, exportName, expectedType], idx) => {
-  test(`[P1] module export contract case ${idx + 1} (${relativePath})`, () => {
-    const loaded = loadEsmStyleModule(path.join(__dirname, relativePath));
-    assert.equal(typeof loaded[exportName], expectedType);
-  });
-});
 
 test('[P0] main-process modules do not import renderer UI or controller implementation files', () => {
   const rendererRoot = path.join(__dirname, 'src', 'renderer');

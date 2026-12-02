@@ -7,6 +7,14 @@ import { cleanText } from '../shared.js';
 export function installProteinBuilderEvents(ctx) {
   const { elements, state } = ctx;
 
+  function focusBlockAction(attribute) {
+    const workflow = elements.proteinBuilderWorkflow;
+    const target = workflow?.querySelector?.(`[${attribute}]:not(:disabled)`)
+      || workflow?.querySelector?.('[aria-pressed="true"]')
+      || elements.proteinBuilderAddProteinBtn;
+    target?.focus?.();
+  }
+
   async function copySequence(value, label) {
     const clipboard = elements.proteinBuilderSequence?.ownerDocument?.defaultView?.navigator?.clipboard
       || globalThis?.window?.navigator?.clipboard
@@ -40,6 +48,7 @@ export function installProteinBuilderEvents(ctx) {
       elements.proteinBuilderSequence?.focus?.();
     };
     elements.proteinBuilderProteinSequenceHighlight?.addEventListener('click', beginProteinSequenceEdit);
+    elements.proteinBuilderSequenceEditBtn?.addEventListener('click', beginProteinSequenceEdit);
     elements.proteinBuilderProteinSequenceHighlight?.addEventListener('keydown', (event) => {
       const key = String(event?.key || '');
       if (key === 'Enter' || key === ' ' || key === 'Spacebar') {
@@ -154,6 +163,15 @@ export function installProteinBuilderEvents(ctx) {
       ctx.setBuilderStatus(i18nUi.text("Added {p0} to the chain.", { p0: libraryId }));
     });
 
+    elements.proteinBuilderBlockSearch?.addEventListener('input', () => {
+      state.blockSearchQuery = cleanText(elements.proteinBuilderBlockSearch.value, 200);
+      ctx.renderCommonBlocks();
+    });
+    elements.proteinBuilderCommonBlocks?.addEventListener('toggle', (event) => {
+      const group = event.target?.dataset?.proteinBuilderGroup;
+      if (group && !state.blockSearchQuery) state.commonBlockOpenGroups?.set(group, event.target.open);
+    }, true);
+
     elements.proteinBuilderFeatureSearchInput?.addEventListener('keydown', (event) => {
       if (String(event?.key || '') !== 'Enter') {
         return;
@@ -209,6 +227,21 @@ export function installProteinBuilderEvents(ctx) {
       const upTrigger = event?.target?.closest?.('[data-protein-builder-row-up]');
       const downTrigger = event?.target?.closest?.('[data-protein-builder-row-down]');
       const editTrigger = event?.target?.closest?.('[data-protein-builder-row-edit]');
+      const selectTrigger = event?.target?.closest?.('[data-protein-builder-row-select]');
+      const duplicateTrigger = event?.target?.closest?.('[data-protein-builder-row-duplicate]');
+
+      if (selectTrigger?.dataset?.proteinBuilderRowSelect) {
+        state.selectedRowId = cleanText(selectTrigger.dataset.proteinBuilderRowSelect, 160);
+        ctx.renderWorkflow();
+        elements.proteinBuilderWorkflow.querySelector?.('[aria-pressed="true"]')?.focus?.();
+        return;
+      }
+      if (duplicateTrigger?.dataset?.proteinBuilderRowDuplicate) {
+        ctx.duplicateRow(cleanText(duplicateTrigger.dataset.proteinBuilderRowDuplicate, 160));
+        ctx.render();
+        focusBlockAction('data-protein-builder-row-duplicate');
+        return;
+      }
 
       if (editTrigger?.dataset?.proteinBuilderRowEdit) {
         ctx.openAddProteinDialog(cleanText(editTrigger.dataset.proteinBuilderRowEdit, 160));
@@ -218,16 +251,19 @@ export function installProteinBuilderEvents(ctx) {
       if (removeTrigger?.dataset?.proteinBuilderRowRemove) {
         ctx.removeRow(cleanText(removeTrigger.dataset.proteinBuilderRowRemove, 160));
         ctx.render();
+        focusBlockAction('data-protein-builder-row-remove');
         return;
       }
       if (upTrigger?.dataset?.proteinBuilderRowUp) {
         ctx.moveRow(cleanText(upTrigger.dataset.proteinBuilderRowUp, 160), 'up');
         ctx.render();
+        focusBlockAction('data-protein-builder-row-up');
         return;
       }
       if (downTrigger?.dataset?.proteinBuilderRowDown) {
         ctx.moveRow(cleanText(downTrigger.dataset.proteinBuilderRowDown, 160), 'down');
         ctx.render();
+        focusBlockAction('data-protein-builder-row-down');
       }
     });
 

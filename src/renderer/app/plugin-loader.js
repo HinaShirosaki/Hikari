@@ -13,6 +13,7 @@ const i18nUi = createPresentation("shell");
 // reload (Settings > Plugins offers a Reload App button).
 
 import { pluginOrigin } from './plugin-origin.js';
+import { installServerMembersModule } from './server-members-module.js';
 
 const PLUGIN_ICON_MARKUP = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v4" /><path d="M15 4v4" /><path d="M7 8h10v4a5 5 0 0 1-10 0Z" /><path d="M12 17v3" /></svg>';
 
@@ -102,7 +103,7 @@ export function isSameOriginSafeUrl(value) {
 // Asks the main process for a loopback server on this plugin's folder, then
 // points the frame at it. Failures are shown in the frame rather than thrown:
 // one broken plugin must not take down the rest of the boot.
-async function startServedFrame({ frame, plugin, api, showError = true, beforeNavigate = null }) {
+async function startServedFrame({ frame, plugin, api, showError = true, beforeNavigate = null, entry = '' }) {
   const serve = api?.servePluginFolder;
   if (typeof serve !== 'function') {
     const error = 'Plugin serving is unavailable in this environment.';
@@ -119,8 +120,8 @@ async function startServedFrame({ frame, plugin, api, showError = true, beforeNa
     // about:blank/srcdoc inherits the host origin. Keep the frame opaque until
     // a validated loopback destination is available.
     frame.setAttribute('sandbox', REMOTE_SANDBOX);
-    beforeNavigate?.(result.baseUrl);
-    frame.src = result.baseUrl;
+    if (beforeNavigate?.(result.baseUrl) === false) return { ok: false, error: 'Plugin module closed.' };
+    frame.src = entry ? new URL(entry, result.baseUrl).href : result.baseUrl;
     return { ok: true, baseUrl: result.baseUrl };
   } catch (error) {
     const message = String(error?.message || error).replace(/[<&]/g, '');
@@ -368,6 +369,10 @@ export function installPlugins({ state, documentObject, appRegistry, bridge = nu
         hiddenFromNavigation: false
       });
       installed.push(viewId);
+      installServerMembersModule({ state, plugin, documentObject, host, appRegistry, bridge, api,
+        createFrame: () => createPluginFrame(documentObject, { ...plugin, name: 'Members' }),
+        startFrame: (frame, current) => startServedFrame({ frame, plugin, api, entry: 'members.html', showError: false,
+          beforeNavigate: baseUrl => { if (!current()) return false; bridge?.register?.(frame.contentWindow, plugin, baseUrl); } }) });
     });
 
   return installed;

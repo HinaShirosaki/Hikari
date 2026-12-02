@@ -163,6 +163,7 @@ export const agentSpanish = Object.freeze({
   "message.assistantLabel": "Respuesta de Hikari",
   "message.userLabel": "Su mensaje",
   "message.copy": "Copiar respuesta",
+  'message.errorTitle': 'El agente falló',
   "message.copied": "Respuesta copiada",
   "empty.kicker": "Espacio del agente",
   "empty.title": "Empiece un nuevo hilo de laboratorio",

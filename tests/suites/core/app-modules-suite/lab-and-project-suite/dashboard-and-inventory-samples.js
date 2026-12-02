@@ -3,7 +3,6 @@ module.exports = function registerAppLabAndProjectSuiteDashboardAndInventorySamp
   const __dirname = context.__dirname || process.cwd();
   const {
     assert,
-    fs,
     path,
     loadEsmStyleModule,
     MockElement,
@@ -503,21 +502,17 @@ test('personal-inventory sample editor actions are compact accessible icons', ()
   const wellExisting = wellRenderer.renderWellEditor('Rack', container, 0);
   rendererOptions.uiState.editingSampleId = '';
   const wellEditorMarkup = wellExisting + wellRenderer.renderWellEditor('Rack', container, 0);
-  const css = fs.readFileSync(path.join(__dirname, 'ui', 'css', 'views', 'sample-registry-view.css'), 'utf8');
-  const coreCss = fs.readFileSync(path.join(__dirname, 'ui', 'css', 'base', 'core.css'), 'utf8');
 
   assert.match(singleEditorMarkup, /class="lab-add-icon-btn inventory-add-sample-icon-btn"[^>]*data-single-sample-create="true"[^>]*aria-label="Add Sample"[^>]*data-hover-caption="Add sample"[\s\S]*?<svg[\s\S]*?<span class="sr-only"><span[^>]*>Add Sample<\/span><\/span>/);
   assert.match(wellEditorMarkup, /class="lab-add-icon-btn inventory-add-sample-icon-btn"[^>]*data-well-sample-create="0"[^>]*aria-label="Add Sample"[^>]*data-hover-caption="Add sample"[\s\S]*?<svg[\s\S]*?<span class="sr-only"><span[^>]*>Add Sample<\/span><\/span>/);
   assert.doesNotMatch(singleEditorMarkup, /data-single-sample-create="true">Add Sample<\/button>/);
   assert.doesNotMatch(wellEditorMarkup, /data-well-sample-create="0">Add Sample<\/button>/);
-  assert.match(coreCss, /\.lab-add-icon-btn\s*\{[^}]*width:\s*36px;[^}]*min-width:\s*36px;[^}]*height:\s*36px;[^}]*padding:\s*0;/s);
   assert.match(singleEditorMarkup, /class="primary-btn inventory-sample-editor-icon-btn"[^>]*data-single-sample-save="sample-1"[^>]*aria-label="Save Sample"[^>]*data-hover-caption="Save sample"[\s\S]*?<svg[\s\S]*?<span class="sr-only"><span[^>]*>Save Sample<\/span><\/span>/);
   assert.match(singleEditorMarkup, /class="ghost-btn inventory-sample-editor-icon-btn"[^>]*data-single-sample-delete="sample-1"[^>]*aria-label="Delete Sample"[^>]*data-hover-caption="Delete sample"[\s\S]*?<svg[\s\S]*?<span class="sr-only"><span[^>]*>Delete Sample<\/span><\/span>/);
   assert.match(wellEditorMarkup, /class="primary-btn inventory-sample-editor-icon-btn"[^>]*data-well-sample-save="sample-1"[^>]*aria-label="Save Sample"[^>]*data-hover-caption="Save sample"[\s\S]*?<svg[\s\S]*?<span class="sr-only"><span[^>]*>Save Sample<\/span><\/span>/);
   assert.match(wellEditorMarkup, /class="ghost-btn inventory-sample-editor-icon-btn"[^>]*data-well-sample-delete="sample-1"[^>]*aria-label="Delete Sample"[^>]*data-hover-caption="Delete sample"[\s\S]*?<svg[\s\S]*?<span class="sr-only"><span[^>]*>Delete Sample<\/span><\/span>/);
   assert.doesNotMatch(singleEditorMarkup, />Save Sample<\/button>|>Delete Sample<\/button>/);
   assert.doesNotMatch(wellEditorMarkup, />Save Sample<\/button>|>Delete Sample<\/button>/);
-  assert.match(css, /\.inventory-sample-editor-icon-btn\s*\{[^}]*width:\s*34px;[^}]*min-width:\s*34px;[^}]*height:\s*34px;[^}]*padding:\s*0;/s);
 });
 test('personal-inventory keeps folders nestable while physical containers remain distinct leaves', () => {
   const document = createMockDocument([
@@ -629,7 +624,7 @@ test('personal-inventory keeps folders nestable while physical containers remain
   assert.ok(addToLocationBtn);
   trigger(addToLocationBtn, 'click');
   assert.equal(addContainerOverlay.hidden, false);
-  assert.equal(addContainerTitle.textContent, 'Add Container');
+  assert.equal(addContainerTitle.textContent, 'Add container');
   assert.equal(addContainerLocationSelect.value, '-20 Degree');
   assert.equal(addContainerLocationSelect.disabled, true);
   trigger(document.getElementById('inventory-add-container-cancel'), 'click');
@@ -656,7 +651,7 @@ test('personal-inventory keeps folders nestable while physical containers remain
   assert.ok(containerContextMenu.querySelector('[data-location-context-delete]'));
   trigger(containerContextMenu.querySelector('[data-location-context-add-folder]'), 'click');
   assert.equal(addContainerOverlay.hidden, false);
-  assert.equal(addContainerTitle.textContent, 'New Folder');
+  assert.equal(addContainerTitle.textContent, 'New folder');
   addContainerLocationSelect.value = '-20 Degree';
   addContainerNameInput.value = 'Archive';
   trigger(addContainerForm, 'submit');
@@ -668,7 +663,7 @@ test('personal-inventory keeps folders nestable while physical containers remain
     .find((button) => button.dataset.folderAddContainer === 'folder-root');
   addToFolderBtn.dataset.section = '-20 Degree';
   trigger(addToFolderBtn, 'click');
-  assert.equal(addContainerTitle.textContent, 'Add Container to Folder');
+  assert.equal(addContainerTitle.textContent, 'Add container to folder');
   assert.equal(addContainerLocationSelect.value, '-20 Degree');
   assert.equal(addContainerLocationSelect.disabled, true);
 

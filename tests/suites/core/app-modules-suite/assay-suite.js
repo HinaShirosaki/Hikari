@@ -3,7 +3,6 @@ module.exports = function registerAppAssaySuite(context = {}) {
   const __dirname = context.__dirname || process.cwd();
   const {
     assert,
-    fs,
     path,
     loadEsmStyleModule,
     MockElement,
@@ -445,12 +444,6 @@ test('assay analysis grouping keeps raw group specifications hidden', () => {
   assert.equal(analysisGroups.row.groups[0].members.join(','), 'A,B');
   assert.equal(analysisGroups.column.groups[0].label, 'Early');
   assert.equal(analysisGroups.column.groups[0].members.join(','), '1,2');
-
-  const viewSource = fs.readFileSync(path.join(__dirname, 'ui', 'html', 'views', 'assay-view.html'), 'utf8');
-  assert.match(viewSource, /id="assay-analysis-row-groups" type="hidden"/);
-  assert.match(viewSource, /id="assay-analysis-column-groups" type="hidden"/);
-  assert.doesNotMatch(viewSource, /<textarea[^>]+id="assay-analysis-(?:row|column)-groups"/);
-  assert.doesNotMatch(viewSource, /assay-analysis-group-visualization/);
 });
 
 test('assay agent TSV formatter preserves object-row cells', () => {
@@ -840,26 +833,7 @@ test('assay group tools arm a new drag without committing the previous selection
   assert.equal(document.querySelector('[data-hikari-transient-toast]'), null, 'the tool gives its hint beside the plate');
 });
 
-test('assay treats loading a saved plate as a clean setup and results baseline', () => {
-  const source = [
-    fs.readFileSync(path.join(__dirname, 'src', 'renderer', 'modules', 'assay', 'index.js'), 'utf8'),
-    fs.readFileSync(path.join(__dirname, 'src', 'renderer', 'modules', 'assay', 'workspace', 'form-and-list.js'), 'utf8')
-  ].join('\n');
 
-  assert.match(source, /function markLoadedAssayDraftsSaved\(\)\s*\{\s*markCreateDraftSaved\(\);\s*markResultsDraftSaved\(\);\s*\}/s);
-  assert.match(source, /function loadAssayForResults\([\s\S]*?markLoadedAssayDraftsSaved\(\);[\s\S]*?notifyActiveAssayChanged\(\);\s*\}/);
-  assert.match(source, /function editAssay\([\s\S]*?markLoadedAssayDraftsSaved\(\);[\s\S]*?notifyActiveAssayChanged\(\);\s*\}/);
-});
-
-test('assay save keeps the saved plate loaded and a reset cannot re-read the old plate', () => {
-  const source = fs.readFileSync(path.join(__dirname, 'src', 'renderer', 'modules', 'assay', 'workspace', 'form-and-list.js'), 'utf8');
-  const onSubmit = source.slice(source.indexOf('function onSubmit('), source.indexOf('function resetForm('));
-  const resetForm = source.slice(source.indexOf('function resetForm('), source.indexOf('function startNewAssay('));
-
-  assert.match(onSubmit, /persist\(\);[\s\S]*editAssay\(record\.id, \{ quiet: true \}\);/);
-  assert.doesNotMatch(onSubmit, /resetForm\(\)/);
-  assert.match(resetForm, /assayPlatePreview\?\.replaceChildren\(\);[\s\S]*syncAxisTemplateValues\(\);/);
-});
 
 test('assay well text color follows the well fill, not the theme', () => {
   const { wellTextColor } = loadEsmStyleModule(

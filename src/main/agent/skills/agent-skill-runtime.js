@@ -339,24 +339,14 @@ function createAgentSkillRuntime(deps = {}) {
         };
       }
       const remaining = restParts.join(' ').trim();
-      return skill.command_dispatch === 'tool' && skill.command_tool
-        ? {
-          type: 'direct_tool',
-          skill,
-          tool_name: skill.command_tool,
-          command_name: parsed.command,
-          raw_args: remaining,
-          active_skill_names: [skill.name],
-          cleaned_message: remaining
-        }
-        : {
-          type: 'skill_prompt',
-          skill,
-          command_name: parsed.command,
-          raw_args: remaining,
-          active_skill_names: [skill.name],
-          cleaned_message: remaining
-        };
+      return {
+        type: 'skill_prompt',
+        skill,
+        command_name: parsed.command,
+        raw_args: remaining,
+        active_skill_names: [skill.name],
+        cleaned_message: remaining
+      };
     }
 
     const directSkill = skills.find((skill) => skill.command_name === parsed.command);
@@ -370,24 +360,14 @@ function createAgentSkillRuntime(deps = {}) {
       };
     }
 
-    return directSkill.command_dispatch === 'tool' && directSkill.command_tool
-      ? {
-        type: 'direct_tool',
-        skill: directSkill,
-        tool_name: directSkill.command_tool,
-        command_name: directSkill.command_name,
-        raw_args: parsed.args,
-        active_skill_names: [directSkill.name],
-        cleaned_message: parsed.args
-      }
-      : {
-        type: 'skill_prompt',
-        skill: directSkill,
-        command_name: directSkill.command_name,
-        raw_args: parsed.args,
-        active_skill_names: [directSkill.name],
-        cleaned_message: parsed.args
-      };
+    return {
+      type: 'skill_prompt',
+      skill: directSkill,
+      command_name: directSkill.command_name,
+      raw_args: parsed.args,
+      active_skill_names: [directSkill.name],
+      cleaned_message: parsed.args
+    };
   }
 
   return {

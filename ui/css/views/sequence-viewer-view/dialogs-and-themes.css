@@ -12,8 +12,6 @@
 
 .sequence-viewer-new-dialog.app-dialog-surface {
   --app-dialog-width: 680px;
-  --app-dialog-padding: var(--space-20);
-  --app-dialog-gap: var(--space-16);
 }
 
 .sequence-viewer-new-field {
@@ -112,27 +110,6 @@
   overflow-y: auto;
   padding-right: var(--space-4);
   scrollbar-gutter: stable;
-}
-
-.sequence-viewer-feature-editor,
-.sequence-viewer-primer-design-dialog,
-.sequence-viewer-sequence-edit-dialog {
-  width: min(100%, 560px);
-  border-radius: 8px;
-  border: 1px solid var(--theme-border);
-  background: var(--theme-surface-elevated);
-  box-shadow: var(--theme-shadow-small);
-  padding: var(--space-14);
-  display: grid;
-  gap: var(--space-12);
-}
-
-.sequence-viewer-sequence-edit-dialog {
-  width: min(100%, 480px);
-}
-
-.sequence-viewer-primer-design-dialog {
-  width: min(100%, 760px);
 }
 
 .sequence-viewer-feature-editor-head,

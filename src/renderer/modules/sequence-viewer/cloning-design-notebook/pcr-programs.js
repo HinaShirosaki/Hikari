@@ -53,6 +53,7 @@ function hashSourceKey(value) {
 function buildNotebookSourceKey(source = {}, record = {}) {
   const edit = source?.editRequest || {};
   return hashSourceKey([
+    cleanText(source?.parentEntryId, 200),
     cleanText(source?.recordName || record?.name, 160),
     normalizeSequenceText(source?.originalSequence || ''),
     normalizeSequenceText(record?.sequence || source?.editedSequence || ''),

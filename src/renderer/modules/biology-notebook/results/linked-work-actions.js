@@ -8,6 +8,7 @@ import {
   resolveEntryProtocol
 } from '../entry/entry-helpers.js';
 import { showTransientNotice } from '../../../lib/notify.js';
+import { notebookText } from '../localization.js';
 
 export function createLinkedWorkActions({
   notebookType,
@@ -20,7 +21,8 @@ export function createLinkedWorkActions({
   previewImageLoader,
   resultFileAttachmentLoader,
   onCreateLinkedAssay,
-  onCreateLinkedGel
+  onCreateLinkedGel,
+  onCreateLinkedFlow
 } = {}) {
   function matchesType(entry) {
     return matchesNotebookType(entry, notebookType);
@@ -45,6 +47,16 @@ export function createLinkedWorkActions({
       await onCreateLinkedGel({ notebookEntryId: entry.id });
     } catch (error) {
       showTransientNotice((((((error?.message || i18nUi.message("Could not open Gel.")))))), { type: 'error' });
+    }
+  }
+
+  async function onAddFlowClick() {
+    try {
+      const entry = await ensureEntry({ save: true });
+      if (!entry || typeof onCreateLinkedFlow !== 'function') return;
+      await onCreateLinkedFlow({ notebookEntryId: entry.id });
+    } catch (error) {
+      showTransientNotice(error?.message || notebookText('notice.flowOpenError'), { type: 'error' });
     }
   }
 
@@ -149,6 +161,7 @@ export function createLinkedWorkActions({
   return {
     onAddAssayClick,
     onAddGelClick,
+    onAddFlowClick,
     exportEntryPdf,
     exportProjectPagesPdf
   };

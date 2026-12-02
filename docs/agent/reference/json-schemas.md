@@ -6,8 +6,7 @@ This page is a source map, not a copied schema dump. Static copies of the retire
 
 | Contract | Source |
 | --- | --- |
-| internal tool catalog | `src/main/agent/tools/Tools.json` |
-| internal tool input schemas | `src/main/agent/tools/Tool-call.json` |
+| public MCP tool definitions and input schemas | `src/main/agent/mcp-contract/direct-tools/` and `direct-tools/schemas/` |
 | direct MCP definitions | `src/main/agent/mcp-contract/direct-tools/*.js`, `src/main/papers/store/intake/mcp/` (paper intake), `src/renderer/modules/sequence-viewer/main-process/mcp/schemas.js` (sequence tools) |
 | direct MCP allow-list | `src/main/agent/mcp-contract/direct-tools/index.js` |
 | canonical MCP tool names and agent instructions | `src/main/agent/mcp-contract/instructions.js` |

@@ -1,9 +1,9 @@
 export const commonSpanish = Object.freeze({
-  "full.40df63ba": "Guardar muestra",
+  "full.cc126f9a": "Guardar muestra",
   "full.ed6fad43": "Guardando muestra",
   "full.b704f1c7": "No se pudo guardar la muestra.",
   "full.dea0fcd6": "Añadiendo muestra",
-  "full.462bc166": "Add Sample",
+  "full.721d3946": "Add sample",
   "full.3167540a": "{p0} container",
   "full.3ea9fa7b": "{p0} containers",
   "full.3f2b02dd": "{p0} sample",

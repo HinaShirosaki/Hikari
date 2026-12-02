@@ -6,6 +6,7 @@ import { normalizeNotebookState, resolveEntryExperimentName } from '../entry/ent
 import { buildProtocolStepsHtml, buildViewerMetaHtml } from '../entry/viewer-renderer.js';
 import { buildPlaceholderPrefill } from '../protocol/placeholder-prefill.js';
 import { resolveSampleTypeForPlaceholder } from '../samples/sample-helpers.js';
+import { isServerProjectReadOnly } from '../../../lib/server-project-context.js';
 
 // Rendering the notebook page viewer and the project dashboard that replaces it,
 // plus the save-button states those two views drive.
@@ -105,7 +106,6 @@ function createNotebookViewerRender({
   protocolSection?.addEventListener?.('toggle', () => {
     if (!protocolSection.open) renderProtocolSummary();
   });
-
 
 
   function renderProtocolViewer({
@@ -232,7 +232,7 @@ function createNotebookViewerRender({
   }
 
   function loadPaperFinderForProject(project) {
-    void projectPaperFinderController.load(project);
+    void projectPaperFinderController.load(isServerProjectReadOnly(state) ? null : project);
   }
 
   function renderProjectDashboardActions(project) {

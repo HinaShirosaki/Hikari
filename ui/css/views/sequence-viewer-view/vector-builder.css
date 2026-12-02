@@ -12,9 +12,10 @@
 }
 
 .sequence-viewer-vector-builder-toolbar {
-  border: 1px solid var(--theme-border);
-  background: var(--theme-surface);
-  padding: var(--space-12);
+  border: 0;
+  border-bottom: 1px solid var(--theme-border-soft);
+  background: transparent;
+  padding: var(--space-8) 0 var(--space-12);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -24,23 +25,64 @@
 
 .sequence-viewer-vector-builder-toolbar-nav {
   display: flex;
+  flex: 1 1 180px;
   align-items: center;
-  gap: var(--space-12);
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.sequence-viewer-vector-builder-record-info {
   min-width: 0;
 }
 
 .sequence-viewer-vector-builder-toolbar-nav h3 {
   margin: 0;
   font-size: var(--text-lg);
+  font-weight: 500;
   color: var(--theme-text-strong);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.sequence-viewer-vector-builder-meta {
+  margin: var(--space-2) 0 0;
+  color: var(--theme-text-muted);
+  font-size: var(--text-sm);
+}
+
 .sequence-viewer-vector-builder-toolbar-actions {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  margin-left: auto;
+  gap: var(--space-16);
   align-items: center;
+}
+
+.sequence-viewer-vector-builder-display-options,
+.sequence-viewer-vector-builder-workflow-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
+.sequence-viewer-vector-builder-workflow-actions {
+  gap: var(--space-8);
+  padding-inline-start: var(--space-16);
+  border-inline-start: 1px solid var(--theme-border-soft);
+}
+
+.sequence-viewer-vector-builder-workflow-actions > button {
+  white-space: nowrap;
+}
+
+#sequence-viewer-detail-view .sequence-viewer-vector-builder-display-options .sequence-viewer-inline-toggle {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 400;
 }
 
 .sequence-viewer-vector-builder-layout {
@@ -57,8 +99,10 @@
   grid-template-rows: minmax(0, 1fr);
   min-height: 0;
   gap: var(--space-10);
-  border-color: var(--theme-border-soft);
-  background: var(--theme-surface-elevated);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .sequence-viewer-vector-builder-sequence-card {

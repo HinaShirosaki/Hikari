@@ -20,20 +20,11 @@ function buildPreview(toolName, result) {
   if (toolName === 'notebook-draft') {
     return cleanText(source.proposal?.title || source.selected_protocol?.name || source.summary);
   }
-  if (toolName === 'python-sandbox') {
-    return cleanText(source.readback_files?.[0]?.path);
-  }
-  if (toolName === 'sub-agent') {
-    return cleanText(source.agent_id);
-  }
   if (toolName === 'memory') {
     return cleanText(source.items?.[0]?.summary || source.items?.[0]?.key);
   }
   if (toolName === 'container') {
     return cleanText(source.container?.name || source.container?.id || source.items?.[0]?.name);
-  }
-  if (toolName === 'web-search') {
-    return cleanText(source.items?.[0]?.title || source.items?.[0]?.url);
   }
   if (toolName === 'literature-search') {
     return cleanText(source.items?.[0]?.title || source.items?.[0]?.accession);
@@ -64,9 +55,6 @@ function buildResultMessage(toolName, result, fallbackSummary = '') {
   }
   if (toolName === 'container') {
     candidates.push(source.container?.value_preview, source.container?.name);
-  }
-  if (toolName === 'web-search') {
-    candidates.push(source.items?.[0]?.summary);
   }
   if (toolName === 'literature-search') {
     candidates.push(source.items?.[0]?.summary);

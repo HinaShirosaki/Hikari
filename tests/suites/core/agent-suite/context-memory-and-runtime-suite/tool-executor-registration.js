@@ -1,24 +1,8 @@
 module.exports = function registerAgentContextMemoryAndRuntimeSuiteToolExecutorRegistration(context = {}) {
   const scope = context.scope || {};
-  const __dirname = context.__dirname || process.cwd();
-  const { assert, path, test } = scope;
-    test('registerAgentToolExecutors wires every catalog tool through the shared runtime', async () => {
-      const { AGENT_TOOL_CATALOG } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'agent-tool-loading.js'
-      ));
-      const { registerAgentToolExecutors } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'register-agent-tool-executors.js'
-      ));
+  const { assert, test } = scope;
+    test('MCP app-service fixtures wire each feature backend', async () => {
+      const { registerAppServiceFixtures } = require('../../../../support/app-service-fixtures.js');
 
       const executors = new Map();
       const calls = [];
@@ -27,7 +11,7 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteToolExecutorR
         name: 'HEK293 Transfection',
         steps: []
       };
-      const registeredNames = registerAgentToolExecutors({
+      const registeredNames = registerAppServiceFixtures({
         genericAgentToolRuntime: {
           registerToolExecutor(name, handler) {
             executors.set(name, handler);
@@ -44,30 +28,6 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteToolExecutorR
                 rationale: 'Matched protocol.'
               };
             }
-          },
-          notebook: {
-            generateFromProtocol: async (input = {}) => {
-              calls.push({ tool: 'notebook-generation', input: JSON.parse(JSON.stringify(input)) });
-              return {
-                status: 'completed',
-                notebook: {
-                  id: 'notebook-1',
-                  protocol_id: input.selectedProtocol?.id || ''
-                },
-                summary: 'Generated notebook.'
-              };
-            }
-          }
-        },
-        subAgentRuntime: {
-          execute: async (input = {}) => {
-            calls.push({ tool: 'sub-agent', input: JSON.parse(JSON.stringify(input)) });
-            return {
-              ok: true,
-              status: 'listed',
-              items: [{ id: 'sub-agent-1' }],
-              summary: 'Listed sub-agents.'
-            };
           }
         },
         memoryRuntime: {
@@ -104,11 +64,10 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteToolExecutorR
         }
       });
 
-      const catalogNames = AGENT_TOOL_CATALOG.map((entry) => entry.name);
+      const catalogNames = ['inventory-lookup', 'notebook-lookup', 'notebook-list', 'protocol-matching', 'assay-table', 'plotly-graph', 'protocol-generation', 'notebook-draft', 'memory', 'container', 'literature-search', 'paper-download', 'purchase-recommendation', 'paper-analysis'];
       assert.deepEqual(registeredNames, catalogNames);
       assert.deepEqual([...executors.keys()].sort(), catalogNames.slice().sort());
 
-      const state = {};
       const context = {
         provider: 'openai',
         endpoint: 'https://example.test/v1',
@@ -128,40 +87,15 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteToolExecutorR
         args: {
           protocol_candidates: ['HEK293 Transfection']
         },
-        context,
-        state
+        context
       });
       assert.equal(protocolResult.status, 'selected');
-      assert.equal(state.lastSelectedProtocol.id, 'protocol-1');
-
-      const notebookResult = await executors.get('notebook-generation')({
-        args: {
-          pending_values: {
-            cell_line: 'HEK293'
-          }
-        },
-        context,
-        state
-      });
-      assert.equal(notebookResult.notebook.protocol_id, 'protocol-1');
-      assert.equal(calls.find((call) => call.tool === 'notebook-generation').input.selectedProtocol.id, 'protocol-1');
-
-      await executors.get('sub-agent')({
-        args: {
-          action: 'list'
-        },
-        context,
-        state
-      });
-      assert.equal(calls.find((call) => call.tool === 'sub-agent').input.metadata.parent_request_id, 'request-1');
-
       await executors.get('memory')({
         args: {
           action: 'recall',
           key: 'preference'
         },
-        context,
-        state
+        context
       });
       assert.equal(calls.find((call) => call.tool === 'memory').input.project_name, 'KRAS screen');
 
@@ -170,8 +104,7 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteToolExecutorR
           paper_title: 'A paper',
           paper_summary: 'Summary text.'
         },
-        context,
-        state
+        context
       });
       assert.equal(calls.find((call) => call.tool === 'paper-analysis').input.provider, 'openai');
 
@@ -182,25 +115,17 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteToolExecutorR
             steps: ['Mix and incubate.']
           }
         },
-        context,
-        state
+        context
       });
       assert.equal(calls.find((call) => call.tool === 'protocol-generation').input.model, undefined);
       assert.equal(calls.find((call) => call.tool === 'protocol-generation').input.protocol.name, 'Mixing protocol');
     });
-    test('registerAgentToolExecutors forwards snapshot storage and project context into literature-search', async () => {
-      const { registerAgentToolExecutors } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'register-agent-tool-executors.js'
-      ));
+    test('registerAppServiceFixtures forwards snapshot storage and project context into literature-search', async () => {
+      const { registerAppServiceFixtures } = require('../../../../support/app-service-fixtures.js');
 
       const executors = new Map();
       const calls = [];
-      registerAgentToolExecutors({
+      registerAppServiceFixtures({
         genericAgentToolRuntime: {
           registerToolExecutor(name, handler) {
             executors.set(name, handler);
@@ -264,19 +189,12 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteToolExecutorR
       assert.equal(calls[0].snapshot.settings.storagePath, '/tmp/hikari-storage');
       assert.equal(calls[0].parser_payload.primary_intent, 'literature_search');
     });
-    test('registerAgentToolExecutors does not add literature-search caps when omitted', async () => {
-      const { registerAgentToolExecutors } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'register-agent-tool-executors.js'
-      ));
+    test('registerAppServiceFixtures does not add literature-search caps when omitted', async () => {
+      const { registerAppServiceFixtures } = require('../../../../support/app-service-fixtures.js');
 
       const executors = new Map();
       const calls = [];
-      registerAgentToolExecutors({
+      registerAppServiceFixtures({
         genericAgentToolRuntime: {
           registerToolExecutor(name, handler) {
             executors.set(name, handler);

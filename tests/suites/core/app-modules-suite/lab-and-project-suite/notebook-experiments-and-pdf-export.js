@@ -15,6 +15,10 @@ test('biology-notebook New Experiment keeps the workspace project and starts onl
     'biology-notebook-experiment-start-btn',
     'biology-notebook-experiment-dialog-status',
     'biology-notebook-protocol-search-results',
+    'biology-notebook-protocol-search-count',
+    'biology-notebook-protocol-selection',
+    'biology-notebook-protocol-selection-name',
+    'biology-notebook-protocol-selection-clear',
     'biology-notebook-page-starter',
     'biology-notebook-page-starter-project',
     'biology-notebook-empty-state',
@@ -93,6 +97,29 @@ test('biology-notebook New Experiment keeps the workspace project and starts onl
   assert.equal(protocolSelect.value, 'pr2');
   assert.equal(startBtn.disabled, false);
   assert.equal(document.getElementById('biology-notebook-experiment-dialog-status').textContent, '');
+
+  assert.equal(document.getElementById('biology-notebook-protocol-selection').hidden, false);
+  assert.equal(document.getElementById('biology-notebook-protocol-selection-name').textContent, 'Transformation');
+  assert.equal(document.getElementById('biology-notebook-protocol-search-count').textContent, '1 protocol');
+  // Refining the search must not silently change the protocol that will be started.
+  protocolSearch.value = 'setup pcr';
+  trigger(protocolSearch, 'input');
+  assert.match(protocolResults.innerHTML, /PCR Setup/);
+  assert.equal(protocolSelect.value, 'pr2');
+  assert.equal(document.getElementById('biology-notebook-protocol-selection-name').textContent, 'Transformation');
+  assert.equal(startBtn.disabled, false);
+  trigger(document.getElementById('biology-notebook-protocol-selection-clear'), 'click');
+  assert.equal(protocolSelect.value, '');
+  assert.equal(startBtn.disabled, true);
+  assert.equal(document.getElementById('biology-notebook-protocol-selection').hidden, true);
+  assert.equal(protocolSearch.value, 'setup pcr');
+  protocolSearch.value = 'transform';
+  trigger(protocolSearch, 'input');
+  let prevented = false;
+  trigger(protocolSearch, 'keydown', { key: 'Enter', preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(protocolSelect.value, 'pr2');
+  assert.equal(overlay.hidden, false);
 
   trigger(document.getElementById('biology-notebook-experiment-form'), 'submit');
   assert.equal(overlay.hidden, true);

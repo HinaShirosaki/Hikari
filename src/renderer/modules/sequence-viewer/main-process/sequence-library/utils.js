@@ -9,8 +9,7 @@ const {
 const { positiveModulo } = require('../../algorithms/positive-modulo.cjs');
 
 function cleanText(value) {
-  const text = String(value || '');
-  return text || '';
+  return String(value || '');
 }
 
 function normalizeStatus(value) {

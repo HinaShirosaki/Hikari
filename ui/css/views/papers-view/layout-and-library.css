@@ -138,6 +138,10 @@
   min-width: 0;
 }
 
+.papers-library-search {
+  margin-top: var(--space-12);
+}
+
 .papers-library-heading {
   display: flex;
   align-items: baseline;

@@ -10,22 +10,14 @@ const { pathExistsQuietly: pathExists } = require('../../lib/path-safety.js');
 const DEFAULT_MAX_LOG_SIZE_BYTES = 5 * 1024 * 1024;
 const DEFAULT_MAX_ROTATIONS = 5;
 
-function cleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
-}
-
-const uniqueStrings = createUniqueStrings(cleanText, 0);
+const uniqueStrings = createUniqueStrings();
 
 function sanitizeJsonValue(value, depth = 0) {
   if (depth > 4) {
     return '[truncated-depth]';
   }
   if (typeof value === 'string') {
-    return cleanText(value);
+    return String(value || '');
   }
   if (typeof value === 'number' || typeof value === 'boolean' || value === null) {
     return value;
@@ -40,7 +32,7 @@ function sanitizeJsonValue(value, depth = 0) {
     });
     return output;
   }
-  return cleanText(String(value || ''));
+  return String(value || '');
 }
 
 function truncateToolOutput(toolOutput) {
@@ -52,26 +44,26 @@ function truncateToolOutput(toolOutput) {
   const citations = asArray(source.citations).length
     ? asArray(source.citations)
     : asArray(result.citations);
-  const summary = cleanText(source.summary || result.summary);
+  const summary = String(source.summary || result.summary || '');
   // Lookup tools report one constant reason per call as citation_reason instead of
   // repeating it on every citation, so fall back to it when the row omits its own.
-  const sharedReason = cleanText(source.citation_reason || result.citation_reason);
+  const sharedReason = String(source.citation_reason || result.citation_reason || '');
   return {
     ok: source.ok !== false,
     summary,
     items: items.slice(0, 5).map((item) => sanitizeJsonValue(item)),
     citations: citations.slice(0, 5).map((row) => ({
-      source: cleanText(row?.source),
-      pointer: cleanText(row?.pointer),
-      reason: cleanText(row?.reason) || sharedReason
+      source: String(row?.source || ''),
+      pointer: String(row?.pointer || ''),
+      reason: String(row?.reason || sharedReason)
     })),
-    error: cleanText(source.error)
+    error: String(source.error || '')
   };
 }
 
 function createLifecycleRecorder({ requestId, onEvent = null } = {}) {
   return {
-    requestId: cleanText(requestId),
+    requestId: String(requestId || ''),
     created_at: new Date().toISOString(),
     events: [],
     onEvent: typeof onEvent === 'function' ? onEvent : null
@@ -85,10 +77,10 @@ function recordLifecycleEvent(recorder, rawEvent = {}) {
   const event = rawEvent && typeof rawEvent === 'object' ? rawEvent : {};
   const normalized = {
     type: 'agent-lifecycle',
-    requestId: cleanText(event.requestId || recorder.requestId),
-    stage: cleanText(event.stage),
-    status: cleanText(event.status) || 'ok',
-    message: cleanText(event.message),
+    requestId: String(event.requestId || recorder.requestId || ''),
+    stage: String(event.stage || ''),
+    status: String(event.status || 'ok'),
+    message: String(event.message || ''),
     timestamp: new Date().toISOString()
   };
   if (!normalized.stage) {
@@ -100,18 +92,17 @@ function recordLifecycleEvent(recorder, rawEvent = {}) {
     normalized.direction = 'app->llm';
   }
 
-  const toolName = cleanText(event.tool_name || event.toolName);
+  const toolName = String(event.tool_name || event.toolName || '');
   if (toolName) {
     normalized.tool_name = toolName;
   }
-  const responseType = cleanText(event.response_type || event.responseType);
+  const responseType = String(event.response_type || event.responseType || '');
   if (responseType) {
     normalized.response_type = responseType;
   }
-  const routingIntent = cleanText(
-    event.routing_intent
+  const routingIntent = String(event.routing_intent
       || event.routingIntent
-      || event.routing?.intent);
+      || event.routing?.intent || '');
   if (routingIntent) {
     normalized.routing_intent = routingIntent;
   }
@@ -180,7 +171,7 @@ async function appendLogWithRotation({
   maxBytes = DEFAULT_MAX_LOG_SIZE_BYTES,
   maxRotations = DEFAULT_MAX_ROTATIONS
 } = {}) {
-  const targetPath = cleanText(logPath);
+  const targetPath = String(logPath || '');
   if (!targetPath) {
     throw new Error('logPath is required.');
   }
@@ -214,16 +205,16 @@ function classifyFailureReasons({
     reasons.push('validation_failed');
   }
   if (plan.protocol_match?.needs_clarification === true) {
-    const ambiguity = cleanText(plan.protocol_match?.ambiguity_reason).toLowerCase();
-    if (ambiguity.includes('no_protocol') || !cleanText(plan.protocol_match?.selected_protocol_id)) {
+    const ambiguity = String(plan.protocol_match?.ambiguity_reason || '').toLowerCase();
+    if (ambiguity.includes('no_protocol') || !plan.protocol_match?.selected_protocol_id) {
       reasons.push('no_protocol_candidates');
     }
     if (ambiguity.includes('top_two') || ambiguity.includes('close') || ambiguity.includes('ambiguous')) {
       reasons.push('multiple_close_matches');
     }
   }
-  if (cleanText(protocolNotebook.status) === 'needs_more_info') {
-    if (!cleanText(protocolNotebook?.selected_protocol?.id)) {
+  if (protocolNotebook.status === 'needs_more_info') {
+    if (!protocolNotebook?.selected_protocol?.id) {
       reasons.push('no_protocol_candidates');
     }
     if (asArray(protocolNotebook?.missing_placeholders).length > 0) {
@@ -238,13 +229,12 @@ function classifyFailureReasons({
     if (event?.stage !== 'tool_call_failed') {
       return;
     }
-    const toolName = cleanText(event?.tool_name);
-    const message = cleanText(event?.message || event?.tool_output?.error).toLowerCase();
+    const message = String(event?.message || event?.tool_output?.error || '').toLowerCase();
     if (message.includes('unknown tool') || message.includes('not found')) {
       reasons.push('tool_not_found');
       return;
     }
-    if (toolName === 'run_python_sandbox' || toolName === 'python-sandbox' || message.includes('python')) {
+    if (message.includes('python')) {
       reasons.push('python_exception');
       return;
     }

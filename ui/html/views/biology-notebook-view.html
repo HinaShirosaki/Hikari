@@ -7,6 +7,9 @@
               <span data-i18n="notebook.action.newExperiment">New experiment</span>
               <kbd class="biology-notebook-shortcut-chip" data-notebook-shortcut="N" aria-hidden="true">⌘N</kbd>
             </button>
+            <label class="left-rail-template__search">
+              <input id="biology-notebook-search" type="search" placeholder="Search notebook" aria-label="Search projects, processes, and notebook pages" aria-controls="biology-notebook-entry-list" autocomplete="off" data-i18n-placeholder="notebook.rail.searchPlaceholder" data-i18n-aria-label="notebook.rail.searchLabel" />
+            </label>
             <div class="biology-notebook-project-list-head">
               <h2 data-i18n="notebook.rail.projects">Projects</h2>
               <button id="biology-notebook-header-add-project-btn" class="ghost-btn biology-notebook-add-project-btn" type="button" aria-label="New project" aria-haspopup="dialog" aria-controls="biology-notebook-project-dialog-overlay" data-hover-caption="New project" data-i18n-aria-label="notebook.action.newProject" data-i18n-hover-caption="notebook.action.newProject">
@@ -15,13 +18,16 @@
               </button>
             </div>
           </div>
-          <div id="biology-notebook-entry-list" class="biology-notebook-page-list left-rail-template__scroll folder-tree-template"></div>
-          <div class="biology-notebook-key-hints" aria-hidden="true">
+          <div class="biology-notebook-project-scroll left-rail-template__scroll">
+            <div id="biology-notebook-local-projects"><div id="biology-notebook-entry-list" class="biology-notebook-page-list folder-tree-template"></div></div>
+            <div class="biology-notebook-key-hints" aria-hidden="true">
               <span><kbd>↑</kbd><kbd>↓</kbd><span data-i18n="notebook.rail.keys.move">move</span></span>
               <span><kbd>←</kbd><kbd>→</kbd><span data-i18n="notebook.rail.keys.fold">fold</span></span>
               <span><kbd>↵</kbd><span data-i18n="notebook.rail.keys.open">open</span></span>
               <span><kbd data-notebook-shortcut="N">⌘N</kbd><span data-i18n="notebook.rail.keys.new">new</span></span>
             </div>
+            <section id="biology-notebook-extension-rail" data-plugin-module-slot="notebook.rail" class="module-content-rail" data-plugin-module-content hidden></section>
+          </div>
           <div id="biology-notebook-project-context-menu" class="biology-notebook-context-menu" hidden>
             <button id="biology-notebook-add-project-btn" class="biology-notebook-context-item" type="button" data-i18n="notebook.action.newProject">New project</button>
           </div>
@@ -34,6 +40,8 @@
         </div>
 
         <div id="biology-notebook-viewer-column" class="biology-notebook-viewer-column left-rail-template__main">
+          <div id="biology-notebook-extension-home" data-plugin-module-home="notebook.header" class="module-content-header-home"><div id="biology-notebook-extension-header" data-plugin-module-slot="notebook.header" class="module-content-header" data-plugin-module-content hidden></div></div>
+          <div id="biology-notebook-extension-panel" data-plugin-module-slot="notebook.panel" data-plugin-module-content hidden></div>
           <div id="biology-notebook-page-starter" class="biology-notebook-page-starter" hidden aria-hidden="true">
             <span id="biology-notebook-page-starter-project"></span>
           </div>
@@ -250,6 +258,10 @@
                 <button id="biology-notebook-add-assay-btn" class="ghost-btn biology-notebook-tool-icon-action" type="button" aria-label="Add assay" data-i18n-aria-label="notebook.full.5c7a98d7">
                   <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="9" r="1.15"/><circle cx="12" cy="9" r="1.15"/><circle cx="16.5" cy="9" r="1.15"/><circle cx="7.5" cy="15" r="1.15"/><circle cx="12" cy="15" r="1.15"/><circle cx="16.5" cy="15" r="1.15"/></g></svg>
                   <span class="biology-notebook-tool-label" data-i18n="notebook.tools.assay" aria-hidden="true">Assay</span>
+                </button>
+                <button id="biology-notebook-add-flow-btn" class="ghost-btn biology-notebook-tool-icon-action" type="button" aria-label="Add flow results" data-i18n-aria-label="notebook.tools.addFlow">
+                  <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false"><path d="M4 4v16h16"/><g fill="currentColor" stroke="none"><circle cx="8" cy="15" r="1.3"/><circle cx="11" cy="12" r="1.3"/><circle cx="13" cy="15" r="1.3"/><circle cx="15" cy="8" r="1.3"/><circle cx="18" cy="10" r="1.3"/></g></svg>
+                  <span class="biology-notebook-tool-label" data-i18n="notebook.tools.flow" aria-hidden="true">Flow results</span>
                 </button>
               </div>
             </div>
@@ -495,18 +507,37 @@
                 <option value="" data-i18n="notebook.experiment.selectProject">Select project</option>
               </select>
             </div>
-            <label><span data-i18n="notebook.experiment.startFrom">Start from</span>
-              <select id="biology-notebook-experiment-kind"><option value="protocol" data-i18n="notebook.experiment.single">Single protocol</option><option value="workflow" data-i18n="notebook.experiment.workflow">Workflow</option></select>
-            </label>
+            <div class="biology-notebook-experiment-kind-field">
+              <span id="biology-notebook-experiment-kind-label" data-i18n="notebook.experiment.startFrom">Start from</span>
+              <div id="biology-notebook-experiment-kind" class="biology-notebook-experiment-kind-switch" role="radiogroup" aria-labelledby="biology-notebook-experiment-kind-label">
+                <label>
+                  <input id="biology-notebook-experiment-kind-protocol" class="sr-only" type="radio" name="biology-notebook-experiment-kind" value="protocol" aria-controls="biology-notebook-experiment-protocol-fields" checked />
+                  <span data-i18n="notebook.experiment.single">Single protocol</span>
+                </label>
+                <label>
+                  <input id="biology-notebook-experiment-kind-workflow" class="sr-only" type="radio" name="biology-notebook-experiment-kind" value="workflow" aria-controls="biology-notebook-experiment-workflow-fields" />
+                  <span data-i18n="notebook.experiment.workflow">Workflow</span>
+                </label>
+              </div>
+            </div>
             <div id="biology-notebook-experiment-protocol-fields">
-            <label>
-              <span data-i18n="notebook.experiment.searchLabel">Search &amp; Select Protocol</span>
-              <input id="biology-notebook-protocol-search" type="search" placeholder="Search protocols..." autocomplete="off" aria-controls="biology-notebook-protocol-search-results"  data-i18n-placeholder="notebook.experiment.searchPlaceholder"/>
-            </label>
-            <div id="biology-notebook-protocol-search-results" class="biology-notebook-protocol-search-results" role="listbox" aria-label="Matching protocols" data-i18n-aria-label="notebook.experiment.matching"></div>
-            <select id="biology-notebook-protocol-select" hidden aria-hidden="true" tabindex="-1">
-              <option value="" data-i18n="notebook.experiment.selectProtocol">Select protocol</option>
-            </select>
+              <div class="biology-notebook-protocol-picker-head">
+                <label for="biology-notebook-protocol-search" data-i18n="notebook.experiment.protocolLabel">Protocol</label>
+                <span id="biology-notebook-protocol-search-count" class="small-note" role="status" aria-live="polite"></span>
+              </div>
+              <div class="biology-notebook-protocol-picker">
+                <input id="biology-notebook-protocol-search" type="search" role="combobox" placeholder="Search protocols..." autocomplete="off" aria-label="Search &amp; Select Protocol" aria-controls="biology-notebook-protocol-search-results" aria-autocomplete="list" aria-expanded="true" data-i18n-placeholder="notebook.experiment.searchPlaceholder" data-i18n-aria-label="notebook.experiment.searchLabel" />
+                <div id="biology-notebook-protocol-search-results" class="biology-notebook-protocol-search-results" role="listbox" aria-label="Matching protocols" data-i18n-aria-label="notebook.experiment.matching"></div>
+                <div id="biology-notebook-protocol-selection" class="biology-notebook-protocol-selection" hidden>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 4 4L19 6"/></svg>
+                  <span class="sr-only" data-i18n="notebook.experiment.selectedProtocol">Selected protocol</span>
+                  <span id="biology-notebook-protocol-selection-name" aria-live="polite"></span>
+                  <button id="biology-notebook-protocol-selection-clear" class="ghost-btn" type="button" aria-label="Clear selection" title="Clear selection" data-i18n-aria-label="notebook.experiment.clearSelection" data-i18n-title="notebook.experiment.clearSelection"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+                </div>
+              </div>
+              <select id="biology-notebook-protocol-select" hidden aria-hidden="true" tabindex="-1">
+                <option value="" data-i18n="notebook.experiment.selectProtocol">Select protocol</option>
+              </select>
             </div>
             <div id="biology-notebook-experiment-workflow-fields" hidden>
               <label><span data-i18n="notebook.experiment.template">Workflow template</span><select id="biology-notebook-experiment-workflow"></select></label>
@@ -515,7 +546,7 @@
             <p id="biology-notebook-experiment-dialog-status" class="small-note" aria-live="polite"></p>
             <div class="form-actions">
               <button id="biology-notebook-experiment-cancel-btn" class="ghost-btn" type="button" data-i18n="notebook.action.cancel">Cancel</button>
-              <button id="biology-notebook-experiment-start-btn" class="primary-btn" type="submit" data-i18n="notebook.experiment.start">Start Experiment</button>
+              <button id="biology-notebook-experiment-start-btn" class="primary-btn" type="submit" data-i18n="notebook.experiment.start">Start experiment</button>
             </div>
           </form>
         </div>
@@ -525,7 +556,7 @@
         <div class="biology-notebook-quick-sample-dialog app-dialog-surface" role="dialog" aria-modal="true" aria-labelledby="biology-notebook-quick-sample-title">
           <div class="app-dialog-head">
             <div>
-              <h3 id="biology-notebook-quick-sample-title"><span data-i18n="notebook.full.31bfa03f">Quick Add Sample</span></h3>
+              <h3 id="biology-notebook-quick-sample-title"><span data-i18n="notebook.full.d809bf">Quick add sample</span></h3>
               <p class="small-note"><span data-i18n="notebook.full.9b647a63">Place and record a sample without leaving the notebook.</span></p>
             </div>
             <button id="biology-notebook-quick-sample-close-btn" class="app-dialog-close-btn" type="button" aria-label="Close quick add sample" title="Close" data-i18n-title="notebook.full.cd86acc3" data-i18n-aria-label="notebook.full.7b5187d3"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
@@ -582,12 +613,12 @@
               <p id="biology-notebook-quick-sample-status" class="small-note" aria-live="polite"></p>
               <div class="form-actions">
                 <button id="biology-notebook-quick-sample-cancel-btn" class="ghost-btn" type="button"><span data-i18n="notebook.full.35afca3b">Cancel</span></button>
-                <button id="biology-notebook-quick-sample-submit-btn" class="primary-btn biology-notebook-quick-sample-submit-btn" type="submit" aria-label="Add Sample" title="Add Sample" data-i18n-title="notebook.full.462bc166" data-i18n-aria-label="notebook.full.462bc166">
+                <button id="biology-notebook-quick-sample-submit-btn" class="primary-btn biology-notebook-quick-sample-submit-btn" type="submit" aria-label="Add sample" title="Add sample" data-i18n-title="notebook.full.721d3946" data-i18n-aria-label="notebook.full.721d3946">
                   <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false">
                     <path d="M5.5 4h7M7 4v5l-2.6 6.4A3.2 3.2 0 0 0 7.4 20h2.2a3.2 3.2 0 0 0 3-4.4L10 9V4"></path>
                     <path d="M14 14.5h6M17 11.5v6"></path>
                   </svg>
-                  <span class="sr-only"><span data-i18n="notebook.full.462bc166">Add Sample</span></span>
+                  <span class="sr-only"><span data-i18n="notebook.full.721d3946">Add sample</span></span>
                 </button>
               </div>
             </div>

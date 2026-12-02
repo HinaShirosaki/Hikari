@@ -5,11 +5,7 @@ const { parseJsonObjectFromText } = require('../../lib/llm/runtime-helpers.js');
 const { isFilesystemRoot } = require('../../lib/path-safety.js');
 
 function defaultCleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
+  return String(value || '');
 }
 
 module.exports = {

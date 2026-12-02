@@ -1,5 +1,14 @@
 // Spanish preview. Missing entries use the English catalog.
 export const dnaSpanish = Object.freeze({
+  "cloning.notebookProject": "Proyecto del cuaderno",
+  "cloning.chooseProject": "Elige un proyecto",
+  "cloning.createProject": "Crea primero un proyecto en Cuaderno",
+  "builder.searchBlocks": "Buscar bloques comunes",
+  "full.cce8593a": "No se encontraron bloques comunes.",
+  "full.6e6e3ebb": "Insertar después de {name}",
+  "full.c08d08c7": "Duplicar {name}",
+  "full.60d69d47": "Duplicar bloque",
+  "full.95cb3a05": "{count} codones de parada internos",
   "full.d3bf0385": "ADN circular",
   "full.6df3425": "ADN lineal",
   "full.a83a2116": "No se encontró un ensamblaje compatible. Usa extremos cohesivos compatibles o solapamientos terminales de al menos {minimum} pb.",
@@ -62,7 +71,7 @@ export const dnaSpanish = Object.freeze({
   "full.dd9ce70": "Crear fragmento por PCR",
   "full.2e69a827": "Guardar fragmento de ADN",
   "full.684be0cb": "Cebador inicial: {name}",
-  "full.ef5b4aa5": "Biblioteca de cebadores",
+  "full.17691905": "Biblioteca de cebadores",
   "full.ab84fd30": "Introducir una secuencia de cebador…",
   "full.f992b041": "Crear un fragmento por PCR",
   "full.8f40a5ec": "PCR…",

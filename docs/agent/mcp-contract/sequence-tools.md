@@ -46,10 +46,10 @@ A cross-process library lock serializes reconciliation and writes; SQL.js databa
 
 Agent Chat keeps explicit Open Plasmid, Open Protein Builder and Open Primer Design buttons with persisted messages. Reading/generating results refreshes the library without switching the active record. Opening a stale primer design fails and asks for regeneration. Editor-only buffers must first be added to the library.
 
-Validation: `node --test tests/sequence-mcp-selfcheck.cjs` and `node tests/sequence-mcp-electron.cjs`, plus focused Sequence Viewer/library/cloning suites, UI build, DOM checks and source-layout checks.
+Validation: `node --test tests/selfchecks/sequence-mcp-selfcheck.cjs` and `node tests/qa/sequence-mcp-electron.cjs`, plus focused Sequence Viewer/library/cloning suites, UI build, DOM checks and source-layout checks.
 
 ## Official agent skill
 
 `hikari-sequence-viewer` is registered in the official MCP skill catalog and released to initialized Hikari agent workspaces under `.agents/skills/hikari-sequence-viewer/`. Its packaged source is [SKILL.md](../../../src/main/agent/codex-agent/official-skills/hikari-sequence-viewer/SKILL.md), with separate references for tool arguments, worked workflows, primer review, and error recovery. The skill includes compatibility guidance for the template-label and default-name defects observed in the 2026-09-07 agent-style test; adding the skill does not fix those tool defects.
 
-Validate its release and runnable examples with `node --test tests/sequence-mcp-skill-selfcheck.cjs`.
+Validate its release and runnable examples with `node --test tests/selfchecks/sequence-mcp-skill-selfcheck.cjs`.

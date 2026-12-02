@@ -29,6 +29,7 @@
     'downloads.save',
     'files.read',
     'files.write',
+    'notebook.appendLinkedResult',
     'migration.importLegacyGel',
     'python.run'
   ];

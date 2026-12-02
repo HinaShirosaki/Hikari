@@ -1,7 +1,6 @@
 import { cleanText, formatThermocycleCondition } from '../shared.js';
 import { asArray } from '../../../lib/normalize.js';
-import { CLONING_NOTEBOOK_SOURCE, CLONING_PROJECT_DESCRIPTION, CLONING_PROJECT_NAME, CLONING_PROTOCOL_ID, CLONING_PROTOCOL_NAME, LEGACY_CLONING_PROTOCOL_NAME } from './constants.js';
-import { createStableId } from './formatting.js';
+import { CLONING_NOTEBOOK_SOURCE, CLONING_PROTOCOL_ID, CLONING_PROTOCOL_NAME, LEGACY_CLONING_PROTOCOL_NAME } from './constants.js';
 
 function buildProteinBuilderCloningProtocolSteps(pcrProgram = {}) {
   const programSteps = asArray(pcrProgram?.steps);
@@ -78,18 +77,6 @@ function resolveProteinBuilderCloningNotebookProtocol(entry = {}) {
   );
 }
 
-function ensureProteinBuilderProject(ensureProjectRecord, createId, nowIso) {
-  const project = {
-    id: createStableId(createId, 'protein_builder_project'),
-    name: CLONING_PROJECT_NAME,
-    description: CLONING_PROJECT_DESCRIPTION,
-    createdAt: nowIso,
-    updatedAt: nowIso,
-    source: CLONING_NOTEBOOK_SOURCE
-  };
-  return ensureProjectRecord?.(project) || project;
-}
-
 function ensureProteinBuilderProtocol(saveProtocolRecord, pcrProgram, nowIso) {
   const nextProtocol = buildProteinBuilderCloningProtocol(pcrProgram, nowIso);
   return saveProtocolRecord?.(nextProtocol, { preserveCreatedAt: true }) || nextProtocol;
@@ -115,7 +102,6 @@ export {
   buildProteinBuilderCloningProtocol,
   buildProteinBuilderCloningProtocolSteps,
   cloneProtocolSnapshot,
-  ensureProteinBuilderProject,
   ensureProteinBuilderProtocol,
   resolveProteinBuilderCloningNotebookProtocol
 };

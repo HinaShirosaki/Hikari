@@ -4,6 +4,7 @@ const i18nUi = createPresentation("shell");
 import { normalizeNotebookResultTable, normalizeNotebookResultTables } from '../../lib/notebook-result-tables.js';
 import { MAX_PLUGIN_STORAGE_CHARS, measurePluginStorageValue } from '../../lib/plugin-storage.js';
 import { LAYOUT_VERBS } from './layout-verbs.js';
+import { SERVER_SYNC_VERBS } from './server-sync-verbs.js';
 import { renderPluginPlot } from './plotly-render.js';
 import { readPluginChemicalClipboard } from './chemical-clipboard.js';
 import { listCanvasFonts } from './fonts.js';
@@ -22,6 +23,7 @@ const NOTIFICATION_TYPES = Object.freeze(['success', 'error']);
 // permission is unreachable, so adding a handler is not enough to expose data.
 const VERBS = {
   ...LAYOUT_VERBS,
+  ...SERVER_SYNC_VERBS,
   'app.listFonts': {
     permission: 'agent:canvas',
     handler: (_params, { windowObject }) => listCanvasFonts(windowObject)
@@ -202,6 +204,19 @@ const VERBS = {
       }))
   },
 
+  'notebook.getResultTarget': {
+    permission: '',
+    handler: (_params, { notebookResults, frameWindow }) => notebookResults.get(frameWindow)
+  },
+  'notebook.appendLinkedResult': {
+    permission: '',
+    handler: (params, { notebookResults, frameWindow }) => notebookResults.append(params, frameWindow)
+  },
+  'notebook.openResultTarget': {
+    permission: '',
+    handler: (params, { notebookResults, frameWindow }) => notebookResults.open(params, frameWindow)
+  },
+
   'notebook.get': {
     permission: 'notebook:read',
     handler: (params, { state }) => {
@@ -222,7 +237,7 @@ const VERBS = {
     }
   },
 
-  // The one write verb. It appends to an existing entry rather than creating
+  // The permission-based writer appends to an existing entry rather than creating
   // one, so a plugin can never manufacture notebook records the user did not
   // start — it can only add results to an experiment they already opened.
   'notebook.appendResult': {

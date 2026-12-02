@@ -1,5 +1,8 @@
 // Traditional Chinese preview. Missing entries use the English catalog.
 export const papersTraditionalChinese = Object.freeze({
+  "library.searchPlaceholder": "搜尋論文",
+  "library.searchLabel": "搜尋資料夾、標題、作者或 DOI",
+  "library.noMatches": "沒有相符的資料夾或論文。",
   "citation.locating": "正在定位引用段落…",
   "citation.notLocated": "已開啟論文，但未能在 PDF 中定位引用段落。",
 

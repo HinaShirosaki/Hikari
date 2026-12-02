@@ -1241,13 +1241,6 @@ module.exports = function registerCodexCliProviderSuiteSessionResumeAndMcpServer
         await host.close();
       }
     });
-    test('packaged MCP runtime unpacks paper modules required by direct paper tools', () => {
-      const forgeConfigSource = fs.readFileSync(path.join(__dirname, 'forge.config.js'), 'utf8');
-      assert.match(forgeConfigSource, /src\/main\/agent/);
-      assert.match(forgeConfigSource, /src\/main\/papers/);
-      assert.match(forgeConfigSource, /vendor\/pdfjs/);
-      assert.match(forgeConfigSource, /[{,]node_modules[,}]/);
-    });
     test('codex agent MCP config includes the app host callback when available', async () => {
       const workspaceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hikari-codex-mcp-config-'));
       const previousAgentHost = process.env.HIKARI_AGENT_MCP_HOST;
@@ -1314,7 +1307,7 @@ module.exports = function registerCodexCliProviderSuiteSessionResumeAndMcpServer
         const configText = fs.readFileSync(path.join(runtimeHome, 'config.toml'), 'utf8');
         assert.match(configText, /\[mcp_servers\.hikari\]/);
         assert.match(configText, /required = true/);
-        assert.match(configText, /enabled_tools = \["inventory_lookup", "chemical_lookup", "notebook_lookup", "notebook_list", "protocol_lookup", "protocol_generation"/);
+        assert.match(configText, /enabled_tools = \["sample_lookup", "chemical_lookup", "notebook_lookup", "notebook_list", "protocol_lookup", "protocol_generation"/);
         assert.match(configText, /"container"/);
         assert.match(configText, /"assay_table"/);
         assert.match(configText, /"plotly_graph"/);

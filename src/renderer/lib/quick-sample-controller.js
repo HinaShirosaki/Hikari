@@ -95,8 +95,8 @@ export function createQuickSampleController({
     if (submitBtn) {
       submitBtn.disabled = Boolean(isBusy);
       const label = editingSampleId
-        ? (isBusy ? 'Saving sample' : 'Save Sample')
-        : (isBusy ? 'Adding sample' : 'Add Sample');
+        ? (isBusy ? 'Saving sample' : 'Save sample')
+        : (isBusy ? 'Adding sample' : 'Add sample');
       i18nUi.setAttribute(submitBtn, 'aria-label', i18nUi.message(label));
       i18nUi.setAttribute(submitBtn, 'title', i18nUi.message(label));
       if (isBusy) {

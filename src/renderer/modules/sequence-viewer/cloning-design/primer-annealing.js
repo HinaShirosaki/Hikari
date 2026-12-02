@@ -10,10 +10,13 @@ const i18nUi = createPresentation('dna');
 const number = value => value === null || value === undefined ? '—' : Number(value).toFixed(1);
 const measuredStats = alignment => ({ ...annealingStats(alignment), ...(alignment?.ambiguous ? { tm: null } : {}) });
 
-function renderDuplex(view, record, alignment, frame) {
+export function renderPrimerDuplex(view, record, alignment, frame, { compact = false } = {}) {
   const { primer, options, range, locked, lowTemplateBinding } = view;
   if (!alignment) return `<p class="small-note">${i18nUi.html('No reliable binding site was found in this DNA. The primer remains available in the table.')}</p>`;
   const reverse = alignment.strand === -1;
+  // The floating editor needs only the active strand's drawing, without the
+  // extra primer-name row reserved by the cloning-design panel.
+  const height = compact ? (reverse ? 228 : 154) : 250;
   const key = column => column.targetIndex === null ? `insertion:${column.sourcePrimerIndex ?? column.primerIndex ?? column.insertionIndex}` : `target:${column.targetIndex}`;
   const overlay = new Map(alignment.columns.filter(column => column.base).map(column => [key(column), column]));
   const columns = frame.columns.map(column => ({ base: '', primerIndex: null, ...overlay.get(key(column)), ...column }));
@@ -67,7 +70,7 @@ function renderDuplex(view, record, alignment, frame) {
     </g>`;
   };
   return `<div class="primer-annealing-scroll" tabindex="0" aria-label="${escapeHtml(i18nUi.text('Single-row primer and double-stranded DNA alignment'))}">
-    <svg class="primer-annealing-duplex" width="${width}" height="250" viewBox="0 0 ${width} 250" data-annealing-direction="${alignment.strand}" role="group" aria-label="${escapeHtml(i18nUi.text('Primer annealing to {name}', { name: record.name || i18nUi.text('DNA') }))}">
+    <svg class="primer-annealing-duplex" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" data-annealing-direction="${alignment.strand}" role="group" aria-label="${escapeHtml(i18nUi.text('Primer annealing to {name}', { name: record.name || i18nUi.text('DNA') }))}">
       <g data-annealing-reference>
         <text x="18" y="112" class="primer-annealing-end">3′</text><text x="18" y="141" class="primer-annealing-end">5′</text>
         <text x="${width - 24}" y="112" class="primer-annealing-end">5′</text><text x="${width - 24}" y="141" class="primer-annealing-end">3′</text>
@@ -80,7 +83,7 @@ function renderDuplex(view, record, alignment, frame) {
       <text x="${fiveX + (reverse ? 25 : -25)}" y="${baseY(fivePrime)}" class="primer-annealing-end" data-primer-end="5">5′</text>
       <text x="${threeX + (reverse ? -25 : 25)}" y="${baseY(threePrime)}" class="primer-annealing-end" data-primer-end="3">${reverse ? '← 3′' : '3′ →'}</text>
       ${handle('3')}${handle('5')}
-      <text x="${left}" y="241" class="primer-annealing-coordinate">${escapeHtml(primer.name)}</text>
+      ${compact ? '' : `<text x="${left}" y="241" class="primer-annealing-coordinate">${escapeHtml(primer.name)}</text>`}
       </g>
     </svg>
   </div>`;
@@ -207,7 +210,7 @@ export function createPrimerAnnealingController({ root, getContext, getBridge = 
     <div class="primer-annealing-dna-label"><strong>${i18nUi.html(mode === 'product' ? 'Final plasmid' : 'Template DNA')}</strong>
       <span>${escapeHtml(selected.name || '')}${selected.sequence ? ` · ${selected.sequence.length.toLocaleString()} bp` : ''}${alignment ? ` · ${i18nUi.html(alignment.strand === 1 ? 'Forward strand' : 'Reverse strand')}` : ''}</span>
     </div>
-    ${!selected.sequence ? `<p class="small-note">${i18nUi.html(template.loading ? 'Loading template DNA…' : 'Template DNA is unavailable for this primer. Select Product to inspect the final construct.')}</p>` : renderDuplex(view, selected, alignment, mode === 'product' ? view.productFrame : view.templateFrame)}
+    ${!selected.sequence ? `<p class="small-note">${i18nUi.html(template.loading ? 'Loading template DNA…' : 'Template DNA is unavailable for this primer. Select Product to inspect the final construct.')}</p>` : renderPrimerDuplex(view, selected, alignment, mode === 'product' ? view.productFrame : view.templateFrame)}
     <div data-annealing-binding-note>${alignment?.ambiguous ? `<p class="small-note primer-annealing-warning">${i18nUi.html('Multiple equally scoring binding sites were found. This is one possible alignment; its Tm is not reported.')}</p>` : ''}</div>
     ${alignment ? `<div class="primer-annealing-legend"><span class="is-paired">${i18nUi.html('Paired')}: ${stats.paired} nt</span><span class="is-unpaired">${i18nUi.html('Unpaired ends')}: ${stats.unpaired} nt</span><span class="is-unpaired">${i18nUi.html('Mismatches / gaps')}: ${stats.mismatches} / ${stats.gaps}</span><span>${i18nUi.html('Paired GC')}: ${number(stats.gc)}%</span></div>` : ''}`;
   }

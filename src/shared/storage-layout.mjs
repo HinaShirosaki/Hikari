@@ -9,21 +9,49 @@ export const WORKFLOW_ROOT_FOLDER_NAME = 'Workflow';
 export const PAPERS_ROOT_FOLDER_NAME = 'Papers';
 export const PLATES_ROOT_FOLDER_NAME = 'Plates';
 
-export function sanitizeFolderName(value, fallback = 'item') {
-  const cleaned = String(value || '')
+// File systems cap one name at 255 bytes (APFS, NTFS, ext4), and CJK takes
+// 3 UTF-8 bytes a character, so 180 characters alone can be 540 bytes.
+export const MAX_NAME_BYTES = 255;
+
+export function utf8ByteLength(value) {
+  let bytes = 0;
+  for (const char of String(value)) {
+    const code = char.codePointAt(0);
+    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
+
+// Cut at a whole character so the UTF-8 form fits maxBytes.
+function fitBytes(value, maxBytes) {
+  let bytes = 0;
+  let end = 0;
+  for (const char of value) {
+    bytes += utf8ByteLength(char);
+    if (bytes > maxBytes) break;
+    end += char.length;
+  }
+  return value.slice(0, end);
+}
+
+export function sanitizeFolderName(value, fallback = 'item', maxBytes = MAX_NAME_BYTES) {
+  const cleaned = fitBytes(String(value || '')
     .trim()
     .replace(/[<>:"/\\|?*\x00-\x1F]+/g, '_')
     .replace(/\s+/g, '_')
     .replace(/^_+|_+$/g, '')
-    .slice(0, 180);
+    .slice(0, 180), maxBytes);
   // Separators are already gone, but a name of nothing but dots survives them
   // and still walks: path.join(root, 'Project', '..') is the storage root.
   return !cleaned || /^\.+$/.test(cleaned) ? fallback : cleaned;
 }
 
-// <name>__<id>: the id keeps two records with the same name apart.
+// <name>__<id>: the id keeps two records with the same name apart. The name
+// gives way so the whole folder fits one file-system name, with room left for
+// a file extension (sample containers append '.json').
 export function namedFolder(name, nameFallback, id, idFallback) {
-  return `${sanitizeFolderName(name, nameFallback)}__${sanitizeFolderName(id, idFallback)}`;
+  const idPart = sanitizeFolderName(id, idFallback, 180);
+  return `${sanitizeFolderName(name, nameFallback, MAX_NAME_BYTES - 7 - utf8ByteLength(idPart))}__${idPart}`;
 }
 
 export function projectFolderPath(projectName) {
@@ -33,7 +61,10 @@ export function projectFolderPath(projectName) {
 // Project/<project>/Notebook/<protocol>__<entryId>
 export function notebookPageFolderPath(entry) {
   const pageName = entry?.protocolName || entry?.experimentName;
-  return `${projectFolderPath(entry?.projectName)}/Notebook/${namedFolder(pageName, 'Notebook_Page', entry?.id, 'page')}`;
+  const cloning = entry?.cloningContext;
+  const group = cloning?.designId
+    ? `/Cloning/${namedFolder(cloning.name, 'Cloning', cloning.designId, 'design')}` : '';
+  return `${projectFolderPath(entry?.projectName)}/Notebook${group}/${namedFolder(pageName, 'Notebook_Page', entry?.id, 'page')}`;
 }
 
 export function protocolFolderPath(protocol) {

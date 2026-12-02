@@ -4,11 +4,7 @@ const { cloneJson } = require('../../normalize.js');
 const { TRANSFORMED_CHAT_LOG_FOLDER_NAME } = require('./constants.js');
 
 function defaultCleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
+  return String(value || '');
 }
 
 function normalizeFiniteNumber(value, fallback = 0) {

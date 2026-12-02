@@ -164,14 +164,7 @@ module.exports = function registerCodexCliProviderSuiteAgentRuntimePrompts(conte
     });
 
     test('agent tool executors hydrate bundle snapshots for direct protocol MCP paths', async () => {
-      const { registerAgentToolExecutors } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'register-agent-tool-executors.js'
-      ));
+      const { registerAppServiceFixtures } = require('../../../support/app-service-fixtures.js');
       const executors = new Map();
       const hydratedProtocol = {
         id: 'prot-tev',
@@ -188,7 +181,7 @@ module.exports = function registerCodexCliProviderSuiteAgentRuntimePrompts(conte
       };
       const protocolInputs = [];
       const notebookInputs = [];
-      registerAgentToolExecutors({
+      registerAppServiceFixtures({
         cleanText: (value, maxLength = 500) => {
           const text = String(value || '').trim();
           return maxLength > 0 ? text.slice(0, maxLength) : text;
@@ -264,15 +257,8 @@ module.exports = function registerCodexCliProviderSuiteAgentRuntimePrompts(conte
       assert.equal(notebookInputs[0].snapshot.protocols[0].id, 'prot-tev');
 
       const fallbackExecutors = new Map();
-      const { createProtocolMatchingRuntime } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'agent-protocol-matching.js'
-      ));
-      registerAgentToolExecutors({
+      const { createProtocolMatchingRuntime } = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'services', 'protocol', 'matching.js'));
+      registerAppServiceFixtures({
         cleanText: (value, maxLength = 500) => {
           const text = String(value || '').trim();
           return maxLength > 0 ? text.slice(0, maxLength) : text;
@@ -318,17 +304,10 @@ module.exports = function registerCodexCliProviderSuiteAgentRuntimePrompts(conte
       assert.equal(weakResult.selected_protocol, null);
     });
     test('agent tool executors defer nested web search for Codex MCP literature calls', async () => {
-      const { registerAgentToolExecutors } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'register-agent-tool-executors.js'
-      ));
+      const { registerAppServiceFixtures } = require('../../../support/app-service-fixtures.js');
       const executors = new Map();
       let received = null;
-      registerAgentToolExecutors({
+      registerAppServiceFixtures({
         genericAgentToolRuntime: {
           registerToolExecutor(name, executor) {
             executors.set(name, executor);
@@ -381,8 +360,8 @@ module.exports = function registerCodexCliProviderSuiteAgentRuntimePrompts(conte
           input.onStream?.({
             type: 'codex_tool_call',
             status: 'started',
-            tool_name: 'inventory_lookup',
-            tool_call_text: 'inventory_lookup: {"query":"SUMO1"}',
+            tool_name: 'sample_lookup',
+            tool_call_text: 'sample_lookup: {"query":"SUMO1"}',
             event_type: 'tool_call_started'
           });
           input.onStream?.({
@@ -540,7 +519,7 @@ module.exports = function registerCodexCliProviderSuiteAgentRuntimePrompts(conte
       assert.equal(traceRows.some((row) => row.stage === 'codex_agent_runtime'), true);
       assert.equal(lifecycleEvents.some((event) => event.stage === 'codex_agent_completed'), true);
       assert.equal(progressEvents.some((event) => event.stage === 'codex_agent_thinking' && event.meta?.thinking_trace === 'Checking the relevant project records.'), true);
-      assert.equal(progressEvents.some((event) => event.stage === 'tool_call_started' && event.tool_name === 'inventory_lookup' && event.meta?.tool_call_text.includes('SUMO1')), true);
+      assert.equal(progressEvents.some((event) => event.stage === 'tool_call_started' && event.tool_name === 'sample_lookup' && event.meta?.tool_call_text.includes('SUMO1')), true);
       assert.equal(progressEvents.some((event) => event.stage === 'codex_cli_display' && event.meta?.codex_display_text === 'Reading paper.md...'), true);
       assert.equal(lifecycleEvents.some((event) => event.stage === 'codex_cli_display' && event.message === 'Reading paper.md...'), true);
       assert.equal(progressEvents.some((event) => event.stage === 'codex_agent_stream'), true);

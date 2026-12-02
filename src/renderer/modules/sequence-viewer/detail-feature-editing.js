@@ -8,6 +8,7 @@ import { createPrimerDesignOverlay } from './detail-feature-editing/primer-desig
 import { renderDigestionActions } from './digestion-actions.js';
 import { getFeatureDnaFragmentRange } from './dna-fragments.js';
 import { buildFeatureLocationText } from './feature-model.js';
+import { renderPrimerAdjustButton } from './primer-hover.js';
 import {
   buildManualFeatureId,
   doesFeatureOverlapRange,
@@ -154,9 +155,10 @@ export function createSequenceViewerFeatureEditingController(config = {}) {
     i18nUi.setHtml(elements.featureContextMenu, `
       ${selectionLabel ? `<p class="small-note">${escapeHtml(selectionLabel)}</p>` : ''}
       ${renderDigestionActions(context?.restrictionFeature, { menu: true })}
+      ${renderPrimerAdjustButton(context?.featureContext?.feature, { menu: true })}
       ${context?.fragmentRange || context?.selectionRange ? `<button type="button" class="sequence-viewer-context-item" data-sequence-feature-action="save-fragment">${i18nUi.html('Save DNA Fragment…')}</button>` : ''}
       <button type="button" class="sequence-viewer-context-item" data-sequence-assembly-current>${i18nUi.html('Assemble DNA…')}</button>
-      <button type="button" class="sequence-viewer-context-item" data-sequence-feature-action="add"${context?.selectionRange ? '' : ' disabled'}>${i18nUi.html("Add Feature")}</button>
+      <button type="button" class="sequence-viewer-context-item" data-sequence-feature-action="add"${context?.selectionRange ? '' : ' disabled'}>${i18nUi.html("Add feature")}</button>
       <button type="button" class="sequence-viewer-context-item" data-sequence-feature-action="design-primer">${i18nUi.html("Design Primer")}</button>
       <button type="button" class="sequence-viewer-context-item" data-sequence-feature-action="edit"${context?.featureContext ? '' : ' disabled'}>${i18nUi.html("Edit")} ${escapeHtml(featureName)}</button>
       <button type="button" class="sequence-viewer-context-item" data-sequence-feature-action="delete"${context?.featureContext ? '' : ' disabled'}>${i18nUi.html("Delete")} ${escapeHtml(featureName)}</button>
@@ -229,7 +231,7 @@ export function createSequenceViewerFeatureEditingController(config = {}) {
     };
 
     if (elements.featureEditorTitle) {
-      i18nUi.setText(elements.featureEditorTitle, (mode === 'edit' ? i18nUi.message("Edit Feature") : i18nUi.message("Add Feature")));
+      i18nUi.setText(elements.featureEditorTitle, (mode === 'edit' ? i18nUi.message("Edit feature") : i18nUi.message("Add feature")));
     }
     if (elements.featureEditorNote) {
       elements.featureEditorNote.hidden = mode === 'edit';

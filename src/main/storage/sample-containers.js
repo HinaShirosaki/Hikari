@@ -4,6 +4,7 @@ const fs = require('fs/promises');
 const path = require('path');
 const { writeFileAtomic } = require('../lib/shared-json-file.js');
 const { asArray, cleanText, ensureObject, isUnreadableJsonFile, keepLatestById, readJsonFile, sanitizeFolderName } = require('./storage-utils');
+const { namedFolder } = require('../../shared/storage-layout.mjs');
 
 // Personal inventory on disk, one file per container:
 //   Samples/<zone>/<container>__<id>.json  the container, its wellCount, and only
@@ -127,7 +128,7 @@ async function writeSampleContainers(samplesRootPath, snapshot, updatedAt) {
       if (!id) {
         continue;
       }
-      const fileName = `${sanitizeFolderName(container.name, 'Container')}__${sanitizeFolderName(id, 'container')}.json`;
+      const fileName = `${namedFolder(container.name, 'Container', id, 'container')}.json`;
       const linkedSamples = samplesByContainer.get(`${section}::${id}`) || [];
       await writeJson(path.join(zonePath, fileName), buildContainerFile(section, container, position, linkedSamples, updatedAt), writtenPaths);
     }

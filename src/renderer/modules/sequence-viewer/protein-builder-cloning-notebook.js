@@ -6,14 +6,17 @@ import { asArray } from '../../lib/normalize.js';
 import { buildBackboneName, buildProteinBuilderCloningPlan } from './protein-builder-cloning/cloning-plan.js';
 import { CLONING_NOTEBOOK_SOURCE, CLONING_REACTION_CALCULATION_ID } from './protein-builder-cloning/constants.js';
 import { createStableId } from './protein-builder-cloning/formatting.js';
-import { cloneProtocolSnapshot, ensureProteinBuilderProject, ensureProteinBuilderProtocol } from './protein-builder-cloning/notebook-protocol.js';
+import { cloneProtocolSnapshot, ensureProteinBuilderProtocol } from './protein-builder-cloning/notebook-protocol.js';
+import { buildCloningNotebookContext } from './cloning-notebook-context.js';
 import { buildProteinBuilderPcrProgram, buildProteinBuilderPrimerResultTable, formatProteinBuilderCloningNotebookResult } from './protein-builder-cloning/result-text.js';
 
 export function createProteinBuilderCloningNotebookPage({
   state,
   persist,
   createId,
-  ensureProjectRecord,
+  project,
+  sourceEntryId = '',
+  donorEntryId = '',
   saveProtocolRecord,
   onNotebookEntriesChanged,
   entryId: requestedEntryId = '',
@@ -23,7 +26,7 @@ export function createProteinBuilderCloningNotebookPage({
   assembledRecord = {},
   plan = null
 } = {}) {
-  if (!state || typeof state !== 'object') {
+  if (!state || typeof state !== 'object' || !project?.id || !project?.name) {
     return null;
   }
 
@@ -38,7 +41,6 @@ export function createProteinBuilderCloningNotebookPage({
   }
 
   const nowIso = new Date().toISOString();
-  const project = ensureProteinBuilderProject(ensureProjectRecord, createId, nowIso);
   const pcrProgram = buildProteinBuilderPcrProgram(cloningPlan);
   const protocol = ensureProteinBuilderProtocol(saveProtocolRecord, pcrProgram, nowIso);
   const backboneName = buildBackboneName(backbone);
@@ -56,11 +58,16 @@ export function createProteinBuilderCloningNotebookPage({
   state.notebookEntries = asArray(state.notebookEntries);
   const requestedId = cleanText(requestedEntryId, 160);
   const requestedEntry = requestedId
-    ? state.notebookEntries.find((candidate) => cleanText(candidate?.id, 160) === requestedId) || null
+    ? state.notebookEntries.find((candidate) => cleanText(candidate?.id, 160) === requestedId
+      && candidate?.projectId === project.id && candidate?.proteinBuilderCloningDesign?.source === CLONING_NOTEBOOK_SOURCE) || null
     : null;
   const existingEntry = isExecutedNotebookEntry(requestedEntry) ? null : requestedEntry;
   const entryId = cleanText(existingEntry?.id, 160) || createStableId(createId, 'protein_builder_cloning_entry');
   const existingEntryIndex = existingEntry ? state.notebookEntries.indexOf(existingEntry) : -1;
+  const cloningContext = buildCloningNotebookContext({ entryId, existingEntry,
+    sourceEntryId: sourceEntryId || backbone.entryId || backbone.hostVectorId,
+    donorEntryId, templateEntryIds: asArray(cloningPlan?.primerOligoPlan?.primers).map(primer => primer.templateEntryId),
+    name: `${safeConstructName} cloning` });
   const entry = {
     id: entryId,
     notebookType: 'biology',
@@ -70,26 +77,29 @@ export function createProteinBuilderCloningNotebookPage({
     protocolName: protocol.name,
     experimentName: `${safeConstructName} cloning primer design`,
     protocolSnapshot: cloneProtocolSnapshot(protocol),
-    values: {},
-    result,
+    values: { ...existingEntry?.values },
+    result: existingEntry && existingEntry.result !== existingEntry.proteinBuilderCloningDesign?.generatedResult
+      ? existingEntry.result : result,
+    cloningContext,
     resultTable,
     resultTables: resultTable ? [resultTable] : [],
     toolCalculations: appendGeneratedPcrReaction(
       existingEntry?.toolCalculations,
       buildPcrFixedReactionCalculation(pcrProgram, nowIso, { id: CLONING_REACTION_CALCULATION_ID })
     ),
-    resultFiles: [],
-    resultFileRecords: [],
-    storageFolder: '',
+    resultFiles: asArray(existingEntry?.resultFiles),
+    resultFileRecords: asArray(existingEntry?.resultFileRecords),
+    storageFolder: cleanText(existingEntry?.storageFolder, 2400),
     updatedAt: nowIso,
     createdAt: cleanText(existingEntry?.createdAt, 120) || nowIso,
     notebookState: cleanText(existingEntry?.notebookState, 80) || 'planned',
     executedAt: cleanText(existingEntry?.executedAt, 120),
     agentDraftStatus: '',
     agentDraftMeta: {},
-    selectionInsights: [],
+    selectionInsights: asArray(existingEntry?.selectionInsights),
     proteinBuilderCloningDesign: {
       source: CLONING_NOTEBOOK_SOURCE,
+      generatedResult: result,
       constructName: safeConstructName,
       backboneName,
       assembledRecordName: cleanText(assembledRecord?.name, 160),
@@ -117,6 +127,7 @@ export function createProteinBuilderCloningNotebookPage({
     createId,
     nowIso,
     project,
+    cloningContext,
     source: CLONING_NOTEBOOK_SOURCE,
     pageKey: entryId,
     subjectName: safeConstructName,

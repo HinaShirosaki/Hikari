@@ -130,6 +130,11 @@ export function initWorkflowManagement({
   render();
 
   return {
+    getSelection: () => {
+      const workflow = state.workflows?.find(item => item.id === runtime.activeWorkflowId);
+      return { workflowId: workflow?.id || '', projectId: workflow?.projectId || '', templateId: runtime.activeTemplateId || '',
+        entryId: workflow?.entries?.find(entry => entry.id === runtime.activeEntryId)?.id || '', mode: runtime.workflowEntryMode };
+    },
     createProcess: ({ templateId, ...options }) => {
       const template = (state.workflowTemplates || []).find((item) => item.id === templateId);
       return template ? actions.createWorkflowFromTemplateRecord(template, options) : null;

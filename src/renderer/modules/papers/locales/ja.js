@@ -1,5 +1,8 @@
 // Japanese preview. Missing entries use the English catalog.
 export const papersJapanese = Object.freeze({
+  "library.searchPlaceholder": "論文を検索",
+  "library.searchLabel": "フォルダー、タイトル、著者、DOI を検索",
+  "library.noMatches": "一致するフォルダーや論文はありません。",
   "citation.locating": "引用箇所を検索しています…",
   "citation.notLocated": "論文を開きましたが、PDF 内の引用箇所が見つかりませんでした。",
 

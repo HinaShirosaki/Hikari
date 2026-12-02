@@ -42,7 +42,6 @@
 #sequence-viewer-detail-view .sequence-viewer-feature-rail-host,
 #sequence-viewer-detail-view .sequence-viewer-feature-detail,
 #sequence-viewer-detail-view .sequence-viewer-context-menu,
-#sequence-viewer-detail-view .sequence-viewer-feature-editor,
 #sequence-viewer-detail-view .sequence-viewer-feature-hover-tooltip {
   border: 1px solid var(--theme-border);
   border-radius: 8px;

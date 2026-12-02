@@ -14,4 +14,4 @@ After a successful update or check, `cli-retention.js` prunes obsolete releases 
 
 The selected CLI owns its model cache, version metadata and refreshed login. Hikari seeds missing auth/config files as private copies, preserves existing runtime state and detaches old file links before editing. Model caches are never copied or rewritten across clients.
 
-Use `node test.js '^core/codex-cli-provider-suite/'` for regression coverage. `tests/scientific-illustration-renderer-live.cjs --live` uses the same preparation API before isolating storage and credentials. Windows path/invocation behavior is covered by simulated fixtures; actual Windows installation/update validation still requires a Windows host.
+Use `node test.js '^core/codex-cli-provider-suite/'` for regression coverage. `tests/qa/scientific-illustration-renderer-live.cjs --live` uses the same preparation API before isolating storage and credentials. Windows path/invocation behavior is covered by simulated fixtures; actual Windows installation/update validation still requires a Windows host.

@@ -5,11 +5,7 @@ const { asArray: defaultAsArray } = require('../../lib/normalize.js');
 const { extractSourceDomain, safeHttpUrl: normalizeWebUrl } = require('../../lib/web-text.js');
 
 function defaultCleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
+  return String(value || '');
 }
 
 function defaultSafeParseJson(text, fallback = null) {

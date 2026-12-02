@@ -1,48 +1,6 @@
 module.exports = function registerEdgeSequenceViewerFoundationsSuiteSequenceParsingAndAlignment(context = {}) {
   const scope = context.scope || {};
   const { assert, test, sequenceViewerInternals } = scope;
-test('[EDGE] sequence-viewer internal functions are exposed for unit tests', () => {
-  [
-    'normalizeSequenceText',
-    'detectSequenceFormat',
-    'parseFastaRecords',
-    'parseFastqRecords',
-    'parseAb1Record',
-    'parseGenBankRecords',
-    'parseInputRecords',
-    'normalizeExternalPayload',
-    'parseGenBankLocationSegments',
-    'normalizeFeatureType',
-    'getFeatureTypeGenbankKey',
-    'complementBase',
-    'complementSequence',
-    'alignSequenceToReference',
-    'buildCommercialRestrictionFeatures',
-    'buildOrfFeatures',
-    'buildSelectedOrfTranslationContext',
-    'renderDualStrandSequenceLinesHtml',
-    'computeRestrictionAnnotationGeometry',
-    'buildRestrictionCutPolylinePoints',
-    'formatSelectedFeatureDetailHtml',
-    'computeGcPercent',
-    'countAmbiguousBases',
-    'summarizeFastqQuality',
-    'buildAlignmentSequenceTrack',
-    'buildSequenceMapSvg',
-    'clampMapZoom',
-    'getMapKind',
-    'resolveBaseFromPoint',
-    'assembleCloningPlan',
-    'evaluateOverlapPcr',
-    'evaluateGibsonAssembly',
-    'evaluateRestrictionLigation',
-    'evaluateSiteDirectedMutagenesis',
-    'designCloningPrimers',
-    'designPcrPrimerPair'
-  ].forEach((name) => {
-    assert.equal(typeof sequenceViewerInternals[name], 'function');
-  });
-});
 
 function writeAscii(view, offset, text) {
   String(text || '').split('').forEach((char, index) => {

@@ -44,6 +44,27 @@ function renderLiveActivityLine(message) {
   return `<div class="agent-stream-activity agent-progress-flow-text">${i18nUi.renderOwned(text)}</div>`;
 }
 
+function renderMessageActions(message, safeText) {
+  if (!trimText(message.text) || !message.id) return '';
+  return `<footer class="agent-message-actions">
+    <button type="button" class="ghost-btn agent-message-copy" data-agent-copy-message="${safeText(message.id)}" ${agentAttributes({ 'aria-label': 'message.copy', title: 'message.copy' })}>
+      ${renderAgentChatIcon('copy', { className: 'agent-message-copy-icon' })}
+    </button>
+  </footer>`;
+}
+
+function renderAssistantErrorNotice(message, safeText) {
+  const errorText = String(message.text || '').replace(/^Agent failed:\s*/u, '');
+  return `<div class="agent-chat-body agent-chat-error" role="group" ${agentAttributes({ 'aria-label': 'message.errorTitle' })}>
+    ${renderAgentChatIcon('alert-circle', { className: 'agent-chat-error-icon' })}
+    <div class="agent-chat-error-content">
+      <strong class="agent-chat-error-title">${agentMessage('message.errorTitle')}</strong>
+      <p class="agent-chat-error-description">${safeText(errorText)}</p>
+    </div>
+    ${renderMessageActions(message, safeText)}
+  </div>`;
+}
+
 function renderAssistantMessageBody(message, safeText, { hasLiveProgress = false, state = {}, messages = [], onRecordCitation } = {}) {
   const markdownOptions = { renderLocalLink: createPaperSourceLinkRenderer(message, state, safeText, messages, onRecordCitation) };
   const liveStreamText = hasLiveProgress ? getLiveStreamText(message) : '';
@@ -55,6 +76,9 @@ function renderAssistantMessageBody(message, safeText, { hasLiveProgress = false
   }
   if (hasLiveProgress) {
     return `<div class="agent-chat-body agent-chat-body-plain agent-progress-flow-text">${message.text ? i18nUi.renderOwned(message.text) : agentMessage('status.working')}</div>`;
+  }
+  if (message?.meta?.parser?.clarification_reason === 'agent_error') {
+    return renderAssistantErrorNotice(message, safeText);
   }
   return `<div class="agent-chat-body agent-chat-markdown">${renderMarkdown(message.text || '', safeText, markdownOptions)}</div>`;
 }
@@ -100,6 +124,7 @@ export function renderHistory({
     const cardClass = role === 'assistant' ? 'agent-chat-item-assistant' : 'agent-chat-item-user';
     const rowClass = role === 'assistant' ? 'agent-chat-row-assistant' : 'agent-chat-row-user';
     const hasLiveProgress = Boolean(message?.meta?.live_progress && typeof message.meta.live_progress === 'object');
+    const hasError = role === 'assistant' && !hasLiveProgress && message.meta?.parser?.clarification_reason === 'agent_error';
     const timestamp = formatTime(message.createdAt);
     const assistantGeneratedTrace = role === 'assistant'
       ? (hasLiveProgress ? '' : renderAssistantGeneratedTrace(message.meta, safeText, message.text || ''))
@@ -119,7 +144,7 @@ export function renderHistory({
       : `<p class="agent-chat-body agent-chat-body-plain">${safeText(message.text || '')}</p>`;
     return `
       <div data-agent-render-key="${safeText(`${state.agentChat?.currentSessionId || ''}:${message.meta?.html_artifacts?.[0]?.id || message.id || index}`)}" class="agent-chat-row ${rowClass}${hasLiveProgress ? ' is-live' : ''}">
-        <article class="agent-chat-item ${cardClass}${message.meta?.parser?.clarification_reason === 'agent_error' ? ' is-error' : ''}" ${agentAttributes({ 'aria-label': role === 'assistant' ? 'message.assistantLabel' : 'message.userLabel' })}>
+        <article class="agent-chat-item ${cardClass}${hasError ? ' is-error' : ''}" ${agentAttributes({ 'aria-label': role === 'assistant' ? 'message.assistantLabel' : 'message.userLabel' })}>
           <header class="agent-chat-header${role === 'user' ? ' sr-only' : ''}">
             <div class="agent-chat-header-copy">
               <strong>${headerLabel}</strong>
@@ -133,12 +158,7 @@ export function renderHistory({
           ${role === 'user' ? renderUserAttachments(message.attachments, safeText) : ''}
           ${assistantMeta}
           ${role === 'assistant' ? renderSequenceActions(message.meta, safeText) : ''}
-          ${role === 'assistant' && !hasLiveProgress && trimText(message.text) && message.id ? `
-            <footer class="agent-message-actions">
-              <button type="button" class="ghost-btn agent-message-copy" data-agent-copy-message="${safeText(message.id)}" ${agentAttributes({ 'aria-label': 'message.copy', title: 'message.copy' })}>
-                ${renderAgentChatIcon('copy', { className: 'agent-message-copy-icon' })}
-              </button>
-            </footer>` : ''}
+          ${role === 'assistant' && !hasLiveProgress && !hasError ? renderMessageActions(message, safeText) : ''}
         </article>
       </div>
     `;

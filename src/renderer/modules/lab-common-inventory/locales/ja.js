@@ -5,6 +5,7 @@ export const chemicalsJapanese = Object.freeze({
   "action.import": "試薬をインポート",
   "search.label": "検索",
   "search.placeholder": "名称、CAS、販売元、カタログ番号、保管場所",
+  "search.compactPlaceholder": "試薬を検索",
   "filter.location": "保管場所で絞り込む",
   "filter.all": "すべての保管場所",
   "sort.label": "並べ替え",

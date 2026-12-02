@@ -1,5 +1,6 @@
 import { BLOCK_TYPES } from './constants.js';
 import { workflowText } from './localization.js';
+import { getServerProjectContext } from '../../lib/server-project-context.js';
 
 export function protocolNameById(state, protocolId) {
   const protocol = (state.protocols || []).find((item) => item.id === protocolId);
@@ -18,13 +19,13 @@ export function blockTitle(block, options = {}) {
     return String(block?.text || '').trim() || 'Text Block';
   }
   if (typeof protocolNameResolver === 'function') {
-    return protocolNameResolver(String(block?.protocolId || '').trim());
+    return block.protocolSnapshot?.name || protocolNameResolver(String(block?.protocolId || '').trim());
   }
   return String(block?.protocolId || '').trim() || 'Protocol Block';
 }
 
 export function memberNameById(state, memberId) {
-  const member = (state.members || []).find((item) => item.id === memberId);
+  const member = (getServerProjectContext(state)?.participants || state.members || []).find((item) => item.id === memberId);
   return member?.name || '';
 }
 
@@ -68,28 +69,7 @@ export function buildAssigneeOptions(state, safeText, selectedAssigneeId = '') {
   return options.join('');
 }
 
-export function buildDirectionMaps(blocks, links) {
-  const upstream = new Map();
-  const downstream = new Map();
-
-  (Array.isArray(blocks) ? blocks : []).forEach((block) => {
-    upstream.set(block.id, []);
-    downstream.set(block.id, []);
-  });
-
-  (Array.isArray(links) ? links : []).forEach((link) => {
-    const fromList = downstream.get(link.fromBlockId);
-    const toList = upstream.get(link.toBlockId);
-    if (fromList) {
-      fromList.push(link.toBlockId);
-    }
-    if (toList) {
-      toList.push(link.fromBlockId);
-    }
-  });
-
-  return { upstream, downstream };
-}
+export { buildDirectionMaps } from '../../../server-terminal/workflow-execution.mjs';
 
 export function blockDisplayLabel(blockId, blocks, getTitle) {
   const block = (Array.isArray(blocks) ? blocks : []).find((item) => item.id === blockId);

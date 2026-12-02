@@ -145,6 +145,7 @@ function createNotebookSaveEntry({
         storagePath: state.settings.storagePath,
         projectName: project.name,
         protocolName: protocol.name,
+        cloningContext: editingEntry?.cloningContext,
         entryId
       });
 

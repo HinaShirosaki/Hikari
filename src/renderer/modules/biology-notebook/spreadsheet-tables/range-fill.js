@@ -13,13 +13,11 @@ function selectedBounds(grid) {
   };
 }
 
-function extensionOf(source, row, column, verticalFirst) {
-  const extraRows = row < source.top || row > source.bottom;
-  const extraColumns = column < source.left || column > source.right;
-  if (extraRows && (verticalFirst || !extraColumns)) {
+function extensionOf(source, row, column, vertical) {
+  if (vertical && (row < source.top || row > source.bottom)) {
     return { ...source, top: Math.min(row, source.top), bottom: Math.max(row, source.bottom) };
   }
-  if (extraColumns) {
+  if (!vertical && (column < source.left || column > source.right)) {
     return { ...source, left: Math.min(column, source.left), right: Math.max(column, source.right) };
   }
   return source;
@@ -38,30 +36,52 @@ export function bindNotebookRangeFill({ grid, tableHost, onFill, onSelectTable }
   const doc = tableHost.ownerDocument;
   const win = doc.defaultView;
   const holder = tableHost.querySelector('.tabulator-tableholder');
-  const handle = doc.createElement('span');
-  handle.className = 'notebook-range-fill-handle';
-  handle.setAttribute('aria-hidden', 'true');
+  const handles = ['row', 'column'].map((axis) => {
+    const handle = doc.createElement('span');
+    handle.className = `notebook-range-fill-handle spreadsheet-fill-handle spreadsheet-fill-handle--${axis}`;
+    handle.setAttribute('aria-hidden', 'true');
+    return handle;
+  });
   let handleFrame = 0;
+  let handleSource = null;
+  let hoverCell = null;
   let drag = null;
   let preview = new Set();
+
+  function sourceBounds(columns) {
+    const bounds = selectedBounds(grid);
+    // Hover offers a shortcut for one cell. Keep the bars on a selected block.
+    if (bounds && (bounds.top !== bounds.bottom || bounds.left !== bounds.right)) return bounds;
+    const field = hoverCell?.getField();
+    if (field) {
+      const row = hoverCell.getRow().getPosition() - 1;
+      const column = columns.findIndex((item) => item.getField() === field);
+      if (row >= 0 && column >= DATA_COLUMN_START) {
+        return { top: row, bottom: row, left: column, right: column };
+      }
+    }
+    return bounds;
+  }
 
   function syncHandle() {
     if (handleFrame || drag) return;
     handleFrame = win.requestAnimationFrame(() => {
       handleFrame = 0;
-      const bounds = selectedBounds(grid);
-      const row = bounds && grid.getRowFromPosition(bounds.bottom + 1);
+      if (drag) return;
       const columns = grid.getColumns();
-      const hasRoom = bounds && (bounds.top > 0 || bounds.left > DATA_COLUMN_START
-        || bounds.bottom < grid.getDataCount() - 1 || bounds.right < columns.length - 1);
-      const cell = row && hasRoom
-        && row.getElement().isConnected
-        && row.getCell(columns[bounds.right]?.getField())?.getElement();
-      if (!cell || cell.classList.contains('tabulator-editing')) {
-        handle.remove();
-      } else if (cell !== handle.parentElement) {
-        cell.appendChild(handle);
-      }
+      const bounds = sourceBounds(columns);
+      const field = bounds && columns[bounds.right]?.getField();
+      const row = field && grid.getRowFromPosition(bounds.bottom + 1);
+      const cell = row && row.getCell(field)?.getElement();
+      handleSource = cell?.isConnected && !cell.classList.contains('tabulator-editing') ? bounds : null;
+      const canExtend = handleSource && [
+        bounds.top > 0 || bounds.bottom < grid.getDataCount() - 1,
+        bounds.left > DATA_COLUMN_START || bounds.right < columns.length - 1
+      ];
+      handles.forEach((handle, index) => {
+        if (!canExtend?.[index]) handle.remove();
+        else if (cell !== handle.parentElement) cell.appendChild(handle);
+      });
     });
   }
 
@@ -76,7 +96,7 @@ export function bindNotebookRangeFill({ grid, tableHost, onFill, onSelectTable }
   }
 
   function updateTarget() {
-    const { source, columns, x, y, startX, startY } = drag;
+    const { source, columns, x, y, vertical } = drag;
     const holderRect = holder.getBoundingClientRect();
     const bottom = holderRect.top + holder.clientHeight;
     const right = holderRect.left + holder.clientWidth;
@@ -97,8 +117,7 @@ export function bindNotebookRangeFill({ grid, tableHost, onFill, onSelectTable }
       if (x < rect.left && column !== undefined) break;
       column = i;
     }
-    const verticalFirst = Math.abs(y - startY) >= Math.abs(x - startX);
-    drag.destination = extensionOf(source, row, column ?? source.right, verticalFirst);
+    drag.destination = extensionOf(source, row, column ?? source.right, vertical);
     const next = new Set();
     if (drag.destination !== source) {
       for (const item of rows) {
@@ -112,13 +131,12 @@ export function bindNotebookRangeFill({ grid, tableHost, onFill, onSelectTable }
       }
     }
     setPreview(next);
-    return drag.destination === source ? verticalFirst
-      : drag.destination.top !== source.top || drag.destination.bottom !== source.bottom;
   }
 
   function updateDrag() {
     drag.frame = 0;
-    const vertical = updateTarget();
+    updateTarget();
+    const { vertical } = drag;
     const rect = holder.getBoundingClientRect();
     const direction = (position, minimum, maximum) => (
       position < minimum + 16 ? -12 : position > maximum - 16 ? 12 : 0
@@ -185,9 +203,8 @@ export function bindNotebookRangeFill({ grid, tableHost, onFill, onSelectTable }
   }
 
   function start(event) {
-    if (drag || event.button !== 0 || event.target !== handle) return;
-    const source = selectedBounds(grid);
-    if (!source) return;
+    if (drag || event.button !== 0 || !handleSource || !handles.includes(event.target)) return;
+    const source = handleSource;
     event.preventDefault();
     event.stopPropagation();
     const input = tableHost.querySelector('.tabulator-editing input');
@@ -195,7 +212,8 @@ export function bindNotebookRangeFill({ grid, tableHost, onFill, onSelectTable }
     const { clientX: x, clientY: y } = event;
     const listeners = new win.AbortController();
     const options = { capture: true, signal: listeners.signal };
-    drag = { source, destination: source, columns: grid.getColumns(), rows: grid.getRows(),
+    drag = { source, destination: source, vertical: event.target === handles[0],
+      columns: grid.getColumns(), rows: grid.getRows(),
       startX: x, startY: y, x, y, frame: 0, listeners };
     doc.addEventListener('mousemove', onMove, options);
     doc.addEventListener('mouseup', finish, options);
@@ -206,9 +224,24 @@ export function bindNotebookRangeFill({ grid, tableHost, onFill, onSelectTable }
     onSelectTable();
   }
 
+  function onCellMove(event, cell) {
+    if (drag || event.buttons || cell === hoverCell) return;
+    hoverCell = cell;
+    syncHandle();
+  }
+
+  function clearHover() {
+    hoverCell = null;
+    syncHandle();
+  }
+
   tableHost.addEventListener('mousedown', start, true);
+  holder.addEventListener('mouseleave', clearHover);
   grid.on('cellMouseDown', onSelectTable);
-  const redrawEvents = ['rangeAdded', 'rangeChanged', 'renderComplete', 'scrollVertical', 'cellEditCancelled'];
+  grid.on('cellMouseMove', onCellMove);
+  const resetEvents = ['rangeAdded', 'rangeChanged', 'scrollVertical', 'scrollHorizontal'];
+  resetEvents.forEach((event) => grid.on(event, clearHover));
+  const redrawEvents = ['renderComplete', 'cellEditing', 'cellEditCancelled'];
   redrawEvents.forEach((event) => grid.on(event, syncHandle));
   syncHandle();
   return {
@@ -217,9 +250,12 @@ export function bindNotebookRangeFill({ grid, tableHost, onFill, onSelectTable }
       cancel();
       win.cancelAnimationFrame(handleFrame);
       tableHost.removeEventListener('mousedown', start, true);
+      holder.removeEventListener('mouseleave', clearHover);
       grid.off('cellMouseDown', onSelectTable);
+      grid.off('cellMouseMove', onCellMove);
+      resetEvents.forEach((event) => grid.off(event, clearHover));
       redrawEvents.forEach((event) => grid.off(event, syncHandle));
-      handle.remove();
+      handles.forEach((handle) => handle.remove());
     }
   };
 }

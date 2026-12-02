@@ -22,11 +22,14 @@ export function createEntryListRenderer({
   getNotebookEntries,
   getProjects,
   getWorkflows = () => [],
+  getSearchQuery = () => '',
   getEditingEntryId,
   getActiveProjectDashboardId = () => ''
 } = {}) {
   const folderTree = createFolderTreeState({ defaultExpanded: true });
-  const hideReason = attachRailHoverCard(listEl, {
+  let searchQuery = '';
+  let searchFolderTree = null;
+  const hidePreview = attachRailHoverCard(listEl, {
     rowSelector: '[data-notebook-entry-id]',
     getText: (row, clippedName) => [clippedName, row.dataset.suggestionReason].filter(Boolean).join('\n\n')
   });
@@ -96,6 +99,16 @@ export function createEntryListRenderer({
           || projects.find((item) => String(item?.name || '').trim().toLowerCase() === String(projectName || '').trim().toLowerCase())
           || null);
       const projectId = project?.id || '';
+      if (!isWorkflowEntry && projectId && entry.cloningContext?.designId) {
+        const projectGroup = groups.get(projectId);
+        const key = `__cloning__:${projectId}:${entry.cloningContext.designId}`;
+        if (!projectGroup.processes.has(key)) {
+          projectGroup.processes.set(key, { key, id: '', cloning: true,
+            name: entry.cloningContext.name || resolveEntryExperimentName(entry), entries: [] });
+        }
+        projectGroup.processes.get(key).entries.push(entry);
+        return;
+      }
       if (isWorkflowEntry && projectId) {
         const projectGroup = groups.get(projectId);
         const key = `__process__:${workflowId || `${projectId}:${workflowEntryId || workflowName || entry.id}`}`;
@@ -134,7 +147,7 @@ export function createEntryListRenderer({
   }
 
   function renderEntries() {
-    hideReason();
+    hidePreview();
     if (!listEl) {
       return;
     }
@@ -154,21 +167,49 @@ export function createEntryListRenderer({
         return new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime();
       });
 
-    if (!entries.length && !projects.length) {
-      i18nUi.setHtml(listEl, '');
+    const groups = groupEntries(entries);
+    const query = String(getSearchQuery() || '').trim().toLowerCase();
+    if (query !== searchQuery) {
+      searchQuery = query;
+      searchFolderTree = query ? createFolderTreeState({ defaultExpanded: true }) : null;
+    }
+    const terms = query.split(/\s+/).filter(Boolean);
+    const matches = (...values) => {
+      const text = values.filter(Boolean).join(' ').toLowerCase();
+      return terms.every((term) => text.includes(term));
+    };
+    const matchesEntry = (entry, ...parents) => matches(
+      ...parents,
+      resolveEntryExperimentName(entry),
+      entry.protocolName,
+      entry.protocolSnapshot?.name,
+      entry.result
+    );
+    const visibleGroups = Array.from(groups.values()).filter((group) => {
+      if (!query || matches(group.groupName)) return true;
+      group.entries = group.entries.filter((entry) => matchesEntry(entry, group.groupName));
+      group.processes = new Map([...group.processes].filter(([, process]) => {
+        if (matches(group.groupName, process.name)) return true;
+        process.entries = process.entries.filter((entry) => matchesEntry(entry, group.groupName, process.name));
+        return process.entries.length > 0;
+      }));
+      return group.entries.length > 0 || group.processes.size > 0;
+    });
+    if (query && !visibleGroups.length) {
+      i18nUi.setHtml(listEl, `<p class="biology-notebook-page-list-empty" role="status">${notebookMessage('rail.noMatches')}</p>`);
       return;
     }
-
-    const groups = groupEntries(entries);
+    const activeFolderTree = searchFolderTree || folderTree;
     const activeProjectDashboardId = String(getActiveProjectDashboardId() || '');
-    i18nUi.setHtml(listEl, Array.from(groups.values()).map((group) => {
+    i18nUi.setHtml(listEl, visibleGroups.map((group) => {
       const entryButtons = group.entries.length
         ? group.entries.map((entry) => buildEntryButtonHtml(entry)).join('')
         : (!group.processes.size
           ? `<p class="biology-notebook-page-list-empty biology-notebook-page-list-empty--folder">${notebookMessage('list.noPages')}</p>`
           : '');
       const processFolders = [...group.processes.values()].map((process) => {
-        const expanded = folderTree.isExpanded(process.key, true);
+        if (process.cloning) process.entries.sort((a, b) => (a.cloningContext.stepIndex || 0) - (b.cloningContext.stepIndex || 0));
+        const expanded = activeFolderTree.isExpanded(process.key, true);
         return renderFolderTreeNode({
           key: process.key,
           expanded,
@@ -194,7 +235,7 @@ export function createEntryListRenderer({
         });
       }).join('');
       const isActiveProject = group.projectId && group.projectId === activeProjectDashboardId;
-      const isExpanded = folderTree.isExpanded(group.groupKey, true);
+      const isExpanded = activeFolderTree.isExpanded(group.groupKey, true);
       const mainHtml = group.projectId ? '' : `
         <div class="biology-notebook-folder-static folder-tree-template__main">
           <span class="biology-notebook-folder-glyph left-rail-folder-glyph" aria-hidden="true"></span>
@@ -229,7 +270,7 @@ export function createEntryListRenderer({
     if (!key) {
       return;
     }
-    folderTree.toggle(key, true);
+    (searchFolderTree || folderTree).toggle(key, true);
     renderEntries();
   }
 

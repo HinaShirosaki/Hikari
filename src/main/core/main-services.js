@@ -83,10 +83,11 @@ const { registerAgentIpc } = require('../ipc/register-agent-ipc');
 const { registerBioinformaticsIpc } = require('../ipc/register-bioinformatics-ipc');
 const { registerGenomeIpc } = require('../ipc/register-genome-ipc');
 const { registerPluginIpc } = require('../ipc/register-plugin-ipc');
+const { registerServerSyncIpc } = require('../ipc/register-server-sync-ipc');
 const { registerPythonIpc } = require('../ipc/register-python-ipc');
 const { registerScheduledTaskIpc } = require('../ipc/register-scheduled-task-ipc');
 const { registerSystemIpc } = require('../ipc/register-system-ipc');
-const { runPythonSandbox } = require('../agent/tools/agent-python-sandbox.js');
+const { runPythonSandbox } = require('../assay/python/runner.js');
 const {
   guardHtmlPreviewNavigation,
   installHtmlPreviewService,
@@ -301,6 +302,7 @@ function createMainServices(context = {}) {
   });
 
   // IPC registration (before app ready).
+  const serverSync = registerServerSyncIpc({ app, ipcMain, dialog, safeStorage: context.safeStorage, projectRoot, getMainWindow });
   registerPluginIpc({
     app,
     ipcMain,
@@ -479,6 +481,7 @@ function createMainServices(context = {}) {
   // Reverse start order; each failure is logged without blocking the rest.
   async function shutdown() {
     const stops = [
+      ['server-sync', () => serverSync.stop()],
       ['codex-cli-updater', () => codexCliUpdater.stop()],
       ['bioinformatics', () => bioinformatics.stop()],
       ['scheduled-tasks', () => scheduledTasks.stop()],

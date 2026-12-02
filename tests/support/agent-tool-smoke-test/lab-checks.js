@@ -4,15 +4,15 @@ const fsPromises = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 
-const { createAgentInventoryLookupRuntime } = require('../../../src/main/agent/tools/agent-inventory-lookup.js');
-const { createAgentNotebookLookupRuntime } = require('../../../src/main/agent/tools/agent-notebook-lookup.js');
-const { createProtocolMatchingRuntime } = require('../../../src/main/agent/tools/agent-protocol-matching.js');
-const { createNotebookGenerationRuntime } = require('../../../src/main/agent/tools/agent-notebook-generation.js');
-const { createNotebookDraftRuntime } = require('../../../src/main/agent/tools/agent-notebook-draft.js');
-const { createAgentAssayTableRuntime } = require('../../../src/main/agent/tools/agent-assay-table.js');
-const { createAgentPlotlyGraphRuntime } = require('../../../src/main/agent/tools/agent-plotly-graph.js');
-const { createProtocolGenerationRuntime } = require('../../../src/main/agent/tools/agent-protocol-generation.js');
-const { createProtocolSaveRuntime } = require('../../../src/main/agent/tools/agent-protocol-save.js');
+const { createAgentInventoryLookupRuntime } = require('../../../src/main/agent/mcp-contract/services/inventory/lookup.js');
+const { createAgentNotebookLookupRuntime } = require('../../../src/main/agent/mcp-contract/services/notebook/lookup.js');
+const { createProtocolMatchingRuntime } = require('../../../src/main/agent/mcp-contract/services/protocol/matching.js');
+const { createNotebookGenerationRuntime } = require('../../../src/main/agent/mcp-contract/services/notebook/generation.js');
+const { createNotebookDraftRuntime } = require('../../../src/main/agent/mcp-contract/services/notebook/draft.js');
+const { createAgentAssayTableRuntime } = require('../../../src/main/assay/scratch-table.js');
+const { createAgentPlotlyGraphRuntime } = require('../../../src/main/agent/mcp-contract/services/plotly/graph.js');
+const { createProtocolGenerationRuntime } = require('../../../src/main/agent/mcp-contract/services/protocol/generation.js');
+const { createProtocolSaveRuntime } = require('../../../src/main/agent/mcp-contract/services/protocol/save.js');
 const { asArray, cloneJson } = require('../../../src/main/lib/normalize.js');
 const {
   hydrateSnapshotFromBundle,

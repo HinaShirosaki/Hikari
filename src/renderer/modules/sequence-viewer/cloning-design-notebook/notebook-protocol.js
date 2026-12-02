@@ -1,7 +1,6 @@
 import { cleanText, formatThermocycleCondition } from '../shared.js';
 import { asArray } from '../../../lib/normalize.js';
-import { CLONING_NOTEBOOK_SOURCE, CLONING_PROJECT_DESCRIPTION, CLONING_PROJECT_NAME, CLONING_PROTOCOL_ID, CLONING_PROTOCOL_NAME } from './constants.js';
-import { createStableId } from './pcr-programs.js';
+import { CLONING_NOTEBOOK_SOURCE, CLONING_PROTOCOL_ID, CLONING_PROTOCOL_NAME } from './constants.js';
 
 function buildProtocolSteps(pcrPrograms = []) {
   const multiProgram = asArray(pcrPrograms).length > 1;
@@ -61,18 +60,6 @@ function cloneProtocolSnapshot(protocol = {}) {
   };
 }
 
-function ensureProject(ensureProjectRecord, createId, nowIso) {
-  const project = {
-    id: createStableId(createId, 'sequence_viewer_project'),
-    name: CLONING_PROJECT_NAME,
-    description: CLONING_PROJECT_DESCRIPTION,
-    createdAt: nowIso,
-    updatedAt: nowIso,
-    source: CLONING_NOTEBOOK_SOURCE
-  };
-  return ensureProjectRecord?.(project) || project;
-}
-
 function ensureProtocol(saveProtocolRecord, pcrPrograms, nowIso) {
   const protocol = buildProtocol(pcrPrograms, nowIso);
   return saveProtocolRecord?.(protocol, { preserveCreatedAt: true }) || protocol;
@@ -80,6 +67,5 @@ function ensureProtocol(saveProtocolRecord, pcrPrograms, nowIso) {
 
 export {
   cloneProtocolSnapshot,
-  ensureProject,
   ensureProtocol
 };

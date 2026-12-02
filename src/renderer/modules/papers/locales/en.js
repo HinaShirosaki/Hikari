@@ -1,4 +1,7 @@
 export const papersEnglish = Object.freeze({
+  "library.searchPlaceholder": "Search papers",
+  "library.searchLabel": "Search folders, titles, authors, or DOI",
+  "library.noMatches": "No matching folders or papers.",
   "citation.locating": "Locating the cited passage…",
   "citation.notLocated": "Paper opened, but the cited passage could not be located in the PDF.",
 

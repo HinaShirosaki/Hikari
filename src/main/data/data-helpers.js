@@ -5,11 +5,7 @@ const { getBundlePaths } = require('../storage/storage-paths');
 const { withStorageRootWrite } = require('../storage/write-coordinator');
 
 function defaultCleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
+  return String(value || '');
 }
 
 function createMainDataHelpers(deps = {}) {

@@ -141,22 +141,6 @@ function createSearchCandidates({
       });
     });
 
-    const memberTarget = getScopeTarget('members');
-    asArray(state.members).forEach((member) => {
-      const label = member?.name;
-      addCandidate(memberTarget, [
-        member?.name,
-        member?.position,
-        member?.institutionEmail,
-        member?.hikariEmail
-      ].join(' '), {
-        label,
-        sublabel: joinSublabel([member?.position, member?.institutionEmail || member?.hikariEmail]),
-        kind: 'Member',
-        applyQuery: label
-      });
-    });
-
     const workflowTarget = {
       viewId: VIEWS.WORKFLOW_MANAGEMENT,
       inputId: '',
@@ -227,7 +211,7 @@ function createSearchCandidates({
   }
 
   function buildAppSuggestionCandidates() {
-    return appSuggestionEntries.filter((entry) => entry.viewId !== VIEWS.AGENT || isAgentAvailable()).map((entry, index) => ({
+    return appSuggestionEntries.filter((entry) => entry.app?.available !== false && (entry.viewId !== VIEWS.AGENT || isAgentAvailable())).map((entry, index) => ({
       id: `app-${index}`,
       target: entry.target,
       text: entry.aliasText,

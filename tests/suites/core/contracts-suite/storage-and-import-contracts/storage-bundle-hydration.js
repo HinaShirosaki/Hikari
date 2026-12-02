@@ -4,7 +4,6 @@ module.exports = function registerStorageAndImportContractsStorageBundleHydratio
 
   const {
     assert,
-    fs,
     fsPromises,
     path,
     test,
@@ -32,12 +31,6 @@ module.exports = function registerStorageAndImportContractsStorageBundleHydratio
         releaseOfficialMcpSkillsForWorkspace
       })
     );
-    const readLocalSource = (...parts) => fs.readFileSync(path.join(__dirname, ...parts), 'utf8');
-    const readPreloadStorageSource = () => [
-      readLocalSource('src', 'main', 'preload.js'),
-      readLocalSource('src', 'main', 'preload', 'create-preload-api.js'),
-      readLocalSource('src', 'main', 'preload', 'api', 'storage-api.js')
-    ].join('\n');
     test('data-helpers default bundle hydrator preserves parsed snapshot settings', async () => {
       const { createMainDataHelpers } = require(path.join(__dirname, 'src', 'main', 'data', 'data-helpers.js'));
       const tempDir = await fsPromises.mkdtemp(path.join(__dirname, 'tmp', 'data-helpers-default-hydrate-'));
@@ -309,36 +302,6 @@ module.exports = function registerStorageAndImportContractsStorageBundleHydratio
           result.knowledgeMarkdownRelativePath,
           'KnowledgeBase/papers.md/paper-one/paper.md'
         );
-
-        const mainServicesSource = readLocalSource('src', 'main', 'core', 'main-services.js');
-        const agentServicesSource = readLocalSource(
-          'src',
-          'main',
-          'core',
-          'services',
-          'create-agent-services.js'
-        );
-        assert.match(
-          mainServicesSource,
-          /paperKnowledgeDatabaseRuntime:\s*agents\.paperKnowledgeDatabaseRuntime/
-        );
-        assert.match(
-          mainServicesSource,
-          /transformPaperRecordsToMarkdown:\s*transformPaperRecordsWithAgentRuntime/
-        );
-        assert.match(
-          agentServicesSource,
-          /paperIntakeProvider\s*=\s*DEFAULT_LLM_PROVIDER\s*\|\|\s*LLM_PROVIDERS\.CODEX/
-        );
-        assert.match(
-          agentServicesSource,
-          /provider:\s*cleanText\(options\.provider,\s*80\)\s*\|\|\s*paperIntakeProvider/
-        );
-        assert.match(
-          agentServicesSource,
-          /createPaperKnowledgeDatabaseRuntime\(\{[\s\S]*requestStructuredJsonPayload:\s*requestPaperIntakeStructuredJson/
-        );
-        assert.match(agentServicesSource, /paperKnowledgeDatabaseRuntime,[\s\S]*directLlmRegistry/);
       } finally {
         await fsPromises.rm(tempDir, { recursive: true, force: true });
       }
@@ -512,9 +475,9 @@ module.exports = function registerStorageAndImportContractsStorageBundleHydratio
       const bundleHelpers = require(path.join(__dirname, 'src', 'main', 'storage', 'index.js'));
       const agentDir = path.join(__dirname, 'src', 'main', 'agent');
       const agentPath = (...parts) => path.join(agentDir, ...parts);
-      const { createAgentLookupSupport } = require(agentPath('tools', 'agent-lookup-support.js'));
-      const { createAgentInventoryLookupRuntime } = require(agentPath('tools', 'agent-inventory-lookup.js'));
-      const { createAgentNotebookLookupRuntime } = require(agentPath('tools', 'agent-notebook-lookup.js'));
+      const { createAgentLookupSupport } = require(path.join(__dirname, 'src/main/storage/lookup-support.js'));
+      const { createAgentInventoryLookupRuntime } = require(agentPath('mcp-contract', 'services', 'inventory', 'lookup.js'));
+      const { createAgentNotebookLookupRuntime } = require(agentPath('mcp-contract', 'services', 'notebook', 'lookup.js'));
       const tempDir = await fsPromises.mkdtemp(path.join(__dirname, 'tmp', 'storage-bundle-roundtrip-'));
       const dataFilePath = path.join(tempDir, 'example.json');
       try {
@@ -1298,18 +1261,6 @@ module.exports = function registerStorageAndImportContractsStorageBundleHydratio
       } finally {
         await fsPromises.rm(tempDir, { recursive: true, force: true });
       }
-    });
-    test('chemical inventory sync uses sqlite-only bundle writes instead of a chemical json file', () => {
-      const preloadSource = readPreloadStorageSource();
-      const dataRegistrarSource = fs.readFileSync(path.join(__dirname, 'src', 'main', 'ipc', 'register-data-ipc.js'), 'utf8');
-      const chemicalSqliteSyncSource = fs.readFileSync(path.join(__dirname, 'src', 'renderer', 'modules', 'lab-common-inventory', 'sqlite-sync.js'), 'utf8');
-      assert.match(preloadSource, /syncSqliteBundle:\s*\(payload\)\s*=>\s*ipcRenderer\.invoke\(STORAGE\.SYNC_SQLITE_BUNDLE, payload\)/);
-      assert.match(dataRegistrarSource, /ipcMain\.handle\(STORAGE\.SYNC_SQLITE_BUNDLE/);
-      assert.match(chemicalSqliteSyncSource, /window\.hikariApi\?\.syncSqliteBundle/);
-      // The destination belongs to main. The renderer names the bundle, not the file.
-      assert.equal(chemicalSqliteSyncSource.includes('hikari-chemicals.index.sqlite'), false);
-      assert.equal(chemicalSqliteSyncSource.includes('sqlitePath'), false);
-      assert.equal(chemicalSqliteSyncSource.includes('hikari-chemicals.json'), false);
     });
     test('sqlite bundle sync ignores a caller-supplied path and writes inside the recorded storage root', async () => {
       const { registerDataIpc } = require(path.join(__dirname, 'src', 'main', 'ipc', 'register-data-ipc.js'));

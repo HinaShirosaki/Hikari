@@ -10,7 +10,7 @@ const {
 const { projectFolderPath } = require('../../../shared/storage-layout.mjs');
 const {
   createCodexSubAgentTurnRunner
-} = require('../../agent/tools/sub-agent/codex-turn-runner.js');
+} = require('../../agent/codex-agent/research-turn-runner.js');
 const {
   createCodexScheduledTaskRunner
 } = require('../../scheduled-tasks/codex-task-runner.js');

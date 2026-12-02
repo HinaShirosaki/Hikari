@@ -1,0 +1,44 @@
+{
+  "name": "purchase_recommendation",
+  "description": "Use this tool before answering product sourcing, where-to-buy, vendor options, cheaper alternatives, price comparisons, or in-stock availability requests, including conversational follow-ups. For example, 'Where can I buy dialysis tubing, 6-8 kDa MWCO, in stock?' requires this workflow even if native web search is available. Put the product and all user constraints, including stock and destination when supplied, in query; use required_terms/excluded_terms only for explicit product requirements and budget_preference for price sensitivity. It searches vendor products and returns structured recommendation cards with available image, vendor, price, and product URL. Verify missing stock or shipping details on vendor pages; never infer availability from a search snippet. When a result or vendor page gives a product image URL, show it in the reply as ![Product name](image URL) next to the vendor link, even when the price is unavailable; never invent image URLs. It does not place orders.",
+  "annotations": {
+    "title": "Purchase Recommendation",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  },
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "query": {
+        "type": "string",
+        "maxLength": 600
+      },
+      "required_terms": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 12
+      },
+      "excluded_terms": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 12
+      },
+      "budget_preference": {
+        "type": "string",
+        "maxLength": 80
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 6
+      }
+    }
+  }
+}

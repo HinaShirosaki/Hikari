@@ -33,7 +33,6 @@ The rest of the folder is split by responsibility:
 - `rendering-empty-state.js`: empty chat prompt rendering.
 - `rendering-meta.js`: assistant metadata panels and action sections.
 - `rendering-purchase.js`: purchase recommendation tiles.
-- `rendering-python.js`: Python sandbox output collection and cards.
 - `rendering-question-card.js`: clarification card markup.
 - `rendering-time.js`: timestamp formatting.
 - `rendering-trace.js`, `rendering-trace-rows.js`, `rendering-trace-normalizers.js`: generated trace rendering and row normalization.

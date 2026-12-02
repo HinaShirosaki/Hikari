@@ -6,8 +6,10 @@ import {
   isWorkflowStepOpenable
 } from '../execution.js';
 import { BLOCK_TYPES } from '../constants.js';
-import { workflowMessage, workflowAttributes } from '../localization.js';
+import { workflowMessage, workflowAttributes, workflowText } from '../localization.js';
 import { dateSpan } from '../../../lib/i18n/markup.js';
+import { workflowParticipants } from '../../../lib/shared-workflow-library.js';
+import { getServerProjectContext } from '../../../lib/server-project-context.js';
 
 const FORK_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><circle cx="3" cy="2.6" r="1.4"></circle><circle cx="3" cy="9.4" r="1.4"></circle><circle cx="9.2" cy="3.6" r="1.4"></circle><path d="M3 4v4M9.2 5a3.6 3.6 0 0 1-3.6 3H3"></path></svg>';
 const DAY_MS = 86400000;
@@ -64,6 +66,16 @@ function createWorkflowTableMarkup({
     return '<span class="workflow-ledger-chip is-accent" data-i18n="workflow.ledger.inProgress">In progress</span>';
   }
 
+  function assignedMember(entry, block) {
+    const id = entry.stepStates?.[block.id]?.assigneeId ?? block.assigneeId ?? '';
+    return (getServerProjectContext(state)?.participants || workflowParticipants(state)).find(member=>member.id===id) || null;
+  }
+  function avatarMarkup(member) {
+    if(!member)return '';
+    const image = typeof member.avatar==='string' && member.avatar.length<=180000 && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(member.avatar) ? member.avatar : '';
+    const initials = String(member.name||member.id).trim().split(/\s+/).map(word=>[...word][0]).slice(0,2).join('').toUpperCase();
+    return `<span class="workflow-step-avatar" data-workflow-assignee-avatar="${safeText(member.id)}" aria-hidden="true">${image?`<img src="${safeText(image)}" alt="" />`:safeText(initials)}</span>`;
+  }
   function buildStepperMarkup(workflow, entry, layout, progress, activeBlockId) {
     function nodeMarkup(item, placement = '') {
       const block = layout.blockById.get(item.blockId);
@@ -72,17 +84,19 @@ function createWorkflowTableMarkup({
       const dotState = classifyWorkflowDot(stepState, item.blockId, activeBlockId, progress);
       const status = openable ? ({ 'is-finished': 'finished', 'is-failed': 'failed', 'is-pending': 'pending' }[dotState.className] || 'notDone') : 'locked';
       const message = `stepper.${item.kind}.${status}`;
-      const labels = workflowAttributes({ title: `${message}.title`, 'aria-label': `${message}.label` }, {
+      const member = assignedMember(entry, block);
+      const labels = workflowAttributes({ ...(member ? {} : {title: `${message}.title`}), 'aria-label': `${message}.label` }, {
         index: (item.index || 0) + 1, name: titleForBlock(block), workflow: workflow.name || 'workflow'
       });
       return `<button
         type="button" ${placement}
-        class="workflow-stepper-node ${dotState.className}${item.kind === 'branch' ? ' is-branch' : ''}${openable ? '' : ' is-locked'}"
+        class="workflow-stepper-node ${dotState.className}${member ? ' has-assignee' : ''}${item.kind === 'branch' ? ' is-branch' : ''}${openable ? '' : ' is-locked'}"
         data-workflow-step-open="${safeText(item.blockId)}"
         ${stepDataAttributes(workflow, entry)}
         ${labels}
+        ${member ? `title="${safeText(member.name||member.id)}" data-hover-caption="${safeText(member.name||member.id)}" aria-description="${safeText(member.name||member.id)}"` : ''}
         ${openable ? '' : 'disabled aria-disabled="true"'}
-      ></button>`;
+      >${avatarMarkup(member)}</button>`;
     }
     function linkMarkup(fromId, toId, placement = '', branch = false) {
       const complete = getWorkflowStepState(entry, fromId).status === 'completed'
@@ -109,12 +123,14 @@ function createWorkflowTableMarkup({
         <div class="workflow-stepper-branch${active ? ' is-active' : ''}${complete ? ' is-complete' : ''}" style="grid-column: ${column} / -1; grid-row: ${row}" role="group" ${workflowAttributes({ 'aria-label': labelKey }, labelParams)}>${nodes}</div>`;
     }).join('');
     const columns = layout.mainPathIds.length;
-    const tracks = columns > 1 ? `repeat(${columns - 1}, 14px minmax(24px, 1fr)) 14px` : '14px';
-    return `<div class="workflow-stepper" style="grid-template-columns: ${tracks}">${main}${branches}</div>`;
+    const hasAssignees = workflow.blocks.some(block=>assignedMember(entry,block));
+    const size = hasAssignees ? 26 : 14;
+    const tracks = columns > 1 ? `repeat(${columns - 1}, ${size}px ${hasAssignees ? '24px' : 'minmax(24px, 1fr)'}) ${size}px` : `${size}px`;
+    return `<div class="workflow-stepper" style="--workflow-step-size: ${size}px;grid-template-columns: ${tracks}">${main}${branches}</div>`;
   }
 
   function buildRunRowMarkup(workflow, activeWorkflow) {
-    const entry = workflow.entries[0] || null;
+    const entry = (workflow.id===activeWorkflow?.id ? workflow.entries.find(run=>run.id===runtime.activeEntryId) : null) || workflow.entries[0] || null;
     const layout = buildWorkflowExecutionLayout(workflow);
     const selected = workflow.id === activeWorkflow?.id;
     if (!entry) {
@@ -156,7 +172,7 @@ function createWorkflowTableMarkup({
     const stepState = getWorkflowStepState(entry, blockId);
     const openable = isWorkflowStepOpenable(entry, layout, blockId);
     const dotState = classifyWorkflowDot(stepState, blockId, runtime.activeBlockId, progress);
-    const protocol = (state.protocols || []).find((item) => item.id === block.protocolId) || null;
+    const protocol = (state.protocols || []).find((item) => item.id === block.protocolId) || block.protocolSnapshot || null;
     const placeholderFields = collectProtocolPlaceholderFields(protocol);
     const ids = stepDataAttributes(workflow, entry);
     const disabled = openable ? '' : 'disabled';
@@ -196,13 +212,17 @@ function createWorkflowTableMarkup({
       `
       : '';
     const filesMarkup = stepState.resultFiles.map((name) => `<span class="workflow-ledger-chip is-idle">${safeText(name)}</span>`).join('');
+    const session = getServerProjectContext(state), members = session?.participants || workflowParticipants(state), assigneeId = entry.stepStates?.[blockId]?.assigneeId ?? block.assigneeId ?? '';
+    const assignment = members.length ? `<label class="workflow-server-assignment">${workflowMessage('step.assignedTo')}
+      <select data-workflow-step-assignee="${safeText(blockId)}" ${ids} ${session?.readOnly ? 'disabled' : ''}>
+      <option value="" data-i18n="workflow.option.unassigned">${workflowText('option.unassigned')}</option>${members.map(member => `<option value="${safeText(member.id)}" ${member.id === assigneeId ? 'selected' : ''}>${safeText(member.name)}</option>`).join('')}</select></label>` : '';
     const skipBranchMarkup = options.branchRootId
       ? `<button type="button" class="ghost-btn" data-workflow-branch-toggle="${safeText(options.branchRootId)}" ${ids} data-i18n="workflow.branch.skip">Skip branch</button>`
       : '';
 
     return `
       <div class="workflow-drawer-step${options.first ? ' is-first' : ''}${options.last ? ' is-last' : ''}">
-        <div class="workflow-drawer-spine"><span class="workflow-step-dot ${dotState.className}${options.branch ? ' is-branch' : ''}${openable ? '' : ' is-locked'}"></span></div>
+        <div class="workflow-drawer-spine"><span class="workflow-step-dot ${dotState.className}${assignedMember(entry,block) ? ' has-assignee' : ''}${options.branch ? ' is-branch' : ''}${openable ? '' : ' is-locked'}" ${assignedMember(entry,block) ? `title="${safeText(assignedMember(entry,block).name)}"` : ''}>${avatarMarkup(assignedMember(entry,block))}</span></div>
         <details class="workflow-drawer-details" ${options.open ? 'open' : ''}>
           <summary ${openable ? `data-workflow-drawer-toggle="${safeText(blockId)}" ${ids}` : ''}>
             <strong>${safeText(titleForBlock(block))}</strong>
@@ -211,6 +231,7 @@ function createWorkflowTableMarkup({
             <span class="workflow-drawer-step-meta">${dateText}</span>
           </summary>
           <div class="workflow-drawer-step-body">
+            ${assignment}
             ${instructionMarkup}
             ${placeholderMarkup}
             <label class="workflow-drawer-field">
@@ -285,6 +306,7 @@ function createWorkflowTableMarkup({
     return `
       <aside class="workflow-drawer" aria-label="Selected workflow" data-i18n-aria-label="workflow.drawer.label">
         <div class="workflow-drawer-head">
+          <div data-plugin-module-slot="workflow.details" data-plugin-module-content hidden></div>
           <div class="workflow-drawer-title-row">
             <input class="workflow-drawer-name" aria-label="Workflow name" data-i18n-aria-label="workflow.drawer.name" value="${safeText(workflow.name || '')}" data-workflow-run-name="${safeText(workflow.id)}" />
             <button type="button" class="workflow-drawer-close" data-workflow-drawer-close="true" aria-label="Close" data-i18n-aria-label="workflow.drawer.close"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
@@ -294,6 +316,11 @@ function createWorkflowTableMarkup({
             <span>${workflowMessage('date.started')} ${formatDay(workflow.createdAt) || '-'}</span>
             ${progress ? `<span class="workflow-drawer-meta-state">${stateChipMarkup(entry, progress)}</span>` : ''}
           </div>
+          ${(workflow.entries.length > 1 || getServerProjectContext(state)) ? `<div class="workflow-drawer-runs">
+            <label>${workflowMessage('step.run')}<select data-workflow-entry-select="${safeText(workflow.id)}" data-server-readonly-allow>
+            ${workflow.entries.map(run => `<option value="${safeText(run.id)}" ${entry?.id === run.id ? 'selected' : ''}>${safeText(run.name || run.id)}</option>`).join('')}</select></label>
+            ${getServerProjectContext(state)?.readOnly === false ? `<button type="button" class="ghost-btn" data-workflow-entry-add="${safeText(workflow.id)}" data-i18n="workflow.step.startRun">${workflowText('step.startRun')}</button>` : ''}
+          </div>` : ''}
           ${progress ? `
             <div class="workflow-drawer-progress">
               <span class="workflow-drawer-progress-bar"><i style="width: ${progress.percentComplete}%;"></i></span>

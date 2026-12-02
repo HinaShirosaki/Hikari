@@ -5,6 +5,7 @@ export const chemicalsSimplifiedChinese = Object.freeze({
   "action.import": "导入试剂",
   "search.label": "搜索",
   "search.placeholder": "名称、CAS、供应商、目录号、位置",
+  "search.compactPlaceholder": "搜索试剂",
   "filter.location": "筛选位置",
   "filter.all": "所有位置",
   "sort.label": "排序方式",

@@ -916,17 +916,10 @@ module.exports = function registerCodexCliProviderSuiteScheduledTasksAndPaperFin
     });
 
     test('paper finding policy blocks the paper-download executor before acquisition starts', async () => {
-      const { registerAgentToolExecutors } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'register-agent-tool-executors.js'
-      ));
+      const { registerAppServiceFixtures } = require('../../../support/app-service-fixtures.js');
       const executors = new Map();
       let downloadCalls = 0;
-      registerAgentToolExecutors({
+      registerAppServiceFixtures({
         genericAgentToolRuntime: {
           registerToolExecutor(name, handler) {
             executors.set(name, handler);
@@ -957,17 +950,10 @@ module.exports = function registerCodexCliProviderSuiteScheduledTasksAndPaperFin
     });
 
     test('paper download executor keeps paper titles separate from destination collections', async () => {
-      const { registerAgentToolExecutors } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'register-agent-tool-executors.js'
-      ));
+      const { registerAppServiceFixtures } = require('../../../support/app-service-fixtures.js');
       const executors = new Map();
       const downloadInputs = [];
-      registerAgentToolExecutors({
+      registerAppServiceFixtures({
         genericAgentToolRuntime: {
           registerToolExecutor(name, handler) {
             executors.set(name, handler);

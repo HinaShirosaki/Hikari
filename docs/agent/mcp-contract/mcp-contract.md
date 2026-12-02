@@ -80,7 +80,7 @@ required = true
 command = "/Applications/Hikari.app/Contents/MacOS/Hikari"
 args = ["--hikari-mcp-stdio"]
 enabled_tools = [
-  "inventory_lookup",
+  "sample_lookup",
   "chemical_lookup",
   "notebook_lookup",
   "notebook_list",
@@ -206,7 +206,7 @@ The Hikari MCP surface is direct-tool-only. Agent providers call the named tools
 
 | Group | Tools |
 | --- | --- |
-| Lookups | `inventory_lookup`, `chemical_lookup`, `notebook_lookup`, `protocol_lookup` |
+| Lookups | `sample_lookup`, `chemical_lookup`, `notebook_lookup`, `protocol_lookup` |
 | Records (review-before-write) | `protocol_generation`, `notebook_draft`, `notebook_append`, `notebook_suggest` (background suggestion runs only) |
 | Literature | `literature_search`, `paper_download`, `paper_analysis`, `paper_intake_search_summaries`, `paper_intake_search_experiments`, `paper_intake_list_project_summaries`, `paper_experiments_sql` |
 | Lab tools | `purchase_recommendation`, `memory`, `workspace_files` (review-before-write), `container` |
@@ -247,7 +247,7 @@ Direct wrappers that delegate to app executors use the app tool schema and retur
 
 Unknown tool names are rejected by the gateway. Schema validation failures return `status: "invalid_arguments"`. App execution failures return `status: "failed"`.
 
-### `inventory_lookup`
+### `sample_lookup`
 
 Direct MCP convenience wrapper for local Hikari inventory search. It calls the app `inventory-lookup` executor and returns matched inventory records directly.
 

@@ -252,54 +252,6 @@ function createAgentControllerCore({
       });
     }
 
-    if (skillInvocation.type === 'direct_tool') {
-      const toolEnvelope = await agentToolRuntime.runAgentTool(
-        skillInvocation.tool_name,
-        {
-          command: cleanText(skillInvocation.raw_args, 12000),
-          commandName: cleanText(skillInvocation.command_name, 80),
-          skillName: cleanText(skillInvocation.skill?.name, 160)
-        },
-        snapshot,
-        {
-          allowWriteTools: true,
-          cwd: workspaceDir
-        }
-      );
-      const toolResult = toolEnvelope?.result && typeof toolEnvelope.result === 'object'
-        ? toolEnvelope.result
-        : {};
-      const status = cleanText(toolResult.status, 40)
-        || (toolEnvelope?.ok === false ? 'error' : 'completed');
-      const summary = cleanText(toolResult.summary || toolEnvelope?.summary, 4000)
-        || 'Skill command completed.';
-      observability.recordLifecycleEvent(lifecycleRecorder, {
-        stage: 'skill_command_completed',
-        status: status === 'completed' || status === 'listed' ? 'ok' : 'pending',
-        routing_intent: 'skill_command',
-        tool_name: cleanText(skillInvocation.tool_name, 120),
-        message: summary,
-        meta: {
-          skill_name: cleanText(skillInvocation.skill?.name, 160),
-          command_name: cleanText(skillInvocation.command_name, 80)
-        }
-      });
-      return buildSkillCommandResult({
-        parser: buildSkillCommandParserPayload({
-          skillName: skillInvocation.skill?.name,
-          toolName: skillInvocation.tool_name,
-          reasoningSummary: `Dispatched the ${cleanText(skillInvocation.skill?.name, 160) || 'requested'} skill directly to the ${cleanText(skillInvocation.tool_name, 120) || 'tool'} tool.`
-        }),
-        status,
-        skillName: skillInvocation.skill?.name,
-        commandName: skillInvocation.command_name,
-        toolName: skillInvocation.tool_name,
-        rawInput: skillInvocation.raw_args,
-        summary,
-        result: toolResult,
-        availableSkills: listedSkills
-      });
-    }
     const visibleEffectiveMessage = cleanText(
       skillInvocation.type === 'skill_prompt'
         ? skillInvocation.cleaned_message

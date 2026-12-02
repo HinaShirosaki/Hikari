@@ -3,7 +3,7 @@
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { runAppTool, buildWriteToolAnnotations } = require('./shared.js');
-const { validateValueAgainstSchema } = require('../../tools/tool-loading/schema-validation.js');
+const { validateValueAgainstSchema } = require('../schema-validation.js');
 const { callImageOutput, imageMimeType, MAX_IMAGE_BYTES } = require('./image-output.js');
 
 const PLUGIN_CANVAS_MCP_TOOL = Object.freeze({

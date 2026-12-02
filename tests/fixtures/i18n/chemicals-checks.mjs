@@ -52,7 +52,7 @@ export async function checkLocalizedChemicals({ core, i18n, check }) {
     module.renderAll(); await settle();
     assertBindings(root);
     byId('chemical-open-add-btn').click(); await settle();
-    check(byId('chemical-dialog-title').textContent === 'Add Chemical', 'Chemical dialog retains English by default');
+    check(byId('chemical-dialog-title').textContent === 'Add chemical', 'Chemical dialog retains English by default');
     const name = input('chemical-name', 'I18N chemical <&>');
     input('chemical-cas', '7732-18-5'); select('chemical-location', rack);
     input('chemical-vendor', 'Vendor <&>'); input('chemical-catalog-number', 'CAT-01');

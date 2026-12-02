@@ -517,11 +517,6 @@
   position: relative;
   display: grid;
   gap: var(--space-14);
-  padding: clamp(18px, 2.5vw, 24px);
-  border: 1px solid var(--theme-border);
-  border-radius: 22px;
-  background: var(--theme-surface-elevated);
-  box-shadow: 0 28px 72px var(--theme-shadow-color-strong);
   max-height: calc(100svh - 132px);
 }
 

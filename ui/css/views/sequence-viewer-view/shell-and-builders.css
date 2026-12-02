@@ -402,6 +402,10 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
   width: 100%;
 }
 
+.workspace-main:has(> #sequence-viewer-view.is-active #sequence-viewer-protein-builder-workspace:not([hidden])) {
+  padding-top: 0;
+}
+
 .sequence-viewer-protein-builder-workspace {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -416,8 +420,9 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
   z-index: 1;
   border: 0;
   border-bottom: 1px solid var(--theme-border-soft);
-  background: transparent;
-  padding: var(--space-10) var(--space-12);
+  background: var(--theme-surface);
+  min-height: 52px;
+  padding: var(--space-8) var(--space-24) var(--space-8) 0;
   display: grid;
   grid-template-columns: minmax(var(--shared-left-rail-min), var(--shared-left-rail-width)) minmax(0, 1fr) auto;
   align-items: center;
@@ -429,8 +434,7 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
   grid-column: 1;
   display: flex;
   align-items: center;
-  justify-self: start;
-  padding-left: var(--app-left-rail-padding-inline, 16px);
+  justify-self: end;
 }
 
 .sequence-viewer-protein-builder-toolbar-copy {
@@ -442,7 +446,9 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
 
 .sequence-viewer-protein-builder-toolbar-copy h2 {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.35;
   color: var(--theme-text-strong);
 }
 
@@ -455,17 +461,33 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
   gap: var(--space-8);
 }
 
-/* Keep the Protein Builder call to action distinct without putting a dark
-   block at the edge of the otherwise light workspace. */
+.sequence-viewer-protein-builder-toolbar-actions > button {
+  min-height: 32px;
+  padding: var(--space-6) var(--space-12);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+
+.sequence-viewer-protein-builder-workspace:has(.sequence-viewer-protein-builder-grid.is-left-rail-folded) > .sequence-viewer-protein-builder-toolbar {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: var(--space-12);
+  padding-left: var(--space-12);
+}
+
+.sequence-viewer-protein-builder-workspace:has(.sequence-viewer-protein-builder-grid.is-left-rail-folded) .sequence-viewer-protein-builder-toolbar-nav {
+  justify-self: start;
+}
+
+/* A quiet page action on the same surface as the title. */
 #sequence-viewer-protein-builder-assemble-btn {
-  border-color: var(--theme-accent-line);
-  background: var(--theme-accent-wash);
+  border-color: var(--theme-border-soft);
+  background: transparent;
   color: var(--theme-text-strong);
 }
 
 #sequence-viewer-protein-builder-assemble-btn:hover,
 #sequence-viewer-protein-builder-assemble-btn:focus-visible {
-  background: var(--theme-accent-soft);
+  background: var(--theme-highlight);
 }
 
 .sequence-viewer-protein-builder-grid-wrap {
@@ -493,9 +515,10 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
 }
 
 .sequence-viewer-protein-builder-main {
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-auto-rows: max-content;
+  align-content: start;
   gap: 0;
-  padding-right: var(--space-12);
+  padding-right: var(--space-24);
   overflow-x: hidden;
   overflow-y: auto;
 }
@@ -625,6 +648,18 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
 
 .sequence-viewer-cloning-design-panel .result-card-head {
   padding-inline: var(--space-12);
+}
+
+.sequence-viewer-cloning-design-destination {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  min-width: 0;
+}
+
+.sequence-viewer-cloning-design-destination select {
+  width: 100%;
+  min-width: 0;
 }
 
 .sequence-viewer-cloning-design-result-section .result-card-head {
@@ -956,6 +991,34 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
   gap: var(--space-12);
 }
 
+#sequence-viewer-view .sequence-viewer-protein-builder-name-panel {
+  padding: var(--space-16) 0 var(--space-8);
+  max-width: 620px;
+}
+
+.sequence-viewer-protein-builder-name-panel label > span {
+  font-size: var(--text-xs);
+  color: var(--theme-text-muted);
+}
+
+#sequence-viewer-protein-builder-name {
+  border: 0;
+  border-bottom: 1px solid var(--theme-border-soft);
+  border-radius: 0;
+  background: transparent;
+  padding: var(--space-6) 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.sequence-viewer-protein-builder-sidebar-pinned {
+  gap: var(--space-10);
+}
+
+.sequence-viewer-protein-builder-sidebar-pinned h4 {
+  margin: 0;
+}
+
 .sequence-viewer-protein-builder-common-blocks {
   display: grid;
   gap: 0;
@@ -979,7 +1042,7 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
 
 .sequence-viewer-protein-builder-common-fold summary {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-12);
   cursor: pointer;
@@ -1029,6 +1092,17 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
 .sequence-viewer-protein-builder-common-item-name {
   color: var(--theme-text-strong);
   font-weight: 650;
+  flex: 1;
+  min-width: 0;
+}
+
+.sequence-viewer-protein-builder-common-item-name small {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 400;
+  color: var(--theme-text-muted);
+  overflow-wrap: anywhere;
 }
 
 .sequence-viewer-protein-builder-common-item-meta {
@@ -1108,8 +1182,8 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
 .sequence-viewer-protein-builder-workflow-panel {
   min-height: 0;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  overflow: hidden;
+  grid-template-rows: auto auto;
+  align-content: start;
 }
 
 .sequence-viewer-protein-builder-section-title,
@@ -1160,8 +1234,8 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
 }
 
 .sequence-viewer-protein-builder-codon-usage {
-  display: inline-flex;
-  align-items: center;
+  display: grid;
+  align-items: start;
   gap: var(--space-6);
   color: var(--theme-text-muted);
   font-size: var(--text-xs);
@@ -1177,7 +1251,6 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
 }
 
 .sequence-viewer-protein-builder-workflow {
-  --builder-notch: 15px;
   margin-top: var(--space-10);
   min-height: 0;
   min-width: 0;
@@ -1187,9 +1260,7 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
 
 .sequence-viewer-protein-builder-chain-scroll {
   min-width: 0;
-  overflow-x: auto;
-  padding: var(--space-14) var(--space-2) var(--space-10) 0;
-  scrollbar-gutter: stable;
+  padding: var(--space-8) var(--space-4);
 }
 
 /* N to C, left to right: the termini label the direction the chain reads. */
@@ -1197,7 +1268,7 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
   display: flex;
   align-items: center;
   gap: var(--space-10);
-  min-width: min-content;
+  min-width: 0;
 }
 
 .sequence-viewer-protein-builder-terminus {
@@ -1211,106 +1282,63 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
 .sequence-viewer-protein-builder-chain {
   display: flex;
   align-items: stretch;
+  flex-wrap: wrap;
+  gap: var(--space-8);
   margin: 0;
   padding: 0;
   list-style: none;
-  /* The ribbon is only as long as its blocks, so one protein does not stretch
-     across the panel. Past the panel width it scrolls instead of squashing. */
-  flex: 0 0 auto;
-  min-width: min-content;
+  flex: 1;
+  min-width: 0;
 }
 
 .sequence-viewer-protein-builder-block {
   display: grid;
-  /* The shape takes the row height so a block whose name wraps does not leave a
-     step in the ribbon. */
-  grid-template-rows: 78px auto;
-  gap: var(--space-6);
-  /* Width tracks the block's length in residues, so the ribbon is a map of the
-     construct: a 232 aa protein reads as the bulk of it and a 6 aa tag as a
-     sliver. The minimum keeps that sliver labelled rather than exact; the
-     maximum keeps a very long protein from taking the whole panel. */
-  flex: 0 0 calc(var(--builder-block-aa, 1) * 1.5px);
-  min-width: 104px;
-  max-width: 420px;
+  flex: 1 1 140px;
+  min-width: min(130px, 100%);
 }
 
-/* Each block's tail notch takes the point of the one before it, so the chain
-   reads as one ribbon rather than a row of separate arrows. */
-.sequence-viewer-protein-builder-block + .sequence-viewer-protein-builder-block {
-  margin-left: calc(var(--builder-notch) * -1);
+.sequence-viewer-protein-builder-block:is(.sequence-viewer-protein-builder-block-poi, .sequence-viewer-protein-builder-block-feature, .sequence-viewer-protein-builder-block-custom) {
+  flex-grow: 2.5;
 }
 
 .sequence-viewer-protein-builder-block-shape {
-  min-height: 62px;
+  min-height: 96px;
   box-sizing: border-box;
   min-width: 0;
   height: 100%;
-  padding: var(--space-8) calc(var(--builder-notch) + 10px) var(--space-8) var(--space-12);
+  padding: var(--space-12) var(--space-14);
+  border: 0;
+  border-radius: 6px;
+  text-align: left;
+  cursor: pointer;
   display: grid;
   align-content: center;
   justify-items: start;
-  gap: 1px;
+  gap: var(--space-4);
   background: color-mix(in srgb, var(--builder-block-fill, var(--sequence-viewer-builder-custom)) var(--sequence-viewer-builder-fill-share), var(--theme-surface));
   color: var(--sequence-viewer-builder-ink);
-  clip-path: polygon(0 0, calc(100% - var(--builder-notch)) 0, 100% 50%, calc(100% - var(--builder-notch)) 100%, 0 100%);
 }
 
-.sequence-viewer-protein-builder-block + .sequence-viewer-protein-builder-block .sequence-viewer-protein-builder-block-shape {
-  padding-left: calc(var(--builder-notch) + 12px);
-  clip-path: polygon(
-    0 0,
-    calc(100% - var(--builder-notch)) 0,
-    100% 50%,
-    calc(100% - var(--builder-notch)) 100%,
-    0 100%,
-    var(--builder-notch) 50%
-  );
+.sequence-viewer-protein-builder-block-shape[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--theme-text-muted);
 }
 
-/* Short blocks keep a label and a length, and give up the type line: at a few
-   percent of the construct there is no room for all three. */
-.sequence-viewer-protein-builder-block-compact {
-  min-width: 88px;
+.sequence-viewer-protein-builder-block-shape:hover {
+  filter: brightness(0.97);
 }
 
-/* The notch clearance is a big share of a narrow block, so a sliver keeps only
-   as much of it as the shape needs. */
-.sequence-viewer-protein-builder-block-compact .sequence-viewer-protein-builder-block-shape {
-  padding-right: calc(var(--builder-notch) + 2px);
-}
-
-.sequence-viewer-protein-builder-block + .sequence-viewer-protein-builder-block-compact .sequence-viewer-protein-builder-block-shape {
-  padding-left: calc(var(--builder-notch) + 4px);
-}
-
-.sequence-viewer-protein-builder-block-compact .sequence-viewer-protein-builder-block-type {
-  display: none;
-}
-
-/* One line, trimmed: a sliver breaking "6xHis" across two lines reads worse
-   than an ellipsis, and the full name is in the tooltip either way. */
-.sequence-viewer-protein-builder-block-compact .sequence-viewer-protein-builder-block-label {
-  font-size: var(--text-xs);
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
+.sequence-viewer-protein-builder-block-range {
+  opacity: 0.7;
 }
 
 .sequence-viewer-protein-builder-block-type {
-  font-size: 0.6rem;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
   opacity: 0.72;
-  /* A narrow block trims its type rather than wrapping it; the tooltip has the
-     whole of it. */
   max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .sequence-viewer-protein-builder-block-label {
@@ -1318,12 +1346,6 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
   font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
-  /* Two lines is the ceiling: a long stored-feature name must not set the
-     height of the whole ribbon. The full name stays in the tooltip. */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
 }
 
 .sequence-viewer-protein-builder-block-size {
@@ -1405,25 +1427,41 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
   --builder-block-fill: var(--sequence-viewer-builder-palette-12);
 }
 
-/* The controls belong to the block being pointed at, so they stay out of the
-   ribbon until it is hovered or a button inside takes focus. */
-.sequence-viewer-protein-builder-block-actions {
+.sequence-viewer-protein-builder-selection {
   display: flex;
-  justify-content: center;
-  gap: var(--space-2);
-  margin-left: calc(var(--builder-notch) * -1 / 2);
-  opacity: 0;
-  transition: opacity 120ms ease-in-out;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  padding-top: var(--space-8);
 }
 
-.sequence-viewer-protein-builder-block:hover .sequence-viewer-protein-builder-block-actions,
-.sequence-viewer-protein-builder-block:focus-within .sequence-viewer-protein-builder-block-actions {
-  opacity: 1;
+.sequence-viewer-protein-builder-selection-copy {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sequence-viewer-protein-builder-selection-copy code {
+  font-size: var(--text-xs);
+}
+
+.sequence-viewer-protein-builder-selection-copy .small-note {
+  flex-basis: 100%;
+}
+
+.sequence-viewer-protein-builder-block-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex: 0 0 auto;
 }
 
 .sequence-viewer-protein-builder-icon-btn {
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -1436,8 +1474,18 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
 }
 
 .sequence-viewer-protein-builder-icon-btn .btn-icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sequence-viewer-protein-builder-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .sequence-viewer-protein-builder-icon-btn:hover,
@@ -1452,8 +1500,8 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
 }
 
 .sequence-viewer-protein-builder-sequence-panel .sequence-block {
-  min-height: 136px;
-  max-height: 220px;
+  min-height: 0;
+  max-height: 320px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -1471,7 +1519,7 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
 }
 
 .sequence-viewer-protein-builder-sequence-editor {
-  min-height: 136px;
+  min-height: 0;
 }
 
 .sequence-viewer-protein-builder-sequence-editor .sequence-viewer-protein-builder-sequence-input {
@@ -1485,10 +1533,62 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
 .sequence-viewer-protein-builder-sequence-editor.is-editing .sequence-viewer-protein-builder-sequence-input {
   display: block;
   width: 100%;
+  min-height: 136px;
 }
 
 .sequence-viewer-protein-builder-protein-sequence-highlight {
   cursor: text;
+}
+
+.sequence-viewer-protein-builder-sequence-row {
+  display: flex;
+  gap: var(--space-12);
+  padding: var(--space-2) 0;
+}
+
+.sequence-viewer-protein-builder-sequence-row::before {
+  content: attr(data-residue-start);
+  width: 4ch;
+  flex: 0 0 4ch;
+  text-align: right;
+  color: var(--theme-text-muted);
+  user-select: none;
+}
+
+.sequence-viewer-protein-builder-residues {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1ch;
+  row-gap: var(--space-4);
+  min-width: 0;
+}
+
+.sequence-viewer-protein-builder-residue-group {
+  white-space: nowrap;
+}
+
+.sequence-viewer-protein-builder-sequence-warning {
+  background: var(--theme-warning-wash);
+  color: var(--theme-warning-ink);
+  padding: var(--space-4) var(--space-6);
+  border-radius: 4px;
+}
+
+.sequence-viewer-protein-builder-stop {
+  color: var(--theme-warning-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sequence-viewer-protein-builder-dna-panel .sequence-viewer-protein-builder-dna-title {
+  gap: var(--space-16);
+  align-items: end;
+  margin-bottom: var(--space-12);
+}
+
+.sequence-viewer-protein-builder-dna-panel .sequence-viewer-inline-toggle {
+  padding-bottom: var(--space-6);
 }
 
 .sequence-viewer-protein-builder-protein-segment,
@@ -1502,8 +1602,6 @@ body.sequence-viewer-fixed-scroll #sequence-viewer-view.view.is-active .sequence
 
 .sequence-viewer-protein-builder-add-protein-dialog {
   --app-dialog-width: 560px;
-  --app-dialog-padding: var(--space-18);
-  --app-dialog-gap: var(--space-12);
 }
 
 .sequence-viewer-protein-builder-add-protein-field {

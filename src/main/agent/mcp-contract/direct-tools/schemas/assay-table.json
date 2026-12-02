@@ -1,0 +1,126 @@
+{
+  "name": "assay_table",
+  "description": "Use for calculations over supplied or active Assay data, including replicate means, blank correction, normalization, curve fitting, grouped statistics, or derived columns. Active Plate context supplies an already-created complete scratch table ID; use it directly for derive/python. read returns at most 50 rows: pass offset=table.next_offset until null to read all rows. Python staging includes every stored row. For user-supplied rows, create a table first. A hidden TSV preview is not a complete plate; never substitute local lookup data for current UI values. These are scratch tables, not edits to saved plate measurements.",
+  "annotations": {
+    "title": "Assay table",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+  },
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "action"
+    ],
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "create",
+          "read",
+          "list",
+          "derive",
+          "add_column",
+          "python",
+          "delete",
+          "clear"
+        ]
+      },
+      "table_id": {
+        "type": "string",
+        "maxLength": 40
+      },
+      "offset": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Zero-based row offset for read; follow table.next_offset until null."
+      },
+      "max_rows": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50,
+        "description": "Rows per read page, at most 50."
+      },
+      "name": {
+        "type": "string",
+        "maxLength": 160
+      },
+      "output_name": {
+        "type": "string",
+        "maxLength": 160
+      },
+      "columns": {
+        "type": "array",
+        "items": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 120
+            },
+            {
+              "type": "object",
+              "additionalProperties": true
+            }
+          ]
+        },
+        "maxItems": 200
+      },
+      "rows": {
+        "type": "array",
+        "items": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": true
+            },
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "maxItems": 5000
+      },
+      "keep_columns": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "maxItems": 200
+      },
+      "include_source_columns": {
+        "type": "boolean"
+      },
+      "group_by": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "maxItems": 20
+      },
+      "code": {
+        "type": "string",
+        "maxLength": 40000
+      }
+    }
+  }
+}

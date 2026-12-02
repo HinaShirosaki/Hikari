@@ -74,14 +74,14 @@ and vendor boundaries. The coverage guard is also part of the normal selfchecks.
 It catches literal-copy regressions; it is not a claim that every data-dependent
 state has been rendered in every language.
 
-`tests/i18n-electron.cjs` boots the real renderer with isolated workspace IPC and
+`tests/qa/i18n-electron.cjs` boots the real renderer with isolated workspace IPC and
 exercises language changes, draft/focus/selection preservation, save/undo, stable
 enums, clipboard/import/export continuity, cloned controls, independent attribute
 parameters, chart option labels and composed messages. New catalog bindings are
 also exercised with a marked QA locale, so English fallbacks cannot hide bypasses.
 Renderer captures are under `artifacts/i18n-es/`.
 
-`tests/i18n-plugins-electron.cjs` covers all three plugin interfaces with English
+`tests/qa/i18n-plugins-electron.cjs` covers all three plugin interfaces with English
 and Spanish fixtures, preserved drafts/controls/options, escaped translations and
 1300/800px captures in `artifacts/i18n-plugins/`. The qPCR workflow fixture verifies
 actual calculations, storage, append and export. The Gel workspace fixture checks
@@ -98,11 +98,11 @@ renderer language checks (892 preboot labels and 13 initialized controllers);
 13 qPCR browser workflow checks. The Gel floating-workspace fixture also passed.
 The coverage guard checked 901 files, 17 namespaces and 19 HTML fragments.
 
-Language-setting follow-up: `tests/i18n-settings-electron.cjs` exercises actual
+Language-setting follow-up: `tests/qa/i18n-settings-electron.cjs` exercises actual
 product catalogs, Save changes / Discard, persistence across reloads, unchanged
 record data and other form/editor drafts, native locale synchronization, and
 1300/800/600px captures under `artifacts/i18n-language-setting/`.
-`tests/i18n-settings-ipc-selfcheck.cjs` checks the preload/main route, native
+`tests/selfchecks/i18n-settings-ipc-selfcheck.cjs` checks the preload/main route, native
 Spanish messages and unsupported-value fallback.
 
 Language-setting verification on 2026-10-29: 1,373/1,373 repository tests,

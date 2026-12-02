@@ -163,6 +163,7 @@ export const agentSimplifiedChinese = Object.freeze({
   "message.assistantLabel": "Hikari 回复",
   "message.userLabel": "你的消息",
   "message.copy": "复制回复",
+  'message.errorTitle': '助手运行失败',
   "message.copied": "已复制回复",
   "empty.kicker": "智能助手工作区",
   "empty.title": "开始新的实验室讨论",

@@ -133,6 +133,9 @@ export function createPluginsController({
       return;
     }
     plugin.enabled = enabled === true;
+    if (pluginId === 'server-sync' && !plugin.enabled) {
+      void api?.serverSync?.({ pluginId, action: 'suspend' })?.catch(error => setErrorStatus(error.message));
+    }
     persist();
     setStatus({ key: plugin.enabled ? 'plugins.enabled' : 'plugins.disabled', params: { name: plugin.name } });
   }
@@ -148,6 +151,10 @@ export function createPluginsController({
       return;
     }
     const [removed] = plugins.splice(index, 1);
+    if (pluginId === 'server-sync') {
+      removed.enabled = false;
+      void api?.serverSync?.({ pluginId, action: 'suspend' })?.catch(error => setErrorStatus(error.message));
+    }
     persist();
     setStatus({ key: 'plugins.removed', params: { name: removed.name } });
   }

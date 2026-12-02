@@ -128,7 +128,7 @@
   border-bottom: 0;
 }
 
-.left-rail-template.biology-notebook-layout > .biology-notebook-rail > .biology-notebook-page-list.left-rail-template__scroll {
+.left-rail-template.biology-notebook-layout > .biology-notebook-rail > .biology-notebook-project-scroll.left-rail-template__scroll {
   padding: var(--space-8) var(--app-left-rail-padding-inline, 16px);
   scrollbar-gutter: stable;
 }
@@ -143,17 +143,18 @@
   padding: var(--space-10) var(--space-12);
   border: 0;
   border-radius: 0.625rem;
-  background: var(--theme-accent);
-  color: var(--theme-text-on-accent);
+  background: var(--theme-action-background, var(--theme-accent));
+  color: var(--theme-action-text, var(--theme-text-on-accent));
+  box-shadow: inset 0 0 0 1px var(--theme-action-border, transparent);
   font: inherit;
   font-size: var(--text-base);
   font-weight: 600;
   text-align: left;
 }
 
-.biology-notebook-new-experiment-btn:hover {
-  background: var(--theme-accent-hover);
-  color: var(--theme-text-on-accent);
+.biology-notebook-new-experiment-btn:hover:not(:disabled) {
+  background: var(--theme-action-hover, var(--theme-accent-hover));
+  color: var(--theme-action-text, var(--theme-text-on-accent));
 }
 
 .biology-notebook-project-list-head,
@@ -348,8 +349,6 @@
 
 .biology-notebook-project-dialog.app-dialog-surface {
   --app-dialog-width: 28rem;
-  --app-dialog-padding: var(--space-24);
-  --app-dialog-gap: var(--space-24);
 }
 
 .biology-notebook-project-form {
@@ -366,10 +365,6 @@
 .biology-notebook-project-form textarea {
   width: 100%;
   box-sizing: border-box;
-}
-
-.biology-notebook-project-form input {
-  min-height: 2.75rem;
 }
 
 .biology-notebook-project-form .is-error {
@@ -401,49 +396,152 @@
   margin-top: var(--space-4);
 }
 
-.biology-notebook-project-form .form-actions button {
-  min-height: 2.5rem;
-  padding-inline: var(--space-16);
-}
-
 .biology-notebook-experiment-project-head label {
   margin: 0;
 }
 
 .biology-notebook-experiment-dialog.app-dialog-surface {
   --app-dialog-width: 32.5rem;
+  --app-dialog-gap: var(--space-16);
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
 }
 
-.biology-notebook-experiment-form {
+.biology-notebook-experiment-dialog .biology-notebook-experiment-form.stack-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   gap: var(--space-14);
+}
+
+.biology-notebook-experiment-form > * {
+  flex-shrink: 0;
 }
 
 .biology-notebook-experiment-form .form-actions {
   justify-content: flex-end;
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--theme-border-soft);
 }
 
 #biology-notebook-experiment-dialog-status:empty {
   display: none;
 }
 
-.biology-notebook-experiment-form > label {
-  display: grid;
-  gap: var(--space-6);
+.biology-notebook-experiment-form select,
+.biology-notebook-experiment-form input:not([type="radio"]) {
+  box-sizing: border-box;
+  width: 100%;
 }
 
-.biology-notebook-experiment-form select,
-.biology-notebook-experiment-form input {
-  width: 100%;
+.biology-notebook-experiment-kind-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  color: var(--theme-text-strong);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.biology-notebook-experiment-kind-switch {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 100%;
+  box-sizing: border-box;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--theme-border-soft);
+  border-radius: 10px;
+  background: var(--theme-surface-muted);
+}
+
+.biology-notebook-experiment-kind-switch label {
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.biology-notebook-experiment-kind-switch span {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  padding: var(--space-4) var(--space-12);
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--theme-text-muted);
+  line-height: 1.3;
+  text-align: center;
+}
+
+.biology-notebook-experiment-kind-switch label:hover span {
+  background: var(--theme-surface-hover);
+}
+
+.biology-notebook-experiment-kind-switch input:checked + span {
+  border-color: var(--theme-border);
+  background: var(--theme-surface-elevated);
+  color: var(--theme-text-strong);
+  box-shadow: 0 1px 2px var(--theme-shadow-color-subtle);
+}
+
+.biology-notebook-experiment-kind-switch input:focus-visible + span {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: 1px;
+}
+
+.biology-notebook-protocol-picker-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.biology-notebook-protocol-picker-head .small-note {
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.biology-notebook-protocol-picker {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--theme-border);
+  border-radius: 10px;
+  background: var(--theme-control-background);
+}
+
+.biology-notebook-protocol-picker:focus-within {
+  border-color: var(--theme-accent-line);
+}
+
+.biology-notebook-experiment-dialog .biology-notebook-protocol-picker input[type="search"] {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+.biology-notebook-protocol-picker > input[type="search"],
+.biology-notebook-protocol-picker > .search-field {
+  margin: 0;
+  border-bottom: 1px solid var(--theme-border-soft);
 }
 
 .biology-notebook-protocol-search-results {
   display: grid;
+  align-content: start;
   gap: var(--space-2);
-  max-height: min(34vh, 240px);
+  min-height: 0;
+  max-height: min(30vh, 200px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--space-4);
-  border-top: 1px solid var(--theme-border-soft);
-  border-bottom: 1px solid var(--theme-border-soft);
+  background: var(--theme-surface-elevated);
 }
 
 .biology-notebook-protocol-search-result,
@@ -461,19 +559,108 @@
 }
 
 .biology-notebook-protocol-search-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: var(--space-8);
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
+.biology-notebook-protocol-result-name {
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.biology-notebook-protocol-result-meta {
+  color: var(--theme-text-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.biology-notebook-protocol-search-result > svg,
+.biology-notebook-protocol-selection svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.biology-notebook-protocol-search-result > svg {
+  visibility: hidden;
+  color: var(--theme-accent-line);
+}
+
 .biology-notebook-protocol-search-result:hover,
-.biology-notebook-protocol-search-result:focus-visible,
+.biology-notebook-protocol-picker:focus-within .biology-notebook-protocol-search-result.is-active,
 .biology-notebook-protocol-search-result.is-selected {
   background: var(--hikari-left-rail-list-hover);
   color: var(--theme-text-strong);
   outline: none;
 }
 
+.biology-notebook-protocol-search-result.is-selected {
+  background: var(--theme-highlight);
+}
+
+.biology-notebook-protocol-search-result.is-selected > svg {
+  visibility: visible;
+}
+
+.biology-notebook-protocol-picker:focus-within .biology-notebook-protocol-search-result.is-active {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: -2px;
+}
+
 .biology-notebook-protocol-search-empty {
+  padding: var(--space-20) var(--space-12);
   color: var(--theme-text-muted);
+  text-align: center;
+}
+
+.biology-notebook-protocol-selection {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-6) var(--space-12);
+  border-top: 1px solid var(--theme-border-soft);
+  background: var(--theme-highlight);
+  color: var(--theme-text-strong);
+  font-size: var(--text-xs);
+}
+
+.biology-notebook-protocol-selection > svg {
+  flex-shrink: 0;
+  color: var(--theme-accent-line);
+}
+
+#biology-notebook-protocol-selection-name {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.biology-notebook-protocol-selection > button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 6px;
+}
+
+.biology-notebook-protocol-selection > button:focus-visible {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: 1px;
 }
 
 #biology-notebook-experiment-dialog-status {
@@ -1743,6 +1930,57 @@ body.theme-night #biology-notebook-view .biology-notebook-project-dashboard .pro
 #biology-notebook-experiment-protocol-fields[hidden],
 #biology-notebook-experiment-workflow-fields[hidden] { display: none; }
 
+#biology-notebook-experiment-protocol-fields {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.biology-notebook-project-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.module-content-rail { margin-top: 14px; border-top: 1px solid var(--theme-border); padding-top: 10px; }
+.module-content-rail-heading, .module-content-group-label { display: flex; align-items: center; gap: 8px; padding: 6px 8px; }
+.module-content-rail-heading { justify-content: space-between; font-size: 12px; }
+.module-content-rail-heading button { font-size: 11px; padding: 3px 6px; }
+.module-content-group-label { font-size: 12px; font-weight: 600; min-width: 0; }
+.module-content-group-label > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.module-content-avatar { display: inline-flex; width: 32px; height: 32px; border-radius: 50%; align-items: center; justify-content: center; flex-shrink: 0; background: var(--theme-surface-muted); color: var(--theme-text); font-size: 12px; overflow: hidden; }
+.module-content-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.module-content-group-label .module-content-avatar { width: 26px; height: 26px; font-size: 10px; }
+.module-content-item { display: block; width: 100%; text-align: left; background: none; border: none; color: inherit; padding: 7px 10px 7px 42px; overflow-wrap: anywhere; font: inherit; font-size: 12px; cursor: pointer; }
+.module-content-item:hover { background: var(--theme-surface-muted); }
+.module-content-header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0 14px; }
+.module-content-header-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.module-content-header-copy strong { font-size: 13px; overflow-wrap: anywhere; }
+.module-content-header-actions { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.module-content-header-home:empty, .module-content-header-home:has(> [hidden]) { display: none; }
+.biology-notebook-viewer-head:has(> .module-content-header:not([hidden])) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-12) var(--space-16); }
+.biology-notebook-viewer-head > .module-content-header:not([hidden]) { grid-column: 1; grid-row: 1; padding: 0; flex-wrap: nowrap; min-width: 0; }
+.biology-notebook-viewer-head:has(> .module-content-header:not([hidden])) > .biology-notebook-viewer-actions { grid-column: 2; grid-row: 1; }
+.biology-notebook-viewer-head:has(> .module-content-header:not([hidden])) > .biology-notebook-viewer-copy { grid-column: 1 / -1; grid-row: 2; }
+.biology-notebook-viewer-head .module-content-header-copy strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.biology-notebook-viewer-head .module-content-header-actions { flex-wrap: nowrap; flex-shrink: 0; }
+.biology-notebook-viewer:has(> #biology-notebook-extension-panel:not([hidden])) { grid-template-rows: auto auto minmax(0, 1fr); }
+@media (max-width: 650px) {
+  .biology-notebook-viewer-head:has(> .module-content-header:not([hidden])) { align-items: start; }
+  .biology-notebook-viewer-head > .module-content-header:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .biology-notebook-viewer-head .module-content-header-actions { grid-column: 1 / -1; margin-left: 0; flex-wrap: wrap; }
+}
+.module-content-form { width: 100%; display: grid; gap: 10px; border-top: 1px solid var(--theme-border); padding-top: 12px; }
+.module-content-form label { display: grid; gap: 6px; }
+.module-content-recipient { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.module-content-conflict { flex-basis: 100%; display: flex; gap: 8px; flex-wrap: wrap; }
+.module-content-conflict p { flex-basis: 100%; margin: 4px 0; }
+
+.module-content-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.module-content-stack { display: grid; gap: 10px; min-width: 0; }
+.module-content-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.biology-notebook-viewer-actions .module-content-identity { flex: 0 1 auto; gap: var(--space-8); max-width: 12rem; margin-inline-end: var(--space-8); }
+.biology-notebook-viewer-actions .module-content-header-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.module-content-header > [data-plugin-module-content] { width: 100%; min-width: 0; }
+.module-content-header > [data-plugin-module-content] > .module-content-row { flex-wrap: nowrap; }
+.module-content-header .module-content-identity { flex: 1; }
+.module-content-header > [data-plugin-module-content] > .module-content-row > button { flex-shrink: 0; }
+.module-content-row > .small-note { flex: 1; margin: 0; }
+
 /* Page header: title + state pill, meta + save status, a labeled state action,
    and a ⋯ menu (native popover, anchored like the plate export menu). */
 .biology-notebook-title-row { display: flex; align-items: center; gap: var(--space-10); min-width: 0; }
@@ -1889,7 +2127,6 @@ body.theme-night #biology-notebook-view .biology-notebook-project-dashboard .pro
   font-size: var(--text-base);
   line-height: 1.55;
   overflow-wrap: anywhere;
-  white-space: pre-wrap;
   cursor: text;
 }
 .project-description-preview > * { margin: 0; }

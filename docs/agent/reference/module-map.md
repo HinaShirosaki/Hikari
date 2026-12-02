@@ -63,22 +63,20 @@ This map covers the live files under `src/main/agent`. Main composition is under
 
 | Path | Role |
 | --- | --- |
-| `tools/Tools.json` and `tools/Tool-call.json` | internal tool catalog and schemas |
-| `tools/agent-tool-loading.js` | catalog loading and argument normalization |
-| `tools/agent-tool-execution.js` | registered internal executor |
-| `tools/register-agent-tool-executors.js` | service-composition registration point |
-| `tools/agent-inventory-lookup.js` | chemicals-index and snapshot inventory lookup |
-| `tools/agent-notebook-lookup.js` | notebook search/get bridge |
-| `tools/agent-protocol-matching.js` | local protocol ranking |
-| `tools/agent-notebook-generation.js` | placeholder filling and notebook payloads |
-| `tools/agent-notebook-draft.js` | planned notebook proposal workflow |
-| `tools/agent-protocol-generation.js`, `tools/agent-protocol-save.js` | deterministic protocol normalization and saving |
-| `tools/agent-container.js`, `tools/agent-assay-table.js` | scratch containers and assay tables |
-| `tools/agent-plotly-graph.js`, `tools/agent-plotly-figure.js` | Plotly figure specs |
-| `tools/agent-web-search.js`, `tools/agent-command-line.js` | web search and bounded shell commands |
-| `tools/agent-purchase-recommendation.js` | product discovery and ranking |
-| `tools/agent-python-sandbox.js` | low-level and managed Python execution |
-| `tools/agent-sub-agent.js` | Codex helper-agent lifecycle |
+| `mcp-contract/direct-tools/` | public MCP definitions and handlers |
+| `mcp-contract/direct-tools/schemas/` | tool-owned public JSON definitions |
+| `mcp-contract/validation.js`, `schema-validation.js` | public argument validation |
+| `mcp-contract/app-services/` | fixed feature backends used by MCP adapters |
+| `mcp-contract/services/inventory/` | inventory lookup |
+| `mcp-contract/services/notebook/` | notebook lookup, drafts and generation |
+| `mcp-contract/services/protocol/` | protocol matching, generation and saving |
+| `mcp-contract/services/plotly/` | scratch Plotly graph state and figures |
+| `mcp-contract/services/procurement/` | product sourcing |
+| `src/main/assay/` | scratch tables and internal Python transforms |
+| `src/main/papers/search/web-search.js` | literature web retrieval |
+| `src/main/papers/workflow/research-agent.js` | internal research helper lifecycle |
+| `src/main/storage/lookup-support.js` | shared record lookup and storage |
+
 
 Paper search/download/analysis tools call implementations under `src/main/papers`; they should not be moved back into this package.
 

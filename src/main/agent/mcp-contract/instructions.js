@@ -1,7 +1,7 @@
 'use strict';
 
 const HIKARI_MCP_TOOL_NAMES = Object.freeze([
-  'inventory_lookup',
+  'sample_lookup',
   'chemical_lookup',
   'notebook_lookup',
   'notebook_list',

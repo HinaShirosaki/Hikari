@@ -1,0 +1,23 @@
+.sequence-viewer-primer-adjust-dialog {
+  width: min(1060px, calc(100vw - 40px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+
+.sequence-viewer-primer-adjust-dialog p { margin: 0; }
+
+.sequence-viewer-primer-adjust-dialog [data-primer-adjust-error] { color: var(--theme-danger); }
+.sequence-viewer-primer-adjust-dialog .primer-annealing-scroll {
+  max-width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.sequence-viewer-primer-adjust-dialog .primer-annealing-outline {
+  fill: none;
+  stroke: none;
+}

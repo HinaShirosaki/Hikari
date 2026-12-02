@@ -595,22 +595,6 @@
   gap: var(--space-10);
 }
 
-.agent-python-output-card {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.agent-python-output-card + .agent-python-output-card {
-  padding-top: var(--space-10);
-  border-top: 1px solid var(--theme-border-soft);
-}
-
-.agent-python-output-image {
-  border: 1px solid var(--theme-border-soft);
-  background: transparent;
-}
-
 .agent-purchase-image-wrap {
   border-radius: 0;
 }

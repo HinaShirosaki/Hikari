@@ -163,6 +163,7 @@ export const agentTraditionalChinese = Object.freeze({
   "message.assistantLabel": "Hikari 回覆",
   "message.userLabel": "你的訊息",
   "message.copy": "複製回覆",
+  'message.errorTitle': '助手執行失敗',
   "message.copied": "已複製回覆",
   "empty.kicker": "智慧助理工作區",
   "empty.title": "開始新的實驗室討論",

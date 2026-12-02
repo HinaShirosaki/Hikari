@@ -108,6 +108,15 @@ function createVectorMapRendering({
     if (elements.vectorBuilderTitle) {
       i18nUi.setText(elements.vectorBuilderTitle, (hasRecord ? String(record.name || 'Vector') : i18nUi.message("No sequence open")));
     }
+    if (elements.vectorBuilderMeta) {
+      elements.vectorBuilderMeta.hidden = !hasRecord;
+      i18nUi.setText(elements.vectorBuilderMeta, hasRecord
+        ? i18nUi.compose([
+          `${record.sequence.length.toLocaleString()} bp · `,
+          i18nUi.message(getMapKind(record) === 'circular' ? 'Circular' : 'Linear')
+        ])
+        : '');
+    }
     if (elements.vectorBuilderCuttersToggle) {
       elements.vectorBuilderCuttersToggle.checked = Boolean(vb().showCutters);
       elements.vectorBuilderCuttersToggle.disabled = !hasRecord;

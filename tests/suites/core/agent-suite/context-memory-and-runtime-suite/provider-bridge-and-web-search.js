@@ -2,84 +2,6 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteProviderBridg
   const scope = context.scope || {};
   const __dirname = context.__dirname || process.cwd();
   const { assert, path, test } = scope;
-    test('python sandbox executor forwards continuation and llm context into the managed runtime', async () => {
-      const { registerAgentToolExecutors } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'register-agent-tool-executors.js'
-      ));
-      const executors = new Map();
-      let captured = null;
-      registerAgentToolExecutors({
-        genericAgentToolRuntime: {
-          registerToolExecutor(name, handler) {
-            executors.set(name, handler);
-          }
-        },
-        pythonSandboxToolRuntime: {
-          execute: async (args = {}, options = {}) => {
-            captured = {
-              args: JSON.parse(JSON.stringify(args)),
-              options: JSON.parse(JSON.stringify(options))
-            };
-            return {
-              ok: true,
-              sub_agent_id: 'python-sandbox-subagent-1',
-              summary: 'Python sandbox execution completed.',
-              sandbox: {
-                ok: true,
-                run_id: 'py-tool-1',
-                status: 'ok',
-                error: '',
-                stdout: 'done',
-                stderr: '',
-                readback_files: [],
-                render_outputs: []
-              }
-            };
-          }
-        },
-        getAgentPythonSandboxRoot: () => '/tmp/python-sandbox-root'
-      });
-
-      const result = await executors.get('python-sandbox')({
-        args: {
-          sub_agent_id: 'python-sandbox-subagent-1',
-          feedback: 'Keep working on the same task.'
-        },
-        context: {
-          lifecycleRecorder: {
-            requestId: 'req-77'
-          },
-          preferredPythonBin: 'python3',
-          pythonExecutable: '/usr/bin/python3',
-          provider: 'openai',
-          endpoint: 'https://api.openai.example/v1',
-          apiKey: 'secret-key',
-          model: 'gpt-5.4-mini',
-          traceContext: {
-            trace_id: 'trace-1'
-          },
-          message: 'Please continue the previous Python sandbox analysis.'
-        }
-      });
-
-      assert.equal(captured.options.parent_request_id, 'req-77');
-      assert.equal(captured.options.sandboxRoot, '/tmp/python-sandbox-root');
-      assert.equal(captured.options.preferredPythonBin, 'python3');
-      assert.equal(captured.options.pythonExecutable, '/usr/bin/python3');
-      assert.equal(captured.options.provider, 'openai');
-      assert.equal(captured.options.endpoint, 'https://api.openai.example/v1');
-      assert.equal(captured.options.apiKey, 'secret-key');
-      assert.equal(captured.options.model, 'gpt-5.4-mini');
-      assert.equal(captured.options.traceContext.trace_id, 'trace-1');
-      assert.equal(captured.options.message, 'Please continue the previous Python sandbox analysis.');
-      assert.equal(result.sub_agent_id, 'python-sandbox-subagent-1');
-      assert.equal(result.run_id, 'py-tool-1');
-    });
     test('provider bridge routes codex multimodal file requests through the Codex agent surface', async () => {
       const { createAgentLlmProviderBridge } = require(path.join(
         __dirname,
@@ -305,15 +227,8 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteProviderBridg
       assert.equal(result.ok, false);
       assert.equal(calls.length, 0);
     });
-    test('web search runtime exposes provider-backed web search to agent tools', async () => {
-      const { createWebSearchRuntime } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'agent-web-search.js'
-      ));
+    test('web search runtime returns provider-backed results for literature search', async () => {
+      const { createWebSearchRuntime } = require(path.join(__dirname, 'src', 'main', 'papers', 'search', 'web-search.js'));
 
       const calls = [];
       const runtime = createWebSearchRuntime({
@@ -334,82 +249,16 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteProviderBridg
         }
       });
 
-      const result = await runtime.execute({
+      const result = await runtime.searchWebResults({
         provider: 'openai',
         query: 'recent protein folding benchmark',
         limit: 4
       });
 
-      assert.equal(result.ok, true);
-      assert.equal(result.items.length, 1);
+      assert.equal(result.results.length, 1);
       assert.equal(calls.length, 1);
       assert.equal(calls[0].provider, 'openai');
       assert.equal(calls[0].maxResults, 4);
-      assert.equal(result.citations[0].source, 'web_source');
     });
-    test('registerAgentToolExecutors wires the web-search tool through the shared runtime', async () => {
-      const { registerAgentToolExecutors } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'register-agent-tool-executors.js'
-      ));
 
-      const executors = new Map();
-      const calls = [];
-      registerAgentToolExecutors({
-        genericAgentToolRuntime: {
-          registerToolExecutor(name, handler) {
-            executors.set(name, handler);
-          }
-        },
-        webSearchRuntime: {
-          execute: async (input = {}) => {
-            calls.push(JSON.parse(JSON.stringify(input)));
-            return {
-              ok: true,
-              status: 'completed',
-              query: input.query,
-              items: [
-                {
-                  title: 'Shared web result',
-                  url: 'https://example.org/result',
-                  summary: 'External source.',
-                  source_domain: 'example.org'
-                }
-              ],
-              citations: [
-                {
-                  source: 'web_source',
-                  pointer: 'https://example.org/result',
-                  reason: 'Matched external web search result.'
-                }
-              ],
-              summary: 'Found 1 web result.'
-            };
-          }
-        }
-      });
-
-      const result = await executors.get('web-search')({
-        args: {
-          query: 'recent protein folding benchmark',
-          limit: 3
-        },
-        context: {
-          provider: 'codex',
-          model: 'gpt-5.4-mini',
-          message: 'Find recent protein folding benchmark results.'
-        }
-      });
-
-      assert.equal(result.ok, true);
-      assert.equal(calls.length, 1);
-      assert.equal(calls[0].limit, 3);
-      assert.equal(calls[0].query, 'recent protein folding benchmark');
-      assert.equal(calls[0].message, 'Find recent protein folding benchmark results.');
-      assert.equal(result.summary, 'Found 1 web result.');
-    });
 };

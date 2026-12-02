@@ -2,16 +2,15 @@ module.exports = function registerAgentContractsBAgentRuntimeContracts(context =
   const scope = context.scope || {};
   const __dirname = context.__dirname || process.cwd();
 
-  const { assert, fs, path, test } = scope;
+  const { assert, path, test } = scope;
     const agentDir = path.join(__dirname, 'src', 'main', 'agent');
     const agentPath = (...parts) => path.join(agentDir, ...parts);
 
-    test('agent tool catalogs pin each action-based tool contract', () => {
-      const toolsCatalog = JSON.parse(fs.readFileSync(agentPath('tools', 'Tools.json'), 'utf8'));
-      const toolCallCatalog = JSON.parse(fs.readFileSync(agentPath('tools', 'Tool-call.json'), 'utf8'));
+    test('MCP definitions pin each action-based tool contract', () => {
+      const tools = require(agentPath('mcp-contract', 'direct-tools', 'index.js')).getDirectMcpToolDefinitions();
+      const toolCallCatalog = Object.fromEntries(tools.map(tool => [tool.name.replaceAll('_', '-'), { input_schema: tool.inputSchema }]));
       const actionEnum = (name) => toolCallCatalog[name]?.input_schema?.properties?.action?.enum;
 
-      assert.deepEqual(actionEnum('sub-agent'), ['create', 'message', 'delete', 'get', 'list']);
       assert.deepEqual(actionEnum('memory'), ['recall', 'remember', 'forget', 'list']);
       assert.deepEqual(actionEnum('container'), ['create', 'read', 'list', 'update', 'replace_range', 'rename', 'delete', 'clear']);
       assert.deepEqual(actionEnum('assay-table'), ['create', 'read', 'list', 'derive', 'add_column', 'python', 'delete', 'clear']);
@@ -34,14 +33,7 @@ module.exports = function registerAgentContractsBAgentRuntimeContracts(context =
       assert.equal(toolCallCatalog['plotly-graph']?.input_schema?.properties?.traces, undefined);
       assert.equal(toolCallCatalog['plotly-graph']?.input_schema?.properties?.frames, undefined);
       assert.equal(toolCallCatalog['protocol-generation']?.input_schema?.properties?.save?.type, 'boolean');
-      assert.match(
-        toolsCatalog.find((entry) => entry?.name === 'plotly-graph')?.description || '',
-        /canonical data, layout, and optional config/
-      );
-      assert.match(
-        toolsCatalog.find((entry) => entry?.name === 'container')?.description || '',
-        /list, read,[^\n]+optional source provenance/
-      );
+
     });
 
     test('official MCP skill metadata matches Codex frontmatter constraints', () => {
@@ -310,7 +302,7 @@ module.exports = function registerAgentContractsBAgentRuntimeContracts(context =
       assert.equal(registry.hasRuntimeFactory('notebook-generation'), false);
     });
     test('notebook lookup runtime executes independently from inventory lookup', async () => {
-      const { createAgentNotebookLookupRuntime } = require(agentPath('tools', 'agent-notebook-lookup.js'));
+      const { createAgentNotebookLookupRuntime } = require(agentPath('mcp-contract', 'services', 'notebook', 'lookup.js'));
       const notebookRuntime = createAgentNotebookLookupRuntime();
       const notebookSearch = await notebookRuntime.searchNotebookEntries({
         query: 'Protein Purification',

@@ -11,11 +11,7 @@ function toPosixRelative(rootPath, targetPath) {
 }
 
 function cleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
+  return String(value || '');
 }
 
 function cloneJson(value, fallback) {

@@ -8,6 +8,7 @@ import { createAgentChatRail } from './navigation-shell/agent-rail.js';
 import { createSearchSuggestions } from './navigation-shell/search-suggestions.js';
 import { runSearchInput } from '../lib/search-field-lens.js';
 import { AGENT_AVAILABILITY_EVENT, isAgentAvailable, isAgentOffline } from '../lib/agent-availability.js';
+import { MODULE_AVAILABILITY_EVENT } from './server-members-module.js';
 
 export { isAgentChatRailAvailable } from './navigation-shell/agent-rail.js';
 
@@ -68,7 +69,8 @@ export function createNavigationShell({
   let lastViewPersistenceEnabled = false;
 
   function isValidStartupViewId(viewId) {
-    return validStartupViewIds.has(String(viewId || '').trim());
+    const id = String(viewId || '').trim();
+    return validStartupViewIds.has(id) && appsByViewId.get(id)?.available !== false;
   }
 
   function rememberLastActiveView(viewId) {
@@ -128,7 +130,7 @@ export function createNavigationShell({
     pageTitle,
     pageSubtitle,
     expandedDockApps,
-    isAppShown: (app) => app.viewId !== VIEWS.AGENT || isAgentAvailable(documentObject),
+    isAppShown: (app) => app.available !== false && (app.viewId !== VIEWS.AGENT || isAgentAvailable(documentObject)),
     getActiveViewId,
     getAppForView,
     resolveNavigationViewId
@@ -209,7 +211,9 @@ export function createNavigationShell({
 
 
   function showView(viewId) {
-    const nextView = viewId === VIEWS.AGENT && isAgentOffline(documentObject) ? VIEWS.HOME : viewId;
+    const requestedApp = getAppForView(viewId);
+    const nextView = requestedApp?.available === false ? requestedApp.fallbackViewId || VIEWS.HOME
+      : viewId === VIEWS.AGENT && isAgentOffline(documentObject) ? VIEWS.HOME : viewId;
     if (lastViewPersistenceEnabled) {
       rememberLastActiveView(nextView);
     }
@@ -291,6 +295,12 @@ export function createNavigationShell({
     });
     agentChatRailRuntime.init();
     documentObject.addEventListener(AGENT_AVAILABILITY_EVENT, syncAgentAvailability);
+    documentObject.addEventListener(MODULE_AVAILABILITY_EVENT, () => {
+      const active = getActiveViewId(), app = getAppForView(active);
+      if (app?.available === false) showView(app.fallbackViewId || VIEWS.HOME);
+      else { renderAppNavigation(active); syncNavigationState(active); }
+      if (getSuggestionsState().open) refreshSearchSuggestions();
+    });
     exitBtn?.addEventListener('click', () => windowObject.close());
     if (topbarSearchInput) {
       topbarSearchInput.setAttribute('role', 'combobox');

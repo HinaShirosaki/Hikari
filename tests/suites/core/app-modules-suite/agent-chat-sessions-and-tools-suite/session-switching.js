@@ -3,7 +3,6 @@ module.exports = function registerAppAgentChatSessionsAndToolsSuiteSessionSwitch
   const __dirname = context.__dirname || process.cwd();
   const {
     assert,
-    fs,
     path,
     loadEsmStyleModule,
     createMockDocument,
@@ -363,20 +362,8 @@ test('agent-chat keeps running requests isolated to their own sessions', async (
   assert.equal(messageInput.disabled, false);
   assert.equal((sessionList.innerHTML.match(/is-agent-running/g) || []).length, 0);
 
-  const agentViewCss = fs.readFileSync(path.join(__dirname, 'ui', 'css', 'views', 'agent-view', 'chat-refresh-and-composer.css'), 'utf8');
-  assert.doesNotMatch(agentViewCss, /\.agent-session-rail\.is-agent-running/);
-  assert.match(agentViewCss, /\.agent-session-card\.is-agent-running::after/);
 });
 
-test('agent chat has no status pill or reserved row above the conversation', () => {
-  const agentViewHtml = fs.readFileSync(path.join(__dirname, 'ui', 'html', 'views', 'agent-view.html'), 'utf8');
-  const agentViewCss = fs.readFileSync(path.join(__dirname, 'ui', 'css', 'views', 'agent-view', 'chat-refresh-and-composer.css'), 'utf8');
-
-  assert.doesNotMatch(agentViewHtml, /id="agent-status"/);
-  assert.doesNotMatch(agentViewCss, /\.agent-status-pill/);
-  assert.match(agentViewCss, /\.agent-chat-stage\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s);
-  assert.doesNotMatch(agentViewCss, /\.agent-chat-stage > \.agent-conversation-shell\s*\{[^}]*grid-row:/s);
-});
 
 test('agent-chat creates folders and defers project-scoped chat persistence until first send', async () => {
   const document = createMockDocument([

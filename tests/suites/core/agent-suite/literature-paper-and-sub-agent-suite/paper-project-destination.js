@@ -2,8 +2,8 @@
 
 module.exports = function registerPaperProjectDestinationSuite({ scope, __dirname }) {
   const { assert, fsPromises: fs, path, test, agentPaperDownload, agentLiteratureSearchWorkflow } = scope;
-  const { registerResearchToolExecutors } = require(path.join(__dirname, 'src/main/agent/tools/tool-executors/research-executors.js'));
-  const { resolvePaperDownloadContext } = require(path.join(__dirname, 'src/main/agent/tools/tool-executors/shared.js'));
+  const { registerResearchServiceFixtures } = require('../../../../support/app-service-fixtures.js');
+  const { resolvePaperDownloadContext } = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'app-services', 'shared.js'));
   const { createDirectMcpToolRouter } = require(path.join(__dirname, 'src/main/agent/mcp-contract/direct-tools/index.js'));
   const { buildMcpToolResponseContent } = require(path.join(__dirname, 'src/main/agent/mcp-contract/result-shaping/paper-results.js'));
   const { discoverPapersFromStorageRoot } = require(path.join(__dirname, 'src/main/storage/paper-discovery.js'));
@@ -14,7 +14,7 @@ module.exports = function registerPaperProjectDestinationSuite({ scope, __dirnam
 
   function connectTools(deps) {
     const executors = new Map();
-    registerResearchToolExecutors({ registerToolExecutor: (name, handler) => executors.set(name, handler) }, { cleanText, ...deps });
+    registerResearchServiceFixtures({ registerToolExecutor: (name, handler) => executors.set(name, handler) }, { cleanText, ...deps });
     return createDirectMcpToolRouter({
       runTool: (name, args, snapshot, context) => executors.get(name)({ args, context: { ...context, snapshot } })
     });
@@ -67,7 +67,7 @@ module.exports = function registerPaperProjectDestinationSuite({ scope, __dirnam
       relative_path: 'Project/X/Papers/paper.pdf' };
     const responses = [transferring, extracting];
     let calls = 0;
-    registerResearchToolExecutors({ registerToolExecutor: (name, handler) => executors.set(name, handler) }, {
+    registerResearchServiceFixtures({ registerToolExecutor: (name, handler) => executors.set(name, handler) }, {
       cleanText, literatureSearchRuntime: { execute: async () => ({}) },
       paperDownloadRuntime: { downloadPaper: async () => { calls += 1; return responses.shift(); } }
     });

@@ -774,7 +774,7 @@ module.exports = function registerEdgeCloningAssemblySuite(context = {}) {
       };
       controller.render();
       assert.equal(elements.cloningDesignConfirmBtn.disabled, true);
-      assert.equal(elements.cloningDesignResult.innerHTML.includes('Order Primers'), false);
+      assert.equal(elements.cloningDesignResult.innerHTML.includes('Order primers'), false);
       assert.equal(await controller.confirmDesign(), null);
       elements.cloningDesignResult.listeners.click({
         preventDefault() {},

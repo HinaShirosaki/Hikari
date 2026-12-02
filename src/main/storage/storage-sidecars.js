@@ -98,6 +98,17 @@ async function writeProtocolFiles(protocolRootPath, snapshot, updatedAt, markdow
   return writtenPaths;
 }
 
+// An unchanged record keeps its file and updated_at. Folder sync and project
+// publishing hash these files, so a timestamp-only rewrite reads as an edit.
+async function writeSidecarIfChanged(filePath, payload) {
+  const stable = (data) => JSON.stringify({ ...data, updated_at: undefined });
+  const existing = await fs.readFile(filePath, 'utf8').then(JSON.parse, () => null);
+  if (existing && stable(existing) === stable(payload)) {
+    return;
+  }
+  await writeFileAtomic(fs, filePath, JSON.stringify(payload, null, 2));
+}
+
 // A record whose artifacts already sit in a folder under this root keeps that
 // folder, so its record file lands beside them; the modules name new folders
 // the same way.
@@ -128,12 +139,12 @@ async function writeRecordFolders(rootPath, records, { fileName, key, schemaName
     activeFolders.add(folderName);
     const filePath = path.join(rootPath, folderName, fileName);
     await fs.mkdir(path.dirname(filePath), { recursive: true });
-    await writeFileAtomic(fs, filePath, JSON.stringify({
+    await writeSidecarIfChanged(filePath, {
       schema_name: schemaName,
       schema_version: SIDECAR_SCHEMA_VERSION,
       updated_at: updatedAt,
       [key]: record
-    }, null, 2));
+    });
     writtenPaths.push(filePath);
   }
   const entries = await fs.readdir(rootPath, { withFileTypes: true }).catch(() => []);
@@ -162,12 +173,12 @@ async function writePaperRecordFiles(storageRootPath, papers, updatedAt) {
     if (!isStoredFile) {
       continue;
     }
-    await writeFileAtomic(fs, `${pdfPath}${PAPER_RECORD_FILE_SUFFIX}`, JSON.stringify({
+    await writeSidecarIfChanged(`${pdfPath}${PAPER_RECORD_FILE_SUFFIX}`, {
       schema_name: 'hikari_paper',
       schema_version: SIDECAR_SCHEMA_VERSION,
       updated_at: updatedAt,
       paper: { ...paper, pdfDataUrl: '', storedFilePath: '' }
-    }, null, 2));
+    });
   }
 }
 
