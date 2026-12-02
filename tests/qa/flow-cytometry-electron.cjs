@@ -73,13 +73,11 @@ async function run() {
     await host("document.querySelector('#topbar-left-rail-toggle').click()");
     await until(() => evaluate(`document.querySelector('#file-rail').hidden === ${hidden}`), 'host controls the file rail');
   }
-  for (const [theme, color] of [['night', 'rgb(19, 20, 23)'], ['miku', 'rgb(242, 250, 250)']]) {
-    await host(`setAppearance('${theme}', 18)`);
-    await until(() => evaluate(`getComputedStyle(document.body).backgroundColor === '${color}'`), theme + ' appearance synchronized');
-  }
+  await host("setAppearance('night', 18)");
+  await until(() => evaluate("getComputedStyle(document.body).backgroundColor === 'rgb(19, 20, 23)'"), 'night appearance synchronized');
   assert.equal(await evaluate('getComputedStyle(document.documentElement).fontSize'), '18px');
   await host("setAppearance('day')");
-  await until(() => evaluate('!document.body.classList.contains("theme-miku")'), 'day appearance restored');
+  await until(() => evaluate('!document.body.classList.contains("theme-night")'), 'day appearance restored');
   assert.ok(await evaluate("document.fonts.load('13px Inter').then(fonts => fonts.length > 0 && fonts[0].status === 'loaded')"));
 
   // Exercise the real file input and worker, with independent states for each

@@ -31,7 +31,6 @@ export const settingsTraditionalChinese = Object.freeze({
   "appearance.themeDescription": "選擇工作區外觀。",
   "appearance.day": "淺色",
   "appearance.night": "深色",
-  "appearance.miku": "初音未來",
   "appearance.textSize": "文字大小",
   "appearance.textSizeDescription": "套用至整個 Hikari。",
   "appearance.small": "小",
