@@ -31,7 +31,6 @@ export const settingsSimplifiedChinese = Object.freeze({
   "appearance.themeDescription": "选择工作区外观。",
   "appearance.day": "浅色",
   "appearance.night": "深色",
-  "appearance.miku": "初音未来",
   "appearance.textSize": "文字大小",
   "appearance.textSizeDescription": "应用于整个 Hikari。",
   "appearance.small": "小",
