@@ -4,11 +4,7 @@ const { getAgentRequestContext } = require('./request-context.js');
 const { asArray: defaultAsArray } = require('../normalize.js');
 
 function defaultCleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
+  return String(value || '');
 }
 
 function defaultSafeParseJson(text, fallback = null) {

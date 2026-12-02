@@ -373,7 +373,7 @@ test('[EDGE] sequence-viewer drag selection context menu can add a feature', asy
   trigger(sequenceHost, 'mouseup', { target: lineTarget });
   trigger(sequenceHost, 'contextmenu', { clientX: 52, clientY: 84, target: lineTarget });
 
-  assert.match(contextMenu.innerHTML, /Add Feature/);
+  assert.match(contextMenu.innerHTML, /Add feature/);
 
   trigger(contextMenu, 'click', {
     target: {

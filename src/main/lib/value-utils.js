@@ -3,11 +3,7 @@
 const { asArray } = require('./normalize.js');
 
 function defaultCleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
+  return String(value || '');
 }
 
 function clamp(value, min, max) {

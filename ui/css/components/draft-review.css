@@ -7,9 +7,6 @@
   min-height: 0;
   padding: var(--space-20);
   gap: var(--space-16);
-  border-radius: 1rem;
-  background: var(--theme-surface-elevated);
-  box-shadow: 0 1.5rem 3.5rem var(--theme-overlay);
 }
 
 .draft-review-dialog .app-dialog-head {

@@ -17,6 +17,7 @@ import { isVisibleElement, renderPlanSummary, renderPrimerTable, renderProcedure
 import { RESTRICTION_LIGATION_STRATEGY, STRATEGIES, STRATEGY_WHOLE_PLASMID, canConfirmCloningDesignPlan, cloningStrategyUsesDonor, cloningStrategyUsesInsertRange, isCloningDesignPlanActionable } from './cloning-design/strategies.js';
 import { createPrimerAnnealingController } from './cloning-design/primer-annealing.js';
 import { replacePlanPrimers } from './cloning-design/primer-annealing-model.js';
+import { createCloningNotebookDestination } from './cloning-design/notebook-destination.js';
 
 export function createSequenceViewerCloningDesignController(config = {}) {
   const elements = config?.elements || {};
@@ -35,7 +36,6 @@ export function createSequenceViewerCloningDesignController(config = {}) {
   const appState = config?.appState;
   const persist = config?.persist;
   const createId = config?.createId;
-  const ensureProjectRecord = config?.ensureProjectRecord;
   const saveProtocolRecord = config?.saveProtocolRecord;
   const onNotebookEntriesChanged = config?.onNotebookEntriesChanged;
 
@@ -63,6 +63,11 @@ export function createSequenceViewerCloningDesignController(config = {}) {
   // infeasible -- and that stale plan stays on screen once the donor arrives,
   // because a re-render does not re-run the design.
   let donorReady = Promise.resolve();
+  let projectReady = Promise.resolve();
+  const destination = createCloningNotebookDestination({ state, appState,
+    select: elements.cloningDesignProjectSelect, getDesignState, getBridge, getStoragePath,
+    onChange: () => { if (getDesignState().displayPlan) saveDesignNotebook(getDesignState().displayPlan, { allowReviewDraft: true }); render(); }
+  });
   const primerAnnealing = createPrimerAnnealingController({
     root: elements.cloningDesignResult,
     getContext: () => ({
@@ -149,6 +154,7 @@ export function createSequenceViewerCloningDesignController(config = {}) {
       : Promise.resolve();
     designState.displayPlan = null;
     designState.notebookEntryId = source?.notebookEntryId || '';
+    projectReady = destination.reset(source).catch(() => {});
   }
 
   function hasDesignSource() {
@@ -222,7 +228,7 @@ export function createSequenceViewerCloningDesignController(config = {}) {
             ? `<button type="button" class="ghost-btn" data-cloning-design-action="save-primers">${i18nUi.html("Save All to Primer Library")}</button>`
             : ''}
           ${isCloningDesignPlanActionable(displayPlan)
-            ? `<button type="button" class="ghost-btn" data-cloning-design-action="order-primers">${i18nUi.html("Order Primers")}</button>`
+            ? `<button type="button" class="ghost-btn" data-cloning-design-action="order-primers">${i18nUi.html("Order primers")}</button>`
             : ''}
           </div>
         </div>
@@ -247,6 +253,7 @@ export function createSequenceViewerCloningDesignController(config = {}) {
   function syncControls() {
     const designState = getDesignState();
     const hasSource = hasDesignSource();
+    destination.render(confirmPending || Boolean(designState.storedAgentDesign));
     const usesRange = !designState.storedAgentDesign && !getCloningDesignSource()?.proteinBuilderDesign && cloningStrategyUsesInsertRange(designState.strategy);
     if (elements.cloningDesignRangePanel) {
       elements.cloningDesignRangePanel.hidden = !usesRange;
@@ -258,19 +265,22 @@ export function createSequenceViewerCloningDesignController(config = {}) {
       elements.cloningDesignDonorPanel.hidden = !usesDonor;
     }
     if (elements.cloningDesignRunBtn) {
-      elements.cloningDesignRunBtn.disabled = Boolean(designState.storedAgentDesign) || !hasSource || isDonorHydrationPending() || confirmPending;
+      elements.cloningDesignRunBtn.disabled = Boolean(designState.storedAgentDesign) || !hasSource || isDonorHydrationPending() || destination.isLoading() || confirmPending;
     }
     if (elements.cloningDesignConfirmBtn) {
       // Confirmation saves the working product and generated primers. Review
       // warnings remain visible, but do not prevent saving that draft.
       elements.cloningDesignConfirmBtn.disabled = Boolean(designState.storedAgentDesign) || confirmPending
         || !hasSource
+        || !destination.getProject() || destination.isLoading()
         || !canConfirmCloningDesignPlan(designState.displayPlan);
       i18nUi.setText(elements.cloningDesignConfirmBtn, (confirmPending ? i18nUi.message("Confirming…") : i18nUi.message("Confirm Design")));
     }
     if (elements.cloningDesignStatus) {
-      i18nUi.setOwnedText(elements.cloningDesignStatus, (hasSource ? i18nUi.message("{p0} ready.", { p0: formatStrategyLabel(designState.strategy) }) : i18nUi.message("Edit the active sequence to enable cloning design.")));
-      elements.cloningDesignStatus.classList.toggle('is-error', !hasSource);
+      i18nUi.setOwnedText(elements.cloningDesignStatus, (hasSource
+        ? (destination.getProject() ? i18nUi.message("{p0} ready.", { p0: formatStrategyLabel(designState.strategy) }) : destination.requiredMessage())
+        : i18nUi.message("Edit the active sequence to enable cloning design.")));
+      elements.cloningDesignStatus.classList.toggle('is-error', !hasSource || !destination.getProject());
     }
   }
 
@@ -336,10 +346,14 @@ export function createSequenceViewerCloningDesignController(config = {}) {
     const record = getSelectedRecord();
     let notebookResult = null;
     let notebookError = '';
+    const project = destination.getProject();
+    if (!project) return { notebookResult, notebookError: destination.requiredMessage() };
     try {
       notebookResult = source?.proteinBuilderDesign ? (displayPlan.feasible || allowReviewDraft ? createProteinBuilderCloningNotebookPage({
-        state: appState, persist, createId, ensureProjectRecord, saveProtocolRecord, onNotebookEntriesChanged,
+        state: appState, persist, createId, project, saveProtocolRecord, onNotebookEntriesChanged,
         entryId: designState.notebookEntryId,
+        sourceEntryId: source.parentEntryId,
+        donorEntryId: getActiveDonor()?.id || source.donorEntryId,
         ...source.proteinBuilderDesign,
         assembledRecord: record,
         plan: allowReviewDraft ? { ...displayPlan.plans[0]?.plan, feasible: displayPlan.feasible, warnings: displayPlan.warnings } : displayPlan.plans[0]?.plan
@@ -347,11 +361,11 @@ export function createSequenceViewerCloningDesignController(config = {}) {
         state: appState,
         persist,
         createId,
-        ensureProjectRecord,
+        project,
         saveProtocolRecord,
         onNotebookEntriesChanged,
         entryId: designState.notebookEntryId,
-        source,
+        source: { ...source, donorEntryId: getActiveDonor()?.id || source.donorEntryId },
         record,
         displayPlan,
         allowReviewDraft
@@ -387,6 +401,7 @@ export function createSequenceViewerCloningDesignController(config = {}) {
     const confirmedPlan = designState.displayPlan;
     const primers = asArray(confirmedPlan?.primers);
     if (confirmPending) return null;
+    if (!destination.getProject()) { setStatus(destination.requiredMessage(), true); return null; }
     if (designState.storedAgentDesign || !hasDesignSource() || !canConfirmCloningDesignPlan(confirmedPlan)) {
       setStatus(i18nUi.text("Generate primers for the current sequence before confirming the design."), true);
       return null;
@@ -396,6 +411,7 @@ export function createSequenceViewerCloningDesignController(config = {}) {
     const confirmedRecord = getSelectedRecord();
     const confirmedSource = getCloningDesignSource();
     const confirmedIndex = state.selectedRecordIndex;
+    const confirmedDesignId = asArray(appState?.notebookEntries).find(entry => entry.id === designState.notebookEntryId)?.cloningContext?.designId;
     try {
       const result = await confirmCloningDesign({
         record: confirmedRecord,
@@ -404,6 +420,11 @@ export function createSequenceViewerCloningDesignController(config = {}) {
         bridge: getBridge(),
         storagePath: getStoragePath()
       });
+      if (confirmedDesignId) {
+        asArray(appState?.notebookEntries).filter(entry => entry.cloningContext?.designId === confirmedDesignId && entry.notebookState !== 'executed')
+          .forEach(entry => { entry.cloningContext = { ...entry.cloningContext, productEntryId: result.productEntry.id }; });
+        persist?.();
+      }
       // Disk writes may finish after the user has opened another record. The
       // saved product must not replace that record or steal its library ID.
       if (getSelectedRecord() !== confirmedRecord || state.selectedRecordIndex !== confirmedIndex
@@ -463,8 +484,9 @@ export function createSequenceViewerCloningDesignController(config = {}) {
     resetForSource();
     onNavigateCloningDesign();
     render();
-    void donorReady.then(() => {
-      if (!getDesignState().displayPlan) {
+    const source = getCloningDesignSource();
+    void Promise.all([donorReady, projectReady]).then(() => {
+      if (getCloningDesignSource() === source && !getDesignState().displayPlan) {
         designPrimers();
       }
     });

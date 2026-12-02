@@ -1,5 +1,8 @@
 // Simplified Chinese preview. Missing entries use the English catalog.
 export const papersSimplifiedChinese = Object.freeze({
+  "library.searchPlaceholder": "搜索论文",
+  "library.searchLabel": "搜索文件夹、标题、作者或 DOI",
+  "library.noMatches": "没有匹配的文件夹或论文。",
   "citation.locating": "正在定位引用段落…",
   "citation.notLocated": "已打开论文，但未能在 PDF 中定位引用段落。",
 

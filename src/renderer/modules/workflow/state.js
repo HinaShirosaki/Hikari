@@ -1,3 +1,4 @@
+import { getSharedWorkflowLibrary } from '../../lib/shared-workflow-library.js';
 import { createEmptyDraft } from './model.js';
 
 export function createWorkflowRuntime() {
@@ -23,6 +24,7 @@ export function createWorkflowRuntime() {
 }
 
 export function resolveDefaultAssigneeId(state = {}) {
+  if(getSharedWorkflowLibrary(state))return '';
   const personal = state.settings?.personalInfo || {};
   const personalEmail = String(personal.hikariEmail || '').trim().toLowerCase();
   if (personalEmail) {

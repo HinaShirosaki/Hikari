@@ -45,18 +45,10 @@ const GENERIC_STRUCTURED_TERMS = new Set([
   'references'
 ]);
 
-function cleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
-}
-
-const uniqueStrings = createUniqueStrings(cleanText, 0);
+const uniqueStrings = createUniqueStrings();
 
 function applyQueryRephrasings(text) {
-  let normalized = cleanText(text);
+  let normalized = String(text || '');
   TARGET_REPHRASING_PATTERNS.forEach((pattern) => {
     normalized = normalized.replace(pattern, (_match, target) => ` ${String(target || '').trim()} resistance `);
   });
@@ -77,7 +69,7 @@ function normalizePhraseText(value) {
 }
 
 function normalizeToken(token) {
-  const text = cleanText(token).replace(/_/g, ' ').trim();
+  const text = String(token || '').replace(/_/g, ' ').trim();
   if (!text) {
     return '';
   }
@@ -108,7 +100,7 @@ function shouldSkipToken(token) {
 }
 
 function shouldKeepPhrase(phrase) {
-  const text = cleanText(phrase);
+  const text = String(phrase || '');
   if (!text) {
     return false;
   }
@@ -199,7 +191,7 @@ function compactPhraseList(phrases, maxLength = null) {
 }
 
 function normalizeStructuredPhrase(value) {
-  const text = cleanText(value);
+  const text = String(value || '');
   if (!text) {
     return '';
   }
@@ -242,8 +234,8 @@ function buildKeywordStyleLiteratureQuery(input = {}, options = {}) {
   const requestedMaxLength = Number(options.maxLength);
   const normalizedMaxLength = Number.isFinite(requestedMaxLength) && requestedMaxLength > 0 ? requestedMaxLength : 600;
   const compacted = compactPhraseList(phrases.filter(Boolean), normalizedMaxLength);
-  const query = cleanText(compacted.join(' '), normalizedMaxLength);
-  return query || cleanText(source.query || source.topic || source.message, normalizedMaxLength);
+  const query = compacted.join(' ');
+  return query || String(source.query || source.topic || source.message || '');
 }
 
 module.exports = {

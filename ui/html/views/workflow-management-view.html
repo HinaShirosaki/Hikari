@@ -45,7 +45,8 @@
 
           <div class="workflow-editor-sidebar-scroll left-rail-template__scroll">
           <div class="workflow-list-panel app-left-rail-section" hidden>
-            <div id="workflow-list" class="workflow-list app-left-rail-list"></div>
+            <div id="workflow-local-templates"><div id="workflow-list" class="workflow-list app-left-rail-list"></div></div>
+            <section id="workflow-extension-rail" data-plugin-module-slot="workflow.rail" class="module-content-rail" data-plugin-module-content hidden></section>
             <div id="workflow-template-context-menu" class="workflow-context-menu" role="menu" aria-label="Template actions" hidden data-i18n-aria-label="workflow.nav.actions">
               <button type="button" id="workflow-template-delete-btn" class="workflow-context-item" role="menuitem" data-i18n="workflow.action.deleteTemplate">Delete Template</button>
             </div>
@@ -138,6 +139,7 @@
               <div class="workflow-execution-copy">
                 <h3 id="workflow-execution-title" data-i18n="workflow.empty.selectTemplate">Select a workflow template</h3>
               </div>
+              <div id="workflow-extension-header" data-plugin-module-slot="workflow.header" data-plugin-module-content hidden></div>
               <div class="workflow-execution-actions">
                 <button type="button" id="workflow-add-run-btn" class="primary-btn workflow-execution-icon-btn" aria-label="New process" data-hover-caption="New process" data-i18n-aria-label="workflow.action.newProcess" data-i18n-hover-caption="workflow.action.newProcess">
                   <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false">
@@ -153,6 +155,7 @@
                 </button>
               </div>
             </div>
+            <div id="workflow-extension-panel" data-plugin-module-slot="workflow.panel" data-plugin-module-content hidden></div>
             <div id="workflow-execution-board" class="workflow-execution-board"></div>
           </div>
           <div class="panel workflow-editor-panel workflow-main-editor-panel" hidden>

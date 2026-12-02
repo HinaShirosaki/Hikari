@@ -2,7 +2,7 @@ import "./localization.js";
 import { createPresentation } from "../../lib/i18n/presentation.js";
 const i18nUi = createPresentation("settings");
 export const HIKARI_MCP_TOOL_CATALOG = Object.freeze([
-  ['inventory_lookup', 'Inventory lookup', 'Search local personal containers and samples.'],
+  ['sample_lookup', 'Sample lookup', 'Search local personal containers and samples.'],
   ['chemical_lookup', 'Chemical lookup', 'Search local chemical stock records.'],
   ['notebook_lookup', 'Notebook lookup', 'Search local biology notebook pages.'],
   ['notebook_list', 'Notebook list', 'List notebook titles with date filters and pagination.'],

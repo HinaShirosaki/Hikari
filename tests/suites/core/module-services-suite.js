@@ -441,7 +441,7 @@ module.exports = function registerModuleServicesSuite(context = {}) {
       assert.equal(elements.get('unsaved-changes-overlay').hidden, false);
       assert.equal(elements.get('unsaved-changes-list').children.length, 2);
       assert.deepEqual(renderedLabels(), ['Protocol', 'Plate']);
-      assert.equal(elements.get('unsaved-changes-save-btn').textContent, 'Save 2 & Quit');
+      assert.equal(elements.get('unsaved-changes-save-btn').textContent, 'Save 2 & quit');
 
       elements.get('unsaved-changes-close-btn').click();
       assert.equal(elements.get('unsaved-changes-overlay').hidden, true);
@@ -466,7 +466,7 @@ module.exports = function registerModuleServicesSuite(context = {}) {
       const assayBox = renderedBoxes()[1];
       assayBox.checked = false;
       assayBox.change();
-      assert.equal(elements.get('unsaved-changes-save-btn').textContent, 'Save & Quit');
+      assert.equal(elements.get('unsaved-changes-save-btn').textContent, 'Save & quit');
 
       await service.saveAndQuit();
 

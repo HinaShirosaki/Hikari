@@ -20,14 +20,6 @@ const CODEX_AGENTS_FILE = 'AGENTS.md';
 const HIKARI_MCP_CONFIG_START = '# HIKARI_MCP_CONFIG_START';
 const HIKARI_MCP_CONFIG_END = '# HIKARI_MCP_CONFIG_END';
 
-function cleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
-}
-
 function tomlString(value = '') {
   return JSON.stringify(String(value || ''));
 }
@@ -57,7 +49,7 @@ function removeManagedBlock(existing = '', start = '', end = '') {
 }
 
 function resolveUnpackedAsarPath(filePath = '') {
-  const targetPath = cleanText(filePath);
+  const targetPath = String(filePath || '');
   return targetPath.replace(/([/\\])app\.asar([/\\])/u, '$1app.asar.unpacked$2');
 }
 
@@ -67,7 +59,7 @@ function resolveHikariAgentMcpServerPath() {
 }
 
 function resolveHikariCodexMcpInvocation(options = {}) {
-  const configured = cleanText(options.mcpCommandPath || options.commandPath || options.nodeCommand).trim();
+  const configured = String(options.mcpCommandPath || options.commandPath || options.nodeCommand || '').trim();
   const serverPath = options.serverPath || resolveHikariAgentMcpServerPath();
   if (configured) return { command: configured, args: [serverPath] };
 
@@ -108,8 +100,8 @@ function resolveHikariCodexMcpServerPath() {
   return resolveHikariAgentMcpServerPath();
 }
 
-function addEnvEntry(envEntries, hikariKey, value, maxLength = 2400) {
-  const text = cleanText(value, maxLength);
+function addEnvEntry(envEntries, hikariKey, value) {
+  const text = String(value || '');
   if (!text) {
     return;
   }
@@ -131,13 +123,13 @@ function getMcpConfigEnvSource(options = {}) {
 
 function readFirstEnvValue(envSource = {}, keys = []) {
   for (const key of keys) {
-    const value = cleanText(envSource[key]);
+    const value = String(envSource[key] || '');
     if (value) {
       return value;
     }
   }
   for (const key of keys) {
-    const value = cleanText(process.env[key]);
+    const value = String(process.env[key] || '');
     if (value) {
       return value;
     }
@@ -147,7 +139,7 @@ function readFirstEnvValue(envSource = {}, keys = []) {
 
 function parseRequestContext(value = '') {
   try {
-    const parsed = JSON.parse(cleanText(value));
+    const parsed = JSON.parse(String(value || ''));
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
   } catch {
     return {};
@@ -165,14 +157,14 @@ function buildHikariCodexMcpConfigBlock(options = {}) {
   const envEntries = {};
   const envSource = getMcpConfigEnvSource(options);
   const invocation = resolveHikariCodexMcpInvocation(options);
-  addEnvEntry(envEntries, 'HIKARI_AGENT_MCP', '1', 40);
-  addEnvEntry(envEntries, 'HIKARI_CODEX_MCP', '1', 40);
-  addEnvEntry(envEntries, 'HIKARI_AGENT_MCP_WORKSPACE', options.workspace, 2400);
-  addEnvEntry(envEntries, 'HIKARI_CODEX_WORKSPACE', options.workspace, 2400);
+  addEnvEntry(envEntries, 'HIKARI_AGENT_MCP', '1');
+  addEnvEntry(envEntries, 'HIKARI_CODEX_MCP', '1');
+  addEnvEntry(envEntries, 'HIKARI_AGENT_MCP_WORKSPACE', options.workspace);
+  addEnvEntry(envEntries, 'HIKARI_CODEX_WORKSPACE', options.workspace);
   // Bind native-image imports to this managed runtime, never to agent context.
-  addEnvEntry(envEntries, 'HIKARI_CODEX_HOME', readFirstEnvValue(envSource, ['HIKARI_CODEX_HOME']), 2400);
-  addEnvEntry(envEntries, 'HIKARI_AGENT_DATA_FILE', options.dataFilePath, 2400);
-  addEnvEntry(envEntries, 'HIKARI_AGENT_STORAGE_PATH', options.storagePath, 2400);
+  addEnvEntry(envEntries, 'HIKARI_CODEX_HOME', readFirstEnvValue(envSource, ['HIKARI_CODEX_HOME']));
+  addEnvEntry(envEntries, 'HIKARI_AGENT_DATA_FILE', options.dataFilePath);
+  addEnvEntry(envEntries, 'HIKARI_AGENT_STORAGE_PATH', options.storagePath);
   const mcpHostUrl = options.mcpHostUrl
     || readFirstEnvValue(envSource, [
       'HIKARI_AGENT_MCP_HOST',
@@ -191,12 +183,12 @@ function buildHikariCodexMcpConfigBlock(options = {}) {
   ]) || agentRequestContext;
   const requestContext = parseRequestContext(codexRequestContext || agentRequestContext);
   const enabledToolNames = getEnabledHikariMcpToolNames(requestContext);
-  addEnvEntry(envEntries, 'HIKARI_AGENT_MCP_HOST', mcpHostUrl, 2400);
-  addEnvEntry(envEntries, 'HIKARI_AGENT_MCP_TOKEN', mcpToken, 4000);
-  addEnvEntry(envEntries, 'HIKARI_CODEX_MCP_HOST', mcpHostUrl, 2400);
-  addEnvEntry(envEntries, 'HIKARI_CODEX_MCP_TOKEN', mcpToken, 4000);
-  addEnvEntry(envEntries, 'HIKARI_AGENT_MCP_REQUEST_CONTEXT', withoutFileCapability(agentRequestContext || codexRequestContext), 120000);
-  addEnvEntry(envEntries, 'HIKARI_CODEX_REQUEST_CONTEXT', withoutFileCapability(codexRequestContext || agentRequestContext), 120000);
+  addEnvEntry(envEntries, 'HIKARI_AGENT_MCP_HOST', mcpHostUrl);
+  addEnvEntry(envEntries, 'HIKARI_AGENT_MCP_TOKEN', mcpToken);
+  addEnvEntry(envEntries, 'HIKARI_CODEX_MCP_HOST', mcpHostUrl);
+  addEnvEntry(envEntries, 'HIKARI_CODEX_MCP_TOKEN', mcpToken);
+  addEnvEntry(envEntries, 'HIKARI_AGENT_MCP_REQUEST_CONTEXT', withoutFileCapability(agentRequestContext || codexRequestContext));
+  addEnvEntry(envEntries, 'HIKARI_CODEX_REQUEST_CONTEXT', withoutFileCapability(codexRequestContext || agentRequestContext));
   const envText = Object.entries(envEntries)
     .map(([key, value]) => `${key} = ${tomlString(value)}`)
     .join(', ');
@@ -220,7 +212,7 @@ function buildHikariCodexMcpConfigBlock(options = {}) {
 }
 
 async function ensureHikariCodexAgentsFile(cwd = '') {
-  const safeCwd = cleanText(cwd);
+  const safeCwd = String(cwd || '');
   if (!safeCwd || isFilesystemRoot(safeCwd)) {
     return '';
   }
@@ -251,7 +243,7 @@ async function ensureHikariCodexAgentsFile(cwd = '') {
 }
 
 async function removeHikariCodexAgentsFileIfOnlyManaged(cwd = '') {
-  const safeCwd = cleanText(cwd);
+  const safeCwd = String(cwd || '');
   if (!safeCwd || isFilesystemRoot(safeCwd)) {
     return false;
   }
@@ -278,7 +270,7 @@ async function removeHikariCodexAgentsFileIfOnlyManaged(cwd = '') {
 }
 
 async function ensureHikariCodexMcpConfig(configPath = '', options = {}) {
-  const targetPath = cleanText(configPath);
+  const targetPath = String(configPath || '');
   if (!targetPath) {
     return '';
   }

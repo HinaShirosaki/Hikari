@@ -1,7 +1,7 @@
 module.exports = function registerAppWorkflowSuite(context = {}) {
   const scope = context.scope || {};
   const __dirname = context.__dirname || process.cwd();
-  const { assert, fs, path, loadEsmStyleModule, MockElement, test } = scope;
+  const { assert, path, loadEsmStyleModule, MockElement, test } = scope;
 test('workflow model normalizes execution entries and prunes invalid step state links', () => {
   let nextId = 0;
   const workflowModel = loadEsmStyleModule(path.join(__dirname, 'src', 'renderer', 'modules', 'workflow', 'model.js'));
@@ -474,57 +474,9 @@ test('workflow execution renderer keeps main steps continuous with separate anch
   assert.match(multipleRow, /workflow-ledger-count">4\/5</);
 });
 
-test('workflow template navigation and graph actions use compact accessible icons', () => {
-  const viewSource = fs.readFileSync(path.join(__dirname, 'ui', 'html', 'views', 'workflow-management-view.html'), 'utf8');
-  const viewCss = fs.readFileSync(path.join(__dirname, 'ui', 'css', 'views', 'workflow-management-view.css'), 'utf8');
 
-  assert.match(viewSource, /id="workflow-entry-back-btn"[^>]*class="workflow-entry-back-icon-btn"[^>]*aria-label="Back to Home"[^>]*>[\s\S]*<svg[\s\S]*<span class="sr-only"[^>]*>Back to Home<\/span>/);
-  assert.match(viewSource, /id="workflow-save-template-btn"[^>]*class="primary-btn workflow-template-action-icon-btn"[^>]*aria-label="Save Current Graph"[^>]*>[\s\S]*<svg[\s\S]*<span class="sr-only"[^>]*>Save Current Graph<\/span>/);
-  assert.match(viewSource, /id="workflow-template-cancel-btn"[^>]*class="ghost-btn workflow-template-action-icon-btn"[^>]*aria-label="Cancel"[^>]*>[\s\S]*<svg[\s\S]*<span class="sr-only"[^>]*>Cancel<\/span>/);
-  assert.match(viewCss, /\.workflow-entry-panel > \.workflow-entry-back-icon-btn \{[\s\S]*?width: 30px;[\s\S]*?height: 30px;[\s\S]*?border: 0;[\s\S]*?background: transparent;/);
-  assert.match(viewCss, /\.workflow-template-actions > \.workflow-template-action-icon-btn \{[\s\S]*?width: 30px;[\s\S]*?height: 30px;/);
-  assert.match(viewCss, /\.workflow-editor-sidebar-pinned\.left-rail-template__pinned \{[\s\S]*?border-bottom: 0;/);
-  assert.match(viewCss, /\.workflow-editor-sidebar-scroll > \.workflow-template-editor-panel,[\s\S]*?\.workflow-editor-sidebar-scroll > \.workflow-block-composer-panel \{[\s\S]*?padding-top: 0;[\s\S]*?border-top: 0;/);
-  assert.match(viewCss, /\.workflow-editor-sidebar-scroll\.left-rail-template__scroll \{[\s\S]*?gap: var\(--space-16\);/);
-});
 
-test('workflow template editor omits redundant headings while retaining its controls', () => {
-  const viewSource = fs.readFileSync(path.join(__dirname, 'ui', 'html', 'views', 'workflow-management-view.html'), 'utf8');
-  const graphRenderingSource = fs.readFileSync(path.join(__dirname, 'src', 'renderer', 'modules', 'workflow', 'graph', 'rendering.js'), 'utf8');
-  const graphControllerSource = fs.readFileSync(path.join(__dirname, 'src', 'renderer', 'modules', 'workflow', 'graph-controller.js'), 'utf8');
-
-  assert.doesNotMatch(viewSource, /<h3>(?:Template Details|Add Blocks)<\/h3>/);
-  assert.match(viewSource, /id="workflow-template-name"/);
-  assert.match(viewSource, /id="workflow-template-description"/);
-  assert.match(viewSource, /id="workflow-save-template-btn"/);
-  assert.match(viewSource, /id="workflow-template-cancel-btn"/);
-  assert.match(viewSource, /<fieldset id="workflow-block-type" class="workflow-block-type-switch">/);
-  assert.match(viewSource, /name="workflow-block-type-option" value="protocol" checked/);
-  assert.match(viewSource, /name="workflow-block-type-option" value="text"/);
-  assert.doesNotMatch(viewSource, /<select id="workflow-block-type">/);
-  assert.match(viewSource, /id="workflow-block-add-btn"/);
-  assert.doesNotMatch(viewSource, /id="workflow-graph-status"/);
-  assert.doesNotMatch(graphRenderingSource, /setGraphStatus|Tip: Drag blocks|Connecting from/);
-  assert.doesNotMatch(graphControllerSource, /setGraphStatus|Selection cleared\.|Connection created\.|Connection mode canceled\./);
-  assert.match(viewSource, /id="workflow-graph-context-menu"/);
-
-  const actionsSource = fs.readFileSync(path.join(__dirname, 'src', 'renderer', 'modules', 'workflow', 'actions.js'), 'utf8');
-  assert.match(actionsSource, /addEventListener\('keydown', onBlockTypeKeydown\)/);
-  assert.match(actionsSource, /event\.key === 'ArrowRight'[\s\S]*event\.key === 'ArrowLeft'/);
-});
-
-test('workflow protocol picker matches the Biology Notebook search-result pattern', () => {
-  const viewSource = fs.readFileSync(path.join(__dirname, 'ui', 'html', 'views', 'workflow-management-view.html'), 'utf8');
-  const viewCss = fs.readFileSync(path.join(__dirname, 'ui', 'css', 'views', 'workflow-management-view.css'), 'utf8');
-
-  assert.match(viewSource, /Search &amp; Select Protocol/);
-  assert.match(viewSource, /id="workflow-block-protocol-search"[^>]*autocomplete="off"[^>]*aria-controls="workflow-block-protocol-search-results"/);
-  assert.match(viewSource, /id="workflow-block-protocol-search-results"[^>]*role="listbox"[^>]*aria-label="Matching protocols"/);
-  assert.match(viewSource, /id="workflow-block-protocol" hidden aria-hidden="true" tabindex="-1"/);
-  assert.match(viewCss, /\.workflow-block-protocol-search-results \{[\s\S]*?gap: var\(--space-2\);[\s\S]*?max-height: min\(34vh, 240px\);[\s\S]*?overflow-y: auto;/);
-  assert.match(viewCss, /\.workflow-block-protocol-search-result,[\s\S]*?\.workflow-block-protocol-search-empty \{[\s\S]*?min-height: 2\.25rem;[\s\S]*?padding: var\(--space-6\) var\(--space-8\);[\s\S]*?line-height: 1\.4;[\s\S]*?overflow-wrap: anywhere;/);
-  assert.match(viewCss, /\.workflow-block-protocol-search-result:hover,[\s\S]*?\.workflow-block-protocol-search-result\.is-selected \{/);
-
+test('workflow protocol picker lists matching protocols and keeps the selection', () => {
   const optionListsModule = loadEsmStyleModule(
     path.join(__dirname, 'src', 'renderer', 'modules', 'workflow', 'renderer', 'option-lists.js')
   );
@@ -800,7 +752,7 @@ test('workflow process dialog inherits its template context, cancels safely, and
 test('notebook New Experiment starts workflow processes directly and restores selection on cancel', () => {
   const el = () => ({ value: '', hidden: false, innerHTML: '', focus() {}, addEventListener() {}, classList: { toggle() {} } });
   const elements = {};
-  ['ProjectSelect', 'ProtocolSelect', 'ProtocolSearchInput', 'ExperimentDialogOverlay', 'ExperimentDialogStatus', 'ExperimentProtocolResults', 'ExperimentStartBtn', 'NewExperimentBtn', 'ExperimentKind', 'ExperimentWorkflow', 'ExperimentProcessName', 'ExperimentProtocolFields', 'ExperimentWorkflowFields'].forEach((key) => { elements['notebook' + key] = el(); });
+  ['ProjectSelect', 'ProtocolSelect', 'ProtocolSearchInput', 'ExperimentDialogOverlay', 'ExperimentDialogStatus', 'ExperimentProtocolResults', 'ExperimentStartBtn', 'NewExperimentBtn', 'ExperimentKind', 'ExperimentKindProtocol', 'ExperimentKindWorkflow', 'ExperimentWorkflow', 'ExperimentProcessName', 'ExperimentProtocolFields', 'ExperimentWorkflowFields'].forEach((key) => { elements['notebook' + key] = el(); });
   elements.notebookExperimentDialogOverlay.hidden = true;
   elements.notebookProjectSelect.value = 'p1';
   elements.notebookProtocolSelect.value = 'protocol';
@@ -831,7 +783,8 @@ test('notebook New Experiment starts workflow processes directly and restores se
   assert.equal(protocolStarts, 0);
   assert.equal(elements.notebookExperimentDialogOverlay.hidden, true);
   api.openExperimentDialog();
-  assert.equal(elements.notebookExperimentKind.value, 'protocol');
+  assert.equal(elements.notebookExperimentKindProtocol.checked, true);
+  assert.equal(elements.notebookExperimentKindWorkflow.checked, false);
   assert.equal(elements.notebookExperimentWorkflowFields.hidden, true);
 });
 

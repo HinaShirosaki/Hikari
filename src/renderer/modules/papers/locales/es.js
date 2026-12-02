@@ -1,5 +1,8 @@
 // Spanish preview. Missing entries use the English catalog.
 export const papersSpanish = Object.freeze({
+  "library.searchPlaceholder": "Buscar artículos",
+  "library.searchLabel": "Buscar carpetas, títulos, autores o DOI",
+  "library.noMatches": "No hay carpetas ni artículos coincidentes.",
   "citation.locating": "Buscando el pasaje citado…",
   "citation.notLocated": "Se abrió el artículo, pero no se pudo localizar el pasaje citado en el PDF.",
 

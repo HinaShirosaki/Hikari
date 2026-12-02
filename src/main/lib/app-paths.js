@@ -1,11 +1,7 @@
 'use strict';
 
 function defaultCleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
+  return String(value || '');
 }
 
 function createMainAppPaths(deps = {}) {

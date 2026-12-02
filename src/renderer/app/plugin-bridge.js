@@ -5,9 +5,12 @@ import { VERBS } from './plugin-bridge/verbs.js';
 import { pluginOrigin } from './plugin-origin.js';
 import { createPluginWorkspaceTools } from './plugin-workspace-tools.js';
 import { createPluginContextActions } from './plugin-context-actions.js';
+import { createPluginModuleContent } from './plugin-module-content.js';
+import { releaseServerWorkspace } from './plugin-bridge/server-sync-verbs.js';
 import { createPluginLeftRailHeader } from './plugin-left-rail-header.js';
 import { getPluginLeftRailLayout, setPluginLeftRailFolded } from './plugin-left-rail.js';
 import { PLUGIN_SETTINGS_CHANGED, readPluginSettings } from '../lib/plugin-settings.js';
+import { createNotebookResultTargets } from './plugin-bridge/notebook-results.js';
 
 export function createPluginBridge({
   state,
@@ -19,11 +22,19 @@ export function createPluginBridge({
   onPluginActivate = null,
   notify = null,
   windowObject = globalThis.window,
-  api = windowObject?.hikariApi || null
+  api = windowObject?.hikariApi || null,
+  getModules = () => null, showView = () => {}
 } = {}) {
   // WindowProxy identity survives navigation, so a grant also needs the
   // loopback origin assigned before the plugin document is loaded.
   const frames = new Map();
+  const notebookResults = createNotebookResultTargets({ state, persist, api, getRegistration: frame => frames.get(frame),
+    getModules, showView, onNotebookEntriesChanged });
+  const moduleContent = createPluginModuleContent({ state, windowObject, getRegistration: frame => frames.get(frame), getModules, showView,
+    onInvalidate: frame => clearModuleContent(frame, frames.get(frame)?.plugin) });
+  function clearModuleContent(frameWindow, plugin) {
+    if (moduleContent.clear(frameWindow)) Promise.resolve(releaseServerWorkspace(state, api, plugin?.id)).catch(error => notify?.(error.message));
+  }
   const leftRailHeader = createPluginLeftRailHeader({ windowObject,
     getRegistration: frame => frames.get(frame),
     readLayout: pluginId => getPluginLeftRailLayout(pluginId, { windowObject }),
@@ -93,6 +104,7 @@ export function createPluginBridge({
       leftRailHeader.clear(frameWindow);
       workspaceTools.clear(frameWindow);
       contextActions.clear(frameWindow);
+      moduleContent.clear(frameWindow);
       frames.set(frameWindow, { plugin, origin });
     }
   }
@@ -208,6 +220,7 @@ export function createPluginBridge({
       frames.delete(event.source);
       workspaceTools.clear(event.source);
       contextActions.clear(event.source);
+      clearModuleContent(event.source, registration.plugin);
       frameHistory.delete(event.source);
       onFrameHistoryChanged?.();
       // The document that reported unsaved work is gone, so the host can no
@@ -235,6 +248,11 @@ export function createPluginBridge({
       && (plugin.bundled !== true || plugin.id !== verb.bundledPluginId || plugin.path !== `@bundled/${plugin.id}`)
     ) {
       reply({ ok: false, error: `Unknown verb "${text(request.verb, 80)}".` });
+      return;
+    }
+    if (plugin.enabled === false) {
+      clearModuleContent(event.source, plugin);
+      reply({ ok: false, error: `Enable plugin "${plugin.id}" before using its API.` });
       return;
     }
     if (verb.permission && !asArray(plugin.permissions).includes(verb.permission)) {
@@ -270,7 +288,9 @@ export function createPluginBridge({
         windowObject,
         workspaceTools,
         leftRailHeader,
-        contextActions
+        contextActions,
+        moduleContent,
+        notebookResults
       });
       // Filesystem verbs are async; the rest stay synchronous so a reply still
       // lands in the same turn as the request.
@@ -299,10 +319,16 @@ export function createPluginBridge({
   windowObject?.document?.addEventListener?.('hikari:agent-chat-rail-state', () => broadcastAppContext('layout'));
   return {
     register,
+    unregister(frameWindow) {
+      clearModuleContent(frameWindow, frames.get(frameWindow)?.plugin);
+      frames.delete(frameWindow); leftRailHeader.clear(frameWindow); workspaceTools.clear(frameWindow); contextActions.clear(frameWindow);
+    },
     disconnectLocale,
     contextActions,
+    moduleContent,
     requestCanvas,
     queueNotebookGel,
+    queueNotebookFlow: payload => notebookResults.queue(payload, frames),
     handleMessage,
     broadcast,
     broadcastAppContext,

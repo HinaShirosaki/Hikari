@@ -89,6 +89,7 @@ export function syncCloningReactionStepPages({
   createId,
   nowIso = '',
   project,
+  cloningContext,
   source = '',
   pageKey = '',
   subjectName = '',
@@ -103,6 +104,9 @@ export function syncCloningReactionStepPages({
   const owns = (candidate) => (
     cleanText(candidate?.cloningReactionStep?.source, 80) === cleanText(source, 80)
     && cleanText(candidate?.cloningReactionStep?.pageKey, 160) === cleanText(pageKey, 160)
+    && candidate?.projectId === project?.id
+    && (!cloningContext || !candidate?.cloningContext
+      || candidate.cloningContext.designId === cloningContext.designId)
   );
   // Switching route leaves the previous one's reactions behind, and a ligation
   // page under a Gibson design is worse than no page. Only untouched,
@@ -111,6 +115,12 @@ export function syncCloningReactionStepPages({
     owns(candidate)
     && !wantedIds.has(cleanText(candidate?.cloningReactionStep?.stepId, 80))
     && !isExecutedNotebookEntry(candidate)
+    && candidate.updatedAt === candidate.cloningReactionStep.generatedAt
+    && candidate.result === candidate.cloningReactionStep.generatedResult
+    && !Object.values(candidate.values || {}).some(Boolean)
+    && !['resultFiles', 'resultFileRecords', 'resultTables', 'sampleLinks', 'selectionInsights'].some(key => asArray(candidate[key]).length)
+    && !candidate.resultTable
+    && asArray(candidate.toolCalculations).every(calculation => String(calculation.id).startsWith(`${STEP_PREFIX}-`))
   ));
 
   return wanted.map((step, index) => {
@@ -128,6 +138,7 @@ export function syncCloningReactionStepPages({
       reactionLabels: step?.reactionLabels,
       nowIso
     });
+    const generatedResult = buildStepResult(step, subjectName);
     const entry = {
       id: cleanText(existingEntry?.id, 160) || uniqueEntryId(state, createId, `cloning_${stepId}_entry`),
       notebookType: 'biology',
@@ -150,7 +161,9 @@ export function syncCloningReactionStepPages({
       values: existingEntry?.values && typeof existingEntry.values === 'object'
         ? { ...existingEntry.values }
         : {},
-      result: buildStepResult(step, subjectName),
+      result: existingEntry && existingEntry.result !== existingEntry.cloningReactionStep?.generatedResult
+        ? existingEntry.result : generatedResult,
+      ...(cloningContext ? { cloningContext: { ...cloningContext, stepIndex: index + 1 } } : {}),
       resultTable: existingEntry?.resultTable || null,
       resultTables: asArray(existingEntry?.resultTables),
       toolCalculations: appendGeneratedPcrReaction(existingEntry?.toolCalculations, generatedCalculation),
@@ -165,6 +178,8 @@ export function syncCloningReactionStepPages({
       agentDraftMeta: {},
       selectionInsights: asArray(existingEntry?.selectionInsights),
       cloningReactionStep: {
+        generatedAt: nowIso,
+        generatedResult,
         source: cleanText(source, 80),
         pageKey: cleanText(pageKey, 160),
         stepId,

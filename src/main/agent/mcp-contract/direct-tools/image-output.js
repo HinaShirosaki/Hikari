@@ -3,7 +3,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const { validateValueAgainstSchema } = require('../../tools/tool-loading/schema-validation.js');
+const { validateValueAgainstSchema } = require('../schema-validation.js');
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const IMAGE_OUTPUT_MCP_TOOL = Object.freeze({

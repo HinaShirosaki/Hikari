@@ -30,7 +30,7 @@ module.exports = function registerCodexCliProviderSuiteMcpGatewayToolSurface(con
       assert.equal(loadErrors.length, 1);
       assert.equal(loadErrors[0].modulePath, './sequence-tools.js');
       assert.equal(toolsWithoutSequence.some((tool) => tool.definition.name === 'sequence_search'), false);
-      assert.equal(toolsWithoutSequence.some((tool) => tool.definition.name === 'inventory_lookup'), true);
+      assert.equal(toolsWithoutSequence.some((tool) => tool.definition.name === 'sample_lookup'), true);
       assert.equal(toolsWithoutSequence.some((tool) => tool.definition.name === 'ask_user'), true);
 
       const malformedErrors = [];
@@ -53,7 +53,7 @@ module.exports = function registerCodexCliProviderSuiteMcpGatewayToolSurface(con
 
       const isolatedTools = [
         {
-          definition: { name: 'inventory_lookup', inputSchema: { type: 'object' } },
+          definition: { name: 'sample_lookup', inputSchema: { type: 'object' } },
           async handler() { throw new Error('simulated tool failure'); }
         },
         {
@@ -62,7 +62,7 @@ module.exports = function registerCodexCliProviderSuiteMcpGatewayToolSurface(con
         }
       ];
       const router = createDirectMcpToolRouter({ directMcpTools: isolatedTools });
-      const broken = await router.callTool('inventory_lookup');
+      const broken = await router.callTool('sample_lookup');
       assert.equal(broken.ok, false);
       assert.equal(broken.status, 'tool_error');
       assert.match(broken.error, /simulated tool failure/);
@@ -89,7 +89,7 @@ module.exports = function registerCodexCliProviderSuiteMcpGatewayToolSurface(con
       try {
         await server.connect(serverTransport);
         await client.connect(clientTransport);
-        const failedResponse = await client.callTool({ name: 'inventory_lookup', arguments: {} });
+        const failedResponse = await client.callTool({ name: 'sample_lookup', arguments: {} });
         assert.equal(failedResponse.isError, true);
         assert.equal(failedResponse.structuredContent.status, 'tool_error');
         const healthyResponse = await client.callTool({ name: 'chemical_lookup', arguments: {} });
@@ -125,30 +125,9 @@ module.exports = function registerCodexCliProviderSuiteMcpGatewayToolSurface(con
         'mcp-contract',
         'instructions.js'
       ));
-      const { createAgentContainerRuntime } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'agent-container.js'
-      ));
-      const { createAgentAssayTableRuntime } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'agent-assay-table.js'
-      ));
-      const { createAgentPlotlyGraphRuntime } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'tools',
-        'agent-plotly-graph.js'
-      ));
+      const { createAgentContainerRuntime } = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'services', 'container.js'));
+      const { createAgentAssayTableRuntime } = require(path.join(__dirname, 'src', 'main', 'assay', 'scratch-table.js'));
+      const { createAgentPlotlyGraphRuntime } = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'services', 'plotly', 'graph.js'));
       const containerRuntime = createAgentContainerRuntime({
         now: () => '2026-06-25T12:00:00.000Z'
       });
@@ -359,7 +338,7 @@ module.exports = function registerCodexCliProviderSuiteMcpGatewayToolSurface(con
         [...directToolFileNames, ...PAPER_INTAKE_DIRECT_MCP_TOOL_NAMES, ...require(path.join(directToolDir, 'sequence-tools.js')).SEQUENCE_MCP_TOOLS.map(t => t.definition.name)].sort()
       );
       assert.deepEqual(mcpToolNames.slice(0, 8), [
-        'inventory_lookup',
+        'sample_lookup',
         'chemical_lookup',
         'notebook_lookup',
         'notebook_list',
@@ -368,7 +347,7 @@ module.exports = function registerCodexCliProviderSuiteMcpGatewayToolSurface(con
         'protocol_edit',
         'notebook_draft'
       ]);
-      assert.equal(mcpToolNames.includes('inventory_lookup'), true);
+      assert.equal(mcpToolNames.includes('sample_lookup'), true);
       assert.equal(mcpToolNames.includes('chemical_lookup'), true);
       assert.equal(mcpToolNames.includes('protocol_lookup'), true);
       assert.equal(mcpToolNames.includes('protocol_generation'), true);
@@ -826,7 +805,7 @@ module.exports = function registerCodexCliProviderSuiteMcpGatewayToolSurface(con
       const emptyLookupGateway = createAgentMcpGateway({
         runTool: async () => ({ ok: true, items: [] })
       });
-      const emptyLookupResult = await emptyLookupGateway.callGatewayTool('inventory_lookup', {
+      const emptyLookupResult = await emptyLookupGateway.callGatewayTool('sample_lookup', {
         query: 'nothing matches this'
       }, {});
       assert.equal(emptyLookupResult.status, 'no_match');
@@ -834,7 +813,7 @@ module.exports = function registerCodexCliProviderSuiteMcpGatewayToolSurface(con
       assert.deepEqual(emptyLookupResult.citations, []);
 
       const brokenLookupGateway = createAgentMcpGateway({});
-      const brokenLookupResult = await brokenLookupGateway.callGatewayTool('inventory_lookup', {
+      const brokenLookupResult = await brokenLookupGateway.callGatewayTool('sample_lookup', {
         query: 'PEI'
       }, {});
       assert.equal(brokenLookupResult.ok, false);

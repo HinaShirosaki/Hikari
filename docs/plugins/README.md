@@ -49,6 +49,7 @@ Read in this order; each page links forward to the next.
 | qPCR Analysis (separate repo) | tool (`tool: true`) | An installable analysis tool: ΔΔCt and standard curves, `storage` drafts, notebook appends, TSV `downloads`, and its own tests. |
 | [Figura](https://github.com/HinaShirosaki/Figura) | local (`serve: true`) | A full installable editor: manifest icon, `storage`/`files` persistence, the shared right toolbar, Protocol and PDF context actions, and the agent chat rail and canvas (`agent:chat`, `agent:canvas`). |
 | [`src/plugins/gel`](../../src/plugins/gel/) | bundled | Hikari's source-owned Gel workspace, on the same served iframe and public API. The production-sized reference for persistence, recovery, responsive UI, and unsaved-change protection. |
+| [`plugins/server-sync`](../../plugins/server-sync/) | local (`serve: true`) | Two-way folder sync, shared Chemicals, authorized project viewing and Members account/access management inside Hikari. Native folder grants, encrypted tokens and main-process transfers. Paired with the independently installable [Server Terminal](../../src/server-terminal/README.md). |
 
 The ImageJ and DNA-importer plugins are not committed examples;
 [imagej-walkthrough.md](imagej-walkthrough.md) and

@@ -2,6 +2,20 @@ import { setSharedLeftRailWidth } from '../shared-left-rail.js';
 import { getPluginLeftRailLayout, setPluginLeftRailFolded } from '../plugin-left-rail.js';
 
 export const LAYOUT_VERBS = {
+  'app.setModuleContent': {
+    permission: 'layout',
+    handler: (params, { moduleContent, frameWindow }) => moduleContent.set(params, frameWindow)
+  },
+  'app.readModuleContext': {
+    permission: 'layout',
+    handler: (params, { moduleContent }) => {
+      return moduleContent.context(params.module);
+    }
+  },
+  'app.openModuleRecord': {
+    permission: 'layout',
+    handler: (params, { moduleContent }) => moduleContent.openRecord(params)
+  },
   'app.setLeftRail': {
     permission: 'layout',
     handler: (params, { leftRailHeader, frameWindow }) => leftRailHeader.set(params, frameWindow)

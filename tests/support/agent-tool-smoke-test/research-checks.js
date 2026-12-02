@@ -4,9 +4,8 @@ const fsPromises = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 
-const { createWebSearchRuntime } = require('../../../src/main/agent/tools/agent-web-search.js');
 const { createLiteratureSearchRuntime } = require('../../../src/main/papers/search/agent-literature-search.js');
-const { createPurchaseRecommendationRuntime } = require('../../../src/main/agent/tools/agent-purchase-recommendation.js');
+const { createPurchaseRecommendationRuntime } = require('../../../src/main/agent/mcp-contract/services/procurement/recommendation.js');
 const { createPaperDownloadRuntime } = require('../../../src/main/papers/download/agent-paper-download.js');
 const { createPaperAnalysisRuntime } = require('../../../src/main/papers/analysis/agent-paper-analysis.js');
 const { asArray } = require('../../../src/main/lib/normalize.js');
@@ -80,36 +79,6 @@ function createResearchSmokeChecks({ structuredResponder } = {}) {
       summary: itemCount > 0
         ? `Literature search returned ${itemCount} result${itemCount === 1 ? '' : 's'}.`
         : 'Literature search returned no results.'
-    };
-  }
-
-  async function smokeWebSearch(options = {}) {
-    const runtime = createWebSearchRuntime({
-      requestWebSearch: async ({ query, maxResults }) => ({
-        ok: true,
-        results: [
-          {
-            title: 'Smoke Web Search Result',
-            url: 'https://example.org/smoke-web-search',
-            summary: `External result for ${query}.`,
-            source_domain: 'example.org'
-          }
-        ].slice(0, maxResults),
-        reasoning: 'Smoke provider-backed web search.'
-      })
-    });
-    const requestMessage = resolveToolMessage(options.message, 'recent binder review');
-    const result = await runtime.execute({
-      query: requestMessage,
-      limit: 4
-    });
-    const itemCount = asArray(result?.items).length;
-    return {
-      ...result,
-      ok: options.strict === true ? itemCount > 0 : result?.ok !== false,
-      summary: itemCount > 0
-        ? `Web search returned ${itemCount} result${itemCount === 1 ? '' : 's'}.`
-        : 'Web search returned no results.'
     };
   }
 
@@ -314,7 +283,6 @@ function createResearchSmokeChecks({ structuredResponder } = {}) {
 
   return {
     smokeLiteratureSearch,
-    smokeWebSearch,
     smokePaperDownload,
     smokePaperAnalysis,
     smokePaperSearch,

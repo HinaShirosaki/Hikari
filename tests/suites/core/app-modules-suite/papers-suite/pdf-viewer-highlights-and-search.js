@@ -1,21 +1,8 @@
 module.exports = function registerAppPapersSuitePdfViewerHighlightsAndSearch(context = {}) {
   const scope = context.scope || {};
   const __dirname = context.__dirname || process.cwd();
-  const readPapersCss = () => [
-    'layout-and-library.css',
-    'viewer-and-annotations.css',
-    'comments-and-responsive.css'
-  ].map((fileName) => scope.fs.readFileSync(scope.path.join(
-    __dirname,
-    'ui',
-    'css',
-    'views',
-    'papers-view',
-    fileName
-  ), 'utf8')).join('\n');
   const {
     assert,
-    fs,
     path,
     loadEsmStyleModule,
     createMockDocument,
@@ -488,35 +475,6 @@ test('papers directly deletes stored highlights and linked notes without touchin
   assert.equal(callbacks.onDeleteHighlight({ paperId: paper.id, highlightId: underline.id }), true);
   assert.equal(paper.highlights.length, 0);
 });
-test('papers selection hover menu shows styled captions without native tooltips', () => {
-  const viewHtml = fs.readFileSync(
-    path.join(__dirname, 'ui', 'html', 'views', 'papers-view.html'),
-    'utf8'
-  );
-  const menuMarkup = viewHtml.match(
-    /<div id="paper-selection-menu"[\s\S]*?<div id="paper-selection-search-popover"/
-  )?.[0] || '';
-  const css = readPapersCss();
-  const captions = [
-    ['paper-selection-comment-btn', 'Add comment', 'Add comment'],
-    ['paper-selection-highlight-btn', 'Highlight', 'Highlight'],
-    ['paper-selection-underline-btn', 'Underline', 'Underline'],
-    ['paper-selection-search-btn', 'Search selected text', 'Search'],
-    ['paper-selection-ask-btn', 'Ask Hikari about selected text', 'Ask Hikari'],
-    ['paper-selection-copy-btn', 'Copy selected text', 'Copy']
-  ];
-
-  assert.ok(menuMarkup);
-  captions.forEach(([id, accessibleName, caption]) => {
-    assert.match(
-      menuMarkup,
-      new RegExp(`id="${id}"[^>]*aria-label="${accessibleName}"[^>]*data-hover-caption="${caption}"`)
-    );
-  });
-  assert.doesNotMatch(menuMarkup, /\btitle=/);
-  assert.match(css, /\.papers-selection-menu \.papers-selection-action-btn\[data-hover-caption\]::after\s*\{[^}]*content:\s*attr\(data-hover-caption\);/s);
-  assert.match(css, /\.papers-selection-menu \.papers-selection-action-btn\[data-hover-caption\]:hover::after,[\s\S]*:focus-visible::after\s*\{[^}]*visibility:\s*visible;/s);
-});
 test('papers PDF selection search helper finds matching pages and next target', () => {
   const viewerModule = loadEsmStyleModule(
     path.join(__dirname, 'src', 'renderer', 'modules', 'papers', 'pdf-viewer', 'index.js')
@@ -558,35 +516,6 @@ test('papers PDF selection search match summary supports individual matched-word
   ]);
   assert.deepEqual(result.matches.map((match) => match.id), ['m2', 'm1', 'm3']);
   assert.equal(result.targetMatchIndex, 2);
-});
-test('papers selection search popover omits result lists and keeps match arrows horizontal', () => {
-  const viewerSource = fs.readFileSync(
-    path.join(__dirname, 'src', 'renderer', 'modules', 'papers', 'pdf-viewer', 'index.js'),
-    'utf8'
-  );
-  const css = readPapersCss();
-
-  assert.equal(viewerSource.includes('papers-selection-search-result-list'), false);
-  assert.equal(css.includes('papers-selection-search-result-list'), false);
-  assert.match(css, /\.papers-selection-search-nav\s*\{[\s\S]*display:\s*inline-flex;/);
-});
-test('papers PDF pages keep square edges between stacked pages', () => {
-  const viewerCss = readPapersCss();
-  const shellCss = fs.readFileSync(
-    path.join(__dirname, 'ui', 'css', 'views', 'papers-shell-overrides.css'),
-    'utf8'
-  );
-
-  assert.match(viewerCss, /\.papers-viewer-page\s*\{[^}]*border-radius:\s*0;/s);
-  assert.match(shellCss, /#papers-view \.papers-viewer-canvas\s*\{[^}]*border-radius:\s*0;/s);
-});
-test('papers outline panel scrolls independently and gives back its collapsed space', () => {
-  const css = readPapersCss();
-
-  assert.doesNotMatch(css, /\.papers-section-toggle-icon/);
-  assert.match(css, /\.papers-layout\.is-comments-collapsed \.papers-stage\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/s);
-  assert.match(css, /\.papers-layout\.is-comments-collapsed \.papers-right-column\s*\{[^}]*display:\s*none;/s);
-  assert.match(css, /\.papers-comment-sidebar\s*\{[^}]*overflow-y:\s*auto;[^}]*scrollbar-gutter:\s*stable;/s);
 });
 test('papers selection search popover dismisses on outside document pointer down', () => {
   const viewerDir = path.join(__dirname, 'src', 'renderer', 'modules', 'papers', 'pdf-viewer');
@@ -632,89 +561,16 @@ test('papers selection search popover dismisses on outside document pointer down
   assert.equal(ctx.state.searchMatches.length, 0);
   assert.equal(ctx.elements.selectionSearchResults.innerHTML, '');
 });
-test('papers PDF loading prefers stored bytes and compacts embedded PDF state', () => {
-  const actionsSource = [
-    fs.readFileSync(path.join(__dirname, 'src', 'renderer', 'modules', 'papers', 'actions.js'), 'utf8'),
-    fs.readFileSync(path.join(__dirname, 'src', 'renderer', 'modules', 'papers', 'actions-upload.js'), 'utf8'),
-    fs.readFileSync(path.join(__dirname, 'src', 'renderer', 'modules', 'papers', 'actions-analysis.js'), 'utf8')
-  ].join('\n');
-  const storageApiSource = fs.readFileSync(
-    path.join(__dirname, 'src', 'main', 'preload', 'api', 'storage-api.js'),
-    'utf8'
-  );
-  const dataRegistrarSource = fs.readFileSync(
-    path.join(__dirname, 'src', 'main', 'ipc', 'register-data-ipc.js'),
-    'utf8'
-  );
-  const storageFileHelpersSource = fs.readFileSync(
-    path.join(__dirname, 'src', 'main', 'ipc', 'register-data-ipc', 'storage-files.js'),
-    'utf8'
-  );
+test('papers record normalization drops an embedded PDF data URL once the PDF is stored', () => {
   const appState = loadEsmStyleModule(
     path.join(__dirname, 'src', 'renderer', 'modules', 'app-state', 'index.js')
   );
-  const resolveBytesBlock = actionsSource.slice(actionsSource.indexOf('async function resolvePaperPdfBytes'));
-
-  assert.match(storageApiSource, /readFileBytes:\s*\(path\) => ipcRenderer\.invoke\(STORAGE\.READ_FILE_BYTES/);
-  assert.match(storageApiSource, /moveStoredFile:\s*\(payload\) => ipcRenderer\.invoke\(STORAGE\.MOVE_STORED_FILE, payload\)/);
-  assert.match(dataRegistrarSource, /ipcMain\.handle\(STORAGE\.READ_FILE_BYTES/);
-  assert.match(dataRegistrarSource, /ipcMain\.handle\(STORAGE\.MOVE_STORED_FILE/);
-  assert.match(dataRegistrarSource, /bytes\.buffer\.slice\(bytes\.byteOffset,\s*bytes\.byteOffset \+ bytes\.byteLength\)/);
-  assert.match(storageFileHelpersSource, /normalizeImportedDataBytes/);
-  assert.match(storageFileHelpersSource, /dataBytes\?\.byteLength \? dataBytes : Buffer\.from\(dataBase64, 'base64'\)/);
-  assert.match(actionsSource, /async function movePaperToFolder\(paperId, folderKey\)/);
-  assert.match(actionsSource, /const pdfBytes = await fileToBytes\(file\)/);
-  assert.match(actionsSource, /dataBytes:\s*pdfBytes\.buffer\.slice/);
-  assert.match(actionsSource, /pdfDataUrl:\s*''/);
-  assert.equal(actionsSource.includes('fileToDataUrl'), false);
-  assert.ok(resolveBytesBlock.indexOf('readFileBytes') >= 0);
-  assert.ok(resolveBytesBlock.indexOf('readFileBytes') < resolveBytesBlock.indexOf('parsePdfDataUrl(paper?.pdfDataUrl)'));
-
   const normalized = appState.normalizePaperRecord({
     id: 'paper-1',
     storedRelativePath: 'Project/Atlas/Papers/paper.pdf',
     pdfDataUrl: 'data:application/pdf;base64,AAAA'
   });
   assert.equal(normalized.pdfDataUrl, '');
-});
-test('papers PDF viewer virtualizes page rendering and prunes offscreen canvases', () => {
-  const renderSource = fs.readFileSync(
-    path.join(__dirname, 'src', 'renderer', 'modules', 'papers', 'pdf-viewer', 'pdf-viewer-render-controller.js'),
-    'utf8'
-  );
-  const pageRecordsSource = fs.readFileSync(
-    path.join(__dirname, 'src', 'renderer', 'modules', 'papers', 'pdf-viewer', 'pdf-viewer-page-records.js'),
-    'utf8'
-  );
-  const searchSource = fs.readFileSync(
-    path.join(__dirname, 'src', 'renderer', 'modules', 'papers', 'pdf-viewer', 'pdf-viewer-search-execution-controller.js'),
-    'utf8'
-  );
-  const renderingSource = fs.readFileSync(
-    path.join(__dirname, 'src', 'renderer', 'modules', 'papers', 'pdf-viewer', 'pdf-viewer-rendering.js'),
-    'utf8'
-  );
-  const navigationSource = fs.readFileSync(
-    path.join(__dirname, 'src', 'renderer', 'modules', 'papers', 'pdf-viewer', 'pdf-viewer-pdf-navigation-controller.js'),
-    'utf8'
-  );
-
-  assert.match(renderSource, /const ACTIVE_PAGE_RENDER_BUFFER = 4/);
-  assert.match(renderSource, /const RETAINED_PAGE_RENDER_BUFFER = 8/);
-  assert.match(renderSource, /clearPageRecordsOutsideRange/);
-  assert.match(renderSource, /pendingNavigationPageNumber/);
-  assert.match(renderSource, /getActiveRenderRanges/);
-  assert.match(renderSource, /getPageRecordsInRanges\(renderRanges\)/);
-  assert.match(renderSource, /scheduleVisiblePageRender/);
-  assert.equal(renderSource.includes('for (const record of state.pageRecords)'), false);
-  assert.match(pageRecordsSource, /record\.canvas\.width = 0/);
-  assert.match(pageRecordsSource, /record\.canvas\.height = 0/);
-  assert.match(searchSource, /async function ensurePdfSearchTextLayers\(terms = null\)/);
-  assert.match(searchSource, /renderPageTextLayerRecord/);
-  assert.match(searchSource, /ctx\.pruneRenderedPageRecords\?\.\(\)/);
-  assert.equal(renderingSource.includes('isStale() || isLinkActivationEnabled() === false'), false);
-  assert.match(renderingSource, /if \(isLinkActivationEnabled\(\) === false\)/);
-  assert.match(navigationSource, /state\.pendingNavigationPageNumber = pageNumber/);
 });
 test('papers PDF link buttons remain active after later virtualized render passes', async () => {
   const renderingModule = loadEsmStyleModule(

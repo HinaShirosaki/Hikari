@@ -47,7 +47,7 @@ Provider-neutral artifact handling lives one layer below the Codex adapter: `run
 
 ## Tool runtimes
 
-`src/main/agent/tools/` contains deterministic units that can be called by MCP, internal workflows, or smoke tests. The central executor is assembled by `register-agent-tool-executors.js`; definitions exposed to Codex are separately allow-listed under `mcp-contract/direct-tools/`.
+`src/main/agent/mcp-contract/direct-tools/` owns the public definitions and schemas. Fixed app backends are composed by `mcp-contract/app-services/index.js`; their feature implementations live under `mcp-contract/services/`, Papers, Assay, and Storage. There is no separate tool catalog or executor-registration layer.
 
 This separation is intentional:
 

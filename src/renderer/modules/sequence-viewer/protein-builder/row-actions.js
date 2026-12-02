@@ -24,7 +24,18 @@ export function installProteinBuilderRowActions(ctx) {
   };
 
   ctx.removeRow = function removeRow(rowId) {
+    const index = state.rows.findIndex((row) => row.id === rowId);
     state.rows = state.rows.filter((row) => row.id !== rowId);
+    if (state.selectedRowId === rowId) state.selectedRowId = state.rows[Math.min(index, state.rows.length - 1)]?.id || '';
+    ctx.invalidateDnaConstruct();
+  };
+
+  ctx.duplicateRow = function duplicateRow(rowId) {
+    const index = state.rows.findIndex((row) => row.id === rowId);
+    if (index < 0) return;
+    const row = { ...state.rows[index], id: `builder_row_${state.nextRowId++}` };
+    state.rows.splice(index + 1, 0, row);
+    state.selectedRowId = row.id;
     ctx.invalidateDnaConstruct();
   };
 

@@ -5,6 +5,7 @@ export const chemicalsTraditionalChinese = Object.freeze({
   "action.import": "匯入試劑",
   "search.label": "搜尋",
   "search.placeholder": "名稱、CAS、供應商、型錄編號、位置",
+  "search.compactPlaceholder": "搜尋試劑",
   "filter.location": "篩選位置",
   "filter.all": "所有位置",
   "sort.label": "排序方式",

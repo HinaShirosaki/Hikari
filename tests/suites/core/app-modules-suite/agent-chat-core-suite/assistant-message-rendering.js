@@ -676,7 +676,7 @@ test('agent-chat shows Hikari tool labels for saved Codex exec rows', () => {
       routing_intent: 'codex_agent',
       codex_cli_display_rows: [
         { kind: 'tool', text: 'exec: await tools.mcp__hikari__plugin_canvas({plugin_id:"scientific-illustration",request:{action:"render"}});' },
-        { kind: 'tool', text: 'Inventory lookup, Notebook lookup.' },
+        { kind: 'tool', text: 'Sample lookup, Notebook lookup.' },
         'exec: text(42);'
       ]
     } }],

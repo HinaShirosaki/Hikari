@@ -29,6 +29,9 @@ import { bindNotebookEvents } from './notebook/event-bindings.js';
 import { createNotebookNotesPreview } from './notebook/notes-preview.js';
 import { createNotebookAutosave } from './notebook/autosave.js';
 import { bindFolderTreeKeyboard } from '../../lib/folder-tree.js';
+import { isServerProjectReadOnly } from '../../lib/server-project-context.js';
+import { registerNotebookSource } from '../../lib/notebook-source.js';
+import { createNotebookSourceController } from './notebook/source-controller.js';
 
 // Initialize the biology notebook module and wire it to app state plus DOM controls.
 export function initLabNotebook({
@@ -39,6 +42,7 @@ export function initLabNotebook({
   onNotebookEntriesChanged,
   onCreateLinkedAssay,
   onCreateLinkedGel,
+  onCreateLinkedFlow,
   onProjectsChanged,
   onCreateWorkflowProcess = () => null,
   onOpenWorkflowProcess = () => {},
@@ -89,6 +93,7 @@ export function initLabNotebook({
     onProjectsChanged,
     onCreateLinkedAssay,
     onCreateLinkedGel,
+    onCreateLinkedFlow,
     onOpenPaper,
     ...drafts,
     appendNotebookResultLine: (line) => appendNotebookResultLine(line),
@@ -125,7 +130,8 @@ export function initLabNotebook({
     notebookPageStarter: elements.notebookPageStarter,
     notebookPageStarterProject: elements.notebookPageStarterProject,
     notebookProjectSelect: elements.notebookProjectSelect,
-    notebookProtocolSearchInput: elements.notebookProtocolSearchInput
+    notebookProtocolSearchInput: elements.notebookProtocolSearchInput,
+    safeText
   });
 
   const {
@@ -479,6 +485,7 @@ export function initLabNotebook({
     queueNotebookResultFiles: (...args) => queueNotebookResultFiles(...args),
     onNotebookPlaceholderInput: (...args) => onNotebookPlaceholderInput(...args),
     onEntryListClick: (...args) => onEntryListClick(...args),
+    renderEntries: entryListRenderer.renderEntries,
     onProjectDashboardDescriptionInput: (...args) => onProjectDashboardDescriptionInput(...args),
     onExportButtonClick: (...args) => onExportButtonClick(...args),
     onPrintButtonClick: (...args) => onPrintButtonClick(...args),
@@ -516,9 +523,19 @@ export function initLabNotebook({
   });
 
   const hasUnsavedChanges = () => Boolean(
-    drafts.getSavedDraftSnapshot()
+    !source.active() && !isServerProjectReadOnly(state) && drafts.getSavedDraftSnapshot()
     && getCurrentDraftSnapshot() !== drafts.getSavedDraftSnapshot()
   );
+  const source = createNotebookSourceController({ state, elements, safeText, notesPreview,
+    canOpen: () => !hasUnsavedChanges(),
+    onOpen: () => { resultTableController.renderEditor(null); resultFileAttachmentController.clear(); drafts.setLinkedPreviewRenderToken(drafts.getLinkedPreviewRenderToken() + 1); },
+    onClose: () => {
+      const entryId = drafts.getEditingEntryId(), projectId = drafts.getActiveProjectDashboardId();
+      clearViewer(); dropdownRenderer.renderProjectOptions(); dropdownRenderer.renderProtocolOptions('', { triggerChange: false });
+      if (entryId) editEntry(entryId); else if (projectId) showProjectDashboard(projectId);
+      entryListRenderer.renderEntries();
+    } });
+  registerNotebookSource(state, source);
 
   autosave = createNotebookAutosave({
     isDirty: hasUnsavedChanges,
@@ -556,29 +573,34 @@ export function initLabNotebook({
 
   return {
     hasUnsavedChanges,
-    getOpenEntryId: drafts.getEditingEntryId,
-    openEntry: editEntry,
-    renderLinkedPreviews,
-    appendAgentNotebookContent,
-    openExperimentDialog: (...args) => afterPendingSave(() => openExperimentDialog(...args)),
-    openProjectDashboard: showProjectDashboard,
+    getSource: source.getContext,
+    getOpenEntry: () => source.active() ? source.getEntry() : getActiveEntry(),
+    getOpenEntryId: () => source.active() ? source.getEntry()?.id || '' : drafts.getEditingEntryId(),
+    openEntry: id => source.active() ? source.openPage(id) : editEntry(id),
+    renderLinkedPreviews: (...args) => { if (!source.active()) return renderLinkedPreviews(...args); },
+    appendAgentNotebookContent: (...args) => source.active() ? Promise.reject(new Error('Online Notebook pages cannot be edited.')) : appendAgentNotebookContent(...args),
+    openExperimentDialog: (...args) => { source.close(); return afterPendingSave(() => openExperimentDialog(...args)); },
+    openProjectDashboard: (...args) => source.active() ? source.showProject() : showProjectDashboard(...args),
     refreshProjectDashboard: () => {
+      if (source.active()) return;
       const id = drafts.getActiveProjectDashboardId();
       if (id) showProjectDashboard(id);
     },
-    getAgentChatContext,
-    renderProjectOptions: dropdownRenderer.renderProjectOptions,
+    getAgentChatContext: () => source.active() ? null : getAgentChatContext(),
+    renderProjectOptions: (...args) => { if (!source.active()) return dropdownRenderer.renderProjectOptions(...args); },
     // Refreshes from navigation, history and other modules. They must not
     // replace an open draft with saved content while its protocol stays selected.
     renderProtocolOptions: (protocolId = '', options = {}) => {
+      if (source.active()) return;
       const selected = elements.notebookProtocolSelect.value;
       dropdownRenderer.renderProtocolOptions(protocolId, { ...options, triggerChange: false });
       if (options.triggerChange !== false
         && (elements.notebookProtocolSelect.value !== selected || !hasUnsavedChanges())) onProtocolChange();
     },
-    renderEntries: entryListRenderer.renderEntries,
-    onProtocolChange,
+    renderEntries: () => source.active() ? source.renderList() : entryListRenderer.renderEntries(),
+    onProtocolChange: (...args) => { if (!source.active()) return onProtocolChange(...args); },
     saveUnsavedChanges: async () => {
+      if (source.active()) return true;
       const entry = await saveEntry();
       return Boolean(entry) && getCurrentDraftSnapshot() === drafts.getSavedDraftSnapshot();
     }

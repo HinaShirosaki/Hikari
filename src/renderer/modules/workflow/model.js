@@ -1,3 +1,4 @@
+import { protocolSnapshot } from '../../../server-terminal/workflow-templates.mjs';
 import { BLOCK_TYPES } from './constants.js';
 
 // Workflow data model:
@@ -124,6 +125,9 @@ export function normalizeWorkflowStepState(rawState = {}) {
   const derivedResultFiles = resultFileRecords.map((record) => record.name);
 
   return {
+    ...(Object.hasOwn(rawState || {}, 'assigneeId') ? { assigneeId: String(rawState.assigneeId || '').trim() } : {}),
+    ...(Object.hasOwn(rawState || {}, 'updatedBy') ? { updatedBy: String(rawState.updatedBy || '').trim() } : {}),
+    ...(Object.hasOwn(rawState || {}, 'completedBy') ? { completedBy: String(rawState.completedBy || '').trim() } : {}),
     status,
     values: normalizeStringMap(rawState?.values),
     result: String(rawState?.result || rawState?.notes || '').trim(),
@@ -179,6 +183,7 @@ export function normalizeWorkflowEntries(rawEntries, blocks, createId) {
       notes: String(rawEntry.notes || '').trim(),
       activeBranchRootIds: uniqueStrings(rawEntry.activeBranchRootIds).filter((blockId) => validBlockIds.has(blockId)),
       stepStates,
+      ...(rawEntry.createdBy ? { createdBy: String(rawEntry.createdBy).trim() } : {}),
       createdAt,
       updatedAt
     });
@@ -264,7 +269,8 @@ export function createWorkflowModel(options = {}) {
         type: blockType,
         protocolId: blockType === BLOCK_TYPES.PROTOCOL ? protocolId : '',
         text: blockType === BLOCK_TYPES.TEXT ? textContent : '',
-        assigneeId: String(rawBlock?.assigneeId || defaultAssigneeId).trim(),
+        assigneeId: String(Object.hasOwn(rawBlock || {}, 'assigneeId') ? rawBlock.assigneeId || '' : defaultAssigneeId).trim(),
+        ...(rawBlock?.protocolSnapshot ? {protocolSnapshot:protocolSnapshot(rawBlock.protocolSnapshot)} : {}),
         x: Number.isFinite(parsedX) ? Math.max(20, Math.round(parsedX)) : fallbackPosition.x,
         y: Number.isFinite(parsedY) ? Math.max(20, Math.round(parsedY)) : fallbackPosition.y
       });
@@ -329,15 +335,16 @@ export function createWorkflowModel(options = {}) {
   }
 
   function normalizeTemplate(rawTemplate) {
-    const blocks = normalizeBlocks(rawTemplate?.blocks);
+    const blocks = normalizeBlocks(rawTemplate?.blocks).map(block=>rawTemplate?.shared ? {...block,assigneeId:''} : block);
     const links = normalizeLinks(rawTemplate?.links, blocks);
     const createdAt = normalizeIsoTimestamp(rawTemplate?.createdAt);
     const updatedAt = normalizeIsoTimestamp(rawTemplate?.updatedAt, createdAt);
     return {
       id: String(rawTemplate?.id || createId()),
+      ...(rawTemplate?.shared ? {shared:true, ...(rawTemplate.sharedServerKey ? {sharedServerKey:String(rawTemplate.sharedServerKey)} : {})} : {}),
       name: String(rawTemplate?.name || '').trim(),
       description: String(rawTemplate?.description || '').trim(),
-      projectId: String(rawTemplate?.projectId || '').trim(),
+      projectId: rawTemplate?.shared ? '' : String(rawTemplate?.projectId || '').trim(),
       blocks,
       links,
       createdAt,
@@ -364,7 +371,8 @@ export function createWorkflowModel(options = {}) {
         type: blockType,
         protocolId: blockType === BLOCK_TYPES.PROTOCOL ? String(block.protocolId || '').trim() : '',
         text: blockType === BLOCK_TYPES.TEXT ? normalizePlainTextBlock(block.text) : '',
-        assigneeId: block.assigneeId || resolveDefaultAssigneeId(),
+        assigneeId: template.shared ? '' : block.assigneeId || resolveDefaultAssigneeId(),
+        ...(block.protocolSnapshot ? {protocolSnapshot:protocolSnapshot(block.protocolSnapshot)} : {}),
         x: Number.isFinite(parsedX) ? Math.max(20, Math.round(parsedX)) : fallbackPos.x,
         y: Number.isFinite(parsedY) ? Math.max(20, Math.round(parsedY)) : fallbackPos.y
       };

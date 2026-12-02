@@ -2,11 +2,7 @@
 
 // Normalize unknown input into a string without trimming or clipping chat fields.
 function cleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
+  return String(value || '');
 }
 
 // Deep-clone JSON-safe values so stored payloads are detached from live objects.

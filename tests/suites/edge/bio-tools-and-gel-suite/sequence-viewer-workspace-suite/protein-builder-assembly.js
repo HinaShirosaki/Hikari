@@ -208,6 +208,7 @@ test('[EDGE] sequence-viewer protein builder confirm uses edited final sequence 
     'sequence-viewer-protein-builder-workspace',
     'sequence-viewer-detail-workspace',
     'sequence-viewer-cloning-design-workspace',
+    'sequence-viewer-cloning-design-project-select',
     'sequence-viewer-cloning-design-strategy-list',
     'sequence-viewer-cloning-design-back-btn',
     'sequence-viewer-cloning-design-confirm-btn',
@@ -247,7 +248,7 @@ test('[EDGE] sequence-viewer protein builder confirm uses edited final sequence 
     path.join(__dirname, 'src', 'renderer', 'modules', 'sequence-viewer', 'public-api.js'),
     { document }
   );
-  const appState = { projects: [], protocols: [], notebookEntries: [] };
+  const appState = { projects: [{ id: 'cloning-project', name: 'Cloning research' }], protocols: [], notebookEntries: [] };
   let persisted = false;
   let changedCount = 0;
   const viewer = moduleWithDom.initSequenceViewer({
@@ -336,6 +337,9 @@ test('[EDGE] sequence-viewer protein builder confirm uses edited final sequence 
   });
 
   await flushAsync();
+  const destination = document.getElementById('sequence-viewer-cloning-design-project-select');
+  destination.value = 'cloning-project';
+  trigger(destination, 'change');
   assert.equal(Boolean(document.getElementById('sequence-viewer-cloning-design-workspace').hidden), false);
   assert.match(document.getElementById('sequence-viewer-cloning-design-strategy-list').innerHTML, /data-cloning-design-strategy="gibson"/);
 

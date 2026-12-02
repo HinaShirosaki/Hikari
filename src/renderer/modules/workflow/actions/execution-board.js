@@ -1,8 +1,13 @@
+import { getSharedWorkflowLibrary } from '../../../lib/shared-workflow-library.js';
 import { buildWorkflowExecutionLayout, isWorkflowStepOpenable } from '../execution.js';
+import { getServerProjectContext } from '../../../lib/server-project-context.js';
+import { createEmptyWorkflowEntry } from '../model.js';
 
 // The execution board: searching workflow runs, adding and deleting them, and the
 // click/change routing for every step control on the board.
 function createWorkflowExecutionBoard({
+  state = {},
+  createId = () => globalThis.crypto.randomUUID(),
   runtime,
   elements,
   onOpenNotebookEntry,
@@ -34,6 +39,14 @@ function createWorkflowExecutionBoard({
   }
 
   function onExecutionBoardClick(event) {
+    const newRun = event.target.closest('[data-workflow-entry-add]');
+    if (newRun) {
+      const session = getServerProjectContext(state), workflow = getWorkflowById(newRun.dataset.workflowEntryAdd);
+      if (!session || session.readOnly || !workflow || workflow.entries.length >= 1000 || workflow.blocks.length * (workflow.entries.length + 1) > 10000) return;
+      const now = new Date().toISOString(), entry = { ...createEmptyWorkflowEntry(), id: createId(), name: `Run ${workflow.entries.length + 1}`, createdBy: session.clientId, createdAt: now, updatedAt: now };
+      workflow.entries.push(entry); touchWorkflow(workflow); runtime.activeEntryId = entry.id;
+      runtime.activeBlockId = getPreferredWorkflowBlockId(workflow, entry); persistWorkflowChanges(); renderWorkflowViews(); return;
+    }
     const addProcess = event.target.closest('[data-workflow-project-add]');
     if (addProcess) {
       openProcessDialog?.({ templateId: runtime.activeTemplateId, projectId: addProcess.dataset.workflowProjectAdd });
@@ -61,6 +74,8 @@ function createWorkflowExecutionBoard({
       const now = new Date().toISOString();
       stepState.status = nextStatus;
       stepState.completedAt = nextStatus === 'completed' ? now : '';
+      const session = getServerProjectContext(state);
+      if (session) { stepState.updatedBy = session.clientId; stepState.completedBy = nextStatus === 'completed' ? session.clientId : ''; }
       stepState.updatedAt = now;
       touchEntry(entry);
       touchWorkflow(workflow);
@@ -131,6 +146,8 @@ function createWorkflowExecutionBoard({
       const completed = stepState.status !== 'completed';
       stepState.status = completed ? 'completed' : 'not_done';
       stepState.completedAt = completed ? now : '';
+      const session = getServerProjectContext(state);
+      if (session) { stepState.updatedBy = session.clientId; stepState.completedBy = completed ? session.clientId : ''; }
       stepState.updatedAt = now;
       touchEntry(entry);
       touchWorkflow(workflow);
@@ -210,6 +227,21 @@ function createWorkflowExecutionBoard({
   }
 
   function onExecutionBoardChange(event) {
+    const selection = event.target.closest('[data-workflow-entry-select]');
+    if (selection) {
+      const workflow = getWorkflowById(selection.dataset.workflowEntrySelect), entry = workflow?.entries.find(entry => entry.id === selection.value);
+      if (!entry) return; runtime.activeEntryId = entry.id; runtime.activeBlockId = getPreferredWorkflowBlockId(workflow, entry); renderWorkflowViews(); return;
+    }
+    const assignment = event.target.closest('[data-workflow-step-assignee]');
+    if (assignment) {
+      const session = getServerProjectContext(state) || getSharedWorkflowLibrary(state);
+      if (!session || session.readOnly || (assignment.value && !session.participants?.some(member => member.id === assignment.value))) return;
+      const { workflow, entry } = getWorkflowEntry(assignment.dataset.workflowWorkflowId, assignment.dataset.workflowEntryId);
+      if (!workflow || !entry || !workflow.blocks.some(block => block.id === assignment.dataset.workflowStepAssignee)) return;
+      const step = ensureEntryStepState(entry, assignment.dataset.workflowStepAssignee);
+      step.assigneeId = assignment.value; step.updatedBy = session.clientId; step.updatedAt = new Date().toISOString();
+      touchEntry(entry); touchWorkflow(workflow); persistWorkflowChanges(); renderWorkflowViews(); return;
+    }
     const workflowNameInput = event.target.closest('[data-workflow-run-name]');
     if (workflowNameInput) {
       const workflowId = String(workflowNameInput.dataset.workflowRunName || '').trim();

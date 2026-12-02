@@ -31,7 +31,7 @@ Channel strings are defined once in [`src/shared/ipc/channels.js`](../../../src/
 | `register-genome-ipc.js` | `GENOME` | `genome-api` | `genome/` |
 | `register-bioinformatics-ipc.js` | `BIOINFORMATICS` | `bioinformatics-api` | `bioinformatics/` |
 | `register-scheduled-task-ipc.js` | `SCHEDULED_TASK`, `PAPER_FINDING` | `scheduled-task-api` | `scheduled-tasks/`, `papers/finding/` |
-| `register-python-ipc.js` | `PYTHON` | `python-api` | `agent/tools/agent-python-sandbox/` |
+| `register-python-ipc.js` | `PYTHON` | `python-api` | `assay/python/` |
 | `register-system-ipc.js` | `LLM`, `SYSTEM` | `llm-api`, `system-api` | `lib/codex-cli-provider/`, `lib/llm/`, `lib/error-reporting.js` |
 
 The preload's `chemical-clipboard-api` has no channel: it calls Electron's `clipboard` directly from the preload script.
@@ -106,7 +106,7 @@ Generic scheduled Codex tasks (`SCHEDULED_TASK.*`: `scheduled-task:list`, `:get`
 
 One channel, `python:run` (`PYTHON.*`), exposed to the renderer as `hikariApi.runPython({ code, files, readback_paths, timeout_ms })`.
 
-It hands the payload to the same sandbox runner the agent's `run_python_sandbox` tool uses (`agent/tools/agent-python-sandbox/runner.js`), so a run gets its own throwaway directory under the sandbox root and that directory is deleted when the run ends. `files` and `readback_paths` are resolved inside that directory — the channel never accepts a filesystem path, and plugins do not reach it, since the plugin bridge exposes its own verb table rather than the preload surface. Covered by `tests/python-ipc-selfcheck.mjs`.
+It hands the payload to the internal Python runner used by Assay table transforms (`agent/src/main/assay/python/runner.js`), so a run gets its own throwaway directory under the sandbox root and that directory is deleted when the run ends. `files` and `readback_paths` are resolved inside that directory — the channel never accepts a filesystem path, and plugins do not reach it, since the plugin bridge exposes its own verb table rather than the preload surface. Covered by `tests/selfchecks/python-ipc-selfcheck.mjs`.
 
 ## `register-system-ipc.js`
 

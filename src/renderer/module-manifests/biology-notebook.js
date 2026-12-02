@@ -34,6 +34,7 @@ export const biologyNotebookManifest = {
     importProtocolsFromJson: rendererServices.protocol.importProtocolsFromJson,
     onCreateLinkedAssay: rendererServices.analysis.openAssayForNotebook,
     onCreateLinkedGel: rendererServices.analysis.openGelForNotebook,
+    onCreateLinkedFlow: rendererServices.analysis.openFlowForNotebook,
     onProjectsChanged: rendererServices.project.handleProjectsChanged,
     onNotebookEntriesChanged: rendererServices.notebook.handleNotebookEntriesChanged,
     onActiveNotebookPageChanged: () => {

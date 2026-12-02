@@ -7,7 +7,7 @@ const { isHikariMcpToolEnabled } = require('../tool-availability.js');
 // Each entry is loaded independently. A missing dependency in one tool must not
 // prevent the MCP server from advertising and running every other healthy tool.
 const DIRECT_TOOL_MODULE_SPECS = Object.freeze([
-  ['./inventory-lookup.js', 'INVENTORY_LOOKUP_MCP_TOOL', 'callInventoryLookup'],
+  ['./sample-lookup.js', 'SAMPLE_LOOKUP_MCP_TOOL', 'callSampleLookup'],
   ['./chemical-lookup.js', 'CHEMICAL_LOOKUP_MCP_TOOL', 'callChemicalLookup'],
   ['./notebook-lookup.js', 'NOTEBOOK_LOOKUP_MCP_TOOL', 'callNotebookLookup'],
   ['./notebook-list.js', 'NOTEBOOK_LIST_MCP_TOOL', 'callNotebookList'],

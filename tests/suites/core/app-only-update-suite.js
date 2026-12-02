@@ -5,6 +5,10 @@ module.exports = function registerAppOnlyUpdateSuite(context = {}) {
   const fs = require('node:fs');
   const os = require('node:os');
   const path = require('node:path');
+  // Remove every temp dir this suite made once the run ends.
+  const tempDirs = [];
+  const makeTempDir = (prefix) => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix)); tempDirs.push(dir); return dir; };
+  process.once('exit', () => { for (const dir of tempDirs) fs.rmSync(dir, { recursive: true, force: true }); });
   const { satisfiesRange } = require('../../../src/main/updater/version');
   const { resolveNpmReleaseMetadata } = require('../../../src/main/updater/release-metadata');
   const {
@@ -46,7 +50,7 @@ module.exports = function registerAppOnlyUpdateSuite(context = {}) {
   });
 
   test('app-only update: the loader runs the newest downloaded copy this Electron can run, else the bundled code', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hikari-app-code-'));
+    const root = makeTempDir('hikari-app-code-');
     const codeRoot = path.join(root, 'app-code');
     const wanted = writeCopy(codeRoot, '1.2.0');
     writeCopy(codeRoot, '1.3.0', { electron: '^41.0.0' });
@@ -88,7 +92,7 @@ module.exports = function registerAppOnlyUpdateSuite(context = {}) {
 
   // One update from 1.1.0 to 1.2.0 on Electron 40.9.2. `npm` and the UI build are faked.
   async function runUpdate({ electronRange = '^40.7.0', npmFails = false, installedElectron = electronRange } = {}) {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hikari-app-only-'));
+    const root = makeTempDir('hikari-app-only-');
     const appBundle = path.join(root, 'Applications', 'Hikari.app');
     fs.mkdirSync(path.join(appBundle, 'Contents', 'MacOS'), { recursive: true });
     const calls = { spawn: [], relaunch: 0, quit: 0, warnings: [] };
@@ -184,7 +188,7 @@ module.exports = function registerAppOnlyUpdateSuite(context = {}) {
   });
 
   test('app-only update: after startup, copies not newer than the running code are removed, but never the running one', async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hikari-app-code-prune-'));
+    const root = makeTempDir('hikari-app-code-prune-');
     const codeRoot = path.join(root, 'app-code');
     for (const version of ['1.1.0', '1.2.0', '1.3.0']) writeCopy(codeRoot, version);
     const updater = createNpmUpdaterService({

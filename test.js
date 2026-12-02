@@ -55,16 +55,14 @@ const shared = {
   })
 };
 
-const agentProtocolGeneration = require(path.join(__dirname, 'src', 'main', 'agent', 'tools', 'agent-protocol-generation.js'));
-const agentProtocolMatching = require(path.join(__dirname, 'src', 'main', 'agent', 'tools', 'agent-protocol-matching.js'));
-const agentNotebookGeneration = require(path.join(__dirname, 'src', 'main', 'agent', 'tools', 'agent-notebook-generation.js'));
-const agentNotebookDraft = require(path.join(__dirname, 'src', 'main', 'agent', 'tools', 'agent-notebook-draft.js'));
-const agentInventoryLookup = require(path.join(__dirname, 'src', 'main', 'agent', 'tools', 'agent-inventory-lookup.js'));
-const agentSubAgent = require(path.join(__dirname, 'src', 'main', 'agent', 'tools', 'agent-sub-agent.js'));
+const agentProtocolGeneration = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'services', 'protocol', 'generation.js'));
+const agentProtocolMatching = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'services', 'protocol', 'matching.js'));
+const agentNotebookGeneration = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'services', 'notebook', 'generation.js'));
+const agentNotebookDraft = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'services', 'notebook', 'draft.js'));
+const agentInventoryLookup = require(path.join(__dirname, 'src', 'main', 'agent', 'mcp-contract', 'services', 'inventory', 'lookup.js'));
+const agentSubAgent = require(path.join(__dirname, 'src', 'main', 'papers', 'workflow', 'research-agent.js'));
 const agentChatLog = require(path.join(__dirname, 'src', 'main', 'agent', 'context', 'agent-chat-log.js'));
 const agentMemory = require(path.join(__dirname, 'src', 'main', 'agent', 'context', 'agent-memory.js'));
-const agentToolLoading = require(path.join(__dirname, 'src', 'main', 'agent', 'tools', 'agent-tool-loading.js'));
-const agentToolExecution = require(path.join(__dirname, 'src', 'main', 'agent', 'tools', 'agent-tool-execution.js'));
 const agentLiteratureSearch = require(path.join(__dirname, 'src', 'main', 'papers', 'search', 'agent-literature-search.js'));
 const agentLiteratureSearchWorkflow = require(path.join(__dirname, 'src', 'main', 'papers', 'workflow', 'agent-literature-search-workflow.js'));
 const agentPaperContextLoader = require(path.join(__dirname, 'src', 'main', 'papers', 'retrieve', 'agent-paper-context-loader.js'));
@@ -74,7 +72,7 @@ const agentPaperAnalysis = require(path.join(__dirname, 'src', 'main', 'papers',
 const paperMarkdownImport = require(path.join(__dirname, 'src', 'main', 'papers', 'parse', 'paper-markdown-import.js'));
 const agentToolSmokeTest = require(path.join(__dirname, 'tests', 'support', 'agent-tool-smoke-test', 'index.js'));
 const agentObservability = require(path.join(__dirname, 'src', 'main', 'agent', 'shared', 'agent-observability.js'));
-const agentPython = require(path.join(__dirname, 'src', 'main', 'agent', 'tools', 'agent-python-sandbox.js'));
+const agentPython = require(path.join(__dirname, 'src', 'main', 'assay', 'python', 'runner.js'));
 const sequenceLibrary = require(path.join(
   __dirname,
   'src',
@@ -220,8 +218,6 @@ const suiteScope = {
   agentSubAgent,
   agentChatLog,
   agentMemory,
-  agentToolLoading,
-  agentToolExecution,
   agentLiteratureSearch,
   agentLiteratureSearchWorkflow,
   agentPaperContextLoader,
@@ -246,7 +242,7 @@ const suiteScope = {
   assertClose
 };
 
-// Static checks and tests/*-selfcheck.* each run in their own process (they
+// Static checks and every script in tests/selfchecks/ each run in their own process (they
 // swap console methods, use node:test, or read the built index.html) and report
 // through the same PASS/FAIL lines as everything else. Their own output is
 // only shown when they fail.
@@ -268,8 +264,11 @@ function processTest(group, name, args) {
 }
 processTest('check', 'lint', ['node_modules/eslint/bin/eslint.js', 'src', 'scripts', 'tests', 'test.js', 'eslint.config.mjs']);
 for (const name of ['css-colors', 'dom-ids', 'source-layout']) processTest('check', name, [`scripts/check-${name}.mjs`]);
-for (const file of fs.readdirSync(path.join(__dirname, 'tests')).filter((f) => /-selfcheck\.(c?js|mjs)$/.test(f)).sort()) {
-  processTest('selfcheck', file.replace(/-selfcheck\.\w+$/, ''), [path.join('tests', file)]);
+for (const file of fs.readdirSync(path.join(__dirname, 'tests', 'selfchecks')).filter((f) => /\.(c?js|mjs)$/.test(f)).sort()) {
+  // Installable plugins live in their own repos; a check of one runs only where it is checked out.
+  const plugin = fs.readFileSync(path.join(__dirname, 'tests', 'selfchecks', file), 'utf8').match(/\bfrom\s+['"]\.\.\/\.\.\/plugins\/([\w-]+)\//)?.[1];
+  if (plugin && !fs.existsSync(path.join(__dirname, 'plugins', plugin))) continue;
+  processTest('selfcheck', file.replace(/(-selfcheck|\.test)\.\w+$/, ''), [path.join('tests', 'selfchecks', file)]);
 }
 
 registerCoreSuite({ __dirname, scope: suiteScope });

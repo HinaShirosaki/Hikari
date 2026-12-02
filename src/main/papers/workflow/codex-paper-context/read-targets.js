@@ -6,11 +6,7 @@ const { getRelatedCommentsForPaperId, normalizeRelatedComments } = require('../.
 const DEFAULT_MAX_CONTEXT_BLOCKS = 50;
 
 function defaultCleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
+  return String(value || '');
 }
 
 function normalizeProvider(value = '') {

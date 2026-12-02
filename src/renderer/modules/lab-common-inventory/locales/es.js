@@ -5,6 +5,7 @@ export const chemicalsSpanish = Object.freeze({
   "action.import": "Importar sustancias químicas",
   "search.label": "Buscar",
   "search.placeholder": "Nombre, CAS, proveedor, catálogo, ubicación",
+  "search.compactPlaceholder": "Buscar sustancias químicas",
   "filter.location": "Filtrar por ubicación",
   "filter.all": "Todas las ubicaciones",
   "sort.label": "Ordenar por",

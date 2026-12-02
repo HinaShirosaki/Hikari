@@ -5,6 +5,10 @@ module.exports = function registerNpmUpdaterSuite(context = {}) {
   const fs = require('node:fs');
   const os = require('node:os');
   const path = require('node:path');
+  // Remove every temp dir this suite made once the run ends.
+  const tempDirs = [];
+  const makeTempDir = (prefix) => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix)); tempDirs.push(dir); return dir; };
+  process.once('exit', () => { for (const dir of tempDirs) fs.rmSync(dir, { recursive: true, force: true }); });
   const {
     createNpmUpdaterService, findBuild, resolveNpxInvocation
   } = require('../../../src/main/updater/create-npm-updater-service');
@@ -17,7 +21,7 @@ module.exports = function registerNpmUpdaterSuite(context = {}) {
     });
 
     // bin/dist.js output: forge package's bundle on macOS, only HikariSetup.exe on Windows.
-    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'hikari-out-'));
+    const out = makeTempDir('hikari-out-');
     fs.mkdirSync(path.join(out, 'Hikari-darwin-arm64', 'Hikari.app', 'Contents'), { recursive: true });
     fs.mkdirSync(path.join(out, 'Hikari-win32-x64'));
     fs.writeFileSync(path.join(out, 'Hikari-win32-x64', 'HikariSetup.exe'), '');
@@ -31,7 +35,7 @@ module.exports = function registerNpmUpdaterSuite(context = {}) {
   });
 
   test('npm updater asks once, then builds with npx, swaps the bundle at quit, and relaunches', async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hikari-updater-'));
+    const root = makeTempDir('hikari-updater-');
     const appBundle = path.join(root, 'Applications', 'Hikari.app');
     fs.mkdirSync(path.join(appBundle, 'Contents', 'MacOS'), { recursive: true });
     fs.writeFileSync(path.join(appBundle, 'Contents', 'version'), '1.0.2');
@@ -85,7 +89,7 @@ module.exports = function registerNpmUpdaterSuite(context = {}) {
   });
 
   test('npm updater on macOS updates an app on another drive than the build (copies with ditto)', async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hikari-updater-xdev-'));
+    const root = makeTempDir('hikari-updater-xdev-');
     const appBundle = path.join(root, 'Volumes', 'External', 'Hikari.app');
     fs.mkdirSync(path.join(appBundle, 'Contents', 'MacOS'), { recursive: true });
     fs.writeFileSync(path.join(appBundle, 'Contents', 'version'), 'old');
@@ -120,7 +124,7 @@ module.exports = function registerNpmUpdaterSuite(context = {}) {
   });
 
   test('npm updater from Settings: a manual check never prompts, Install builds what it found, once', async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hikari-updater-manual-'));
+    const root = makeTempDir('hikari-updater-manual-');
     const appBundle = path.join(root, 'Applications', 'Hikari.app');
     fs.mkdirSync(path.join(appBundle, 'Contents', 'MacOS'), { recursive: true });
     const calls = { dialogs: 0, builds: 0, quit: 0 };
@@ -181,7 +185,7 @@ module.exports = function registerNpmUpdaterSuite(context = {}) {
   // Runs one Windows update. A setup install has Update.exe beside app-<version>;
   // a portable copy is just a folder with Hikari.exe, anywhere.
   async function runWindowsUpdate({ setupInstall }) {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hikari-updater-win-'));
+    const root = makeTempDir('hikari-updater-win-');
     const appDir = setupInstall ? path.join(root, 'hikari', 'app-1.1.0-beta2') : path.join(root, 'D-drive', 'Tools', 'Hikari');
     fs.mkdirSync(appDir, { recursive: true });
     if (setupInstall) fs.writeFileSync(path.join(root, 'hikari', 'Update.exe'), '');
@@ -246,7 +250,7 @@ module.exports = function registerNpmUpdaterSuite(context = {}) {
 
   test('portable swap: the new build waits for the old app, replaces its folder in place, and starts it', async () => {
     const { finishPortableUpdate } = require('../../../src/main/updater/finish-portable-update');
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hikari-swap-'));
+    const root = makeTempDir('hikari-swap-');
     const appDir = path.join(root, 'USB', 'Hikari');
     const newDir = path.join(root, 'build', 'Hikari-win32-arm64', 'Hikari');
     for (const [dir, version] of [[appDir, 'old'], [newDir, 'new']]) {

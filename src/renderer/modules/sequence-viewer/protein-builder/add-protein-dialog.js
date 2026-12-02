@@ -67,8 +67,8 @@ export function installProteinBuilderAddProteinDialog(ctx) {
     const row = rowId ? state.rows.find((item) => item.id === rowId && item.kind === 'custom') : null;
     ctx.resetUniProtPicker();
     ctx.editingProteinRowId = row?.id || '';
-    if (elements.proteinBuilderAddProteinTitle) i18nUi.setText(elements.proteinBuilderAddProteinTitle, (row ? i18nUi.message("Edit Protein") : i18nUi.message("Add Protein")));
-    if (elements.proteinBuilderAddProteinConfirmBtn) i18nUi.setText(elements.proteinBuilderAddProteinConfirmBtn, (row ? i18nUi.message("Save") : i18nUi.message("Add to Chain")));
+    if (elements.proteinBuilderAddProteinTitle) i18nUi.setText(elements.proteinBuilderAddProteinTitle, (row ? i18nUi.message("Edit protein") : i18nUi.message("Add protein")));
+    if (elements.proteinBuilderAddProteinConfirmBtn) i18nUi.setText(elements.proteinBuilderAddProteinConfirmBtn, (row ? i18nUi.message("Save") : i18nUi.message("Add to chain")));
     if (elements.proteinBuilderAddProteinType) elements.proteinBuilderAddProteinType.value = row?.sourceDnaSequence ? 'dna' : 'protein';
     if (elements.proteinBuilderAddProteinName) {
       elements.proteinBuilderAddProteinName.value = row?.label || '';

@@ -85,7 +85,6 @@
   outline-offset: 2px;
 }
 
-
 .biology-notebook-notes-field {
   display: grid;
   gap: var(--space-6);
@@ -234,6 +233,20 @@
   gap: var(--space-10);
 }
 
+#biology-notebook-view[data-notebook-source] :is(.biology-notebook-result-table-head, #biology-notebook-result-file, #biology-notebook-tool-sidebar, #biology-notebook-notes-mode, #clarify-save-biology-notebook-btn) { display: none; }
+#biology-notebook-view[data-notebook-source] label:has(> #biology-notebook-result-file) { display: none; }
+#biology-notebook-view[data-notebook-source] .biology-notebook-viewer-actions button:disabled { opacity: .45; }
+.notebook-source-status { color: var(--theme-text-muted); }
+.notebook-source-error { color: var(--theme-danger); overflow-wrap: anywhere; }
+.notebook-source-files, [data-notebook-source] #biology-notebook-result-attachments { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-block: var(--space-12); }
+.notebook-source-file { max-width: 100%; overflow-wrap: anywhere; white-space: normal; text-align: start; font-size: var(--text-sm); }
+.notebook-source-table { max-width: 100%; overflow: auto; margin-block: var(--space-8); }
+.notebook-source-table table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.notebook-source-table :is(th, td) { padding: var(--space-8); border: 1px solid var(--theme-border-soft); text-align: start; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notebook-source-attachment { padding: var(--space-12); border-top: 1px solid var(--theme-border-soft); }
+.notebook-source-attachment :is(img, canvas) { display: block; max-width: 100%; height: auto; margin-block: var(--space-12); }
+.notebook-source-attachment pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-sm); }
+
 .biology-notebook-attachment {
   min-width: 0;
   margin: 0;
@@ -342,7 +355,6 @@
   background: var(--theme-surface-elevated);
 }
 .biology-notebook-viewer-section:not([open]) .biology-notebook-protocol-summary-values { display: inline-flex; }
-
 
 .biology-notebook-viewer-section-chevron {
   width: 0;
@@ -668,21 +680,20 @@
   border-color: var(--theme-accent);
 }
 
-/* The built-in corner dot is decorative. Notebook provides a real drag target. */
+/* Notebook provides its own draggable fill bars. */
 .spreadsheet-table.tabulator .tabulator-tableholder .tabulator-range-overlay .tabulator-range.tabulator-range-active::after {
   content: none;
 }
 
-.notebook-range-fill-handle {
-  position: absolute;
-  z-index: 2;
-  inset: auto 0 0 auto;
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  background-color: var(--theme-accent);
-  box-shadow: 0 0 0 1px var(--theme-surface-elevated) inset;
+.notebook-range-fill-handle.spreadsheet-fill-handle {
+  pointer-events: auto;
   cursor: crosshair;
+}
+
+.notebook-range-fill-handle::before {
+  position: absolute;
+  inset: -3px;
+  content: '';
 }
 
 /* An empty cell has no content to give the row height, which collapses a new table
@@ -838,7 +849,6 @@
   margin-top: 0;
   padding-block: var(--space-4);
 }
-
 
 #biology-notebook-view .notebook-step-line {
   margin: 0;

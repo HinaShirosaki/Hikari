@@ -140,7 +140,7 @@ export function createUnsavedChangesService({
       return;
     }
     // A single dirty editor needs no chooser: unchecking the only box would
-    // just be "Discard & Quit", which is already a button.
+    // just be "Discard & quit", which is already a button.
     const selectable = sources.length > 1;
     const actionKey = pendingAction === 'reload' ? 'Reload' : 'Quit';
     if (title) {

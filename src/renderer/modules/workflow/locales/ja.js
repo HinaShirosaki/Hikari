@@ -1,5 +1,8 @@
 // Japanese preview. Missing entries use the English catalog.
 export const workflowJapanese = Object.freeze({
+  "step.run": "実行",
+  "step.startRun": "実行を開始",
+  "step.assignedTo": "担当者",
   "nav.templates": "ワークフローテンプレート",
   "nav.editor": "テンプレートエディター",
   "nav.back": "ホームに戻る",

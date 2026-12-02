@@ -64,11 +64,7 @@ export function formatThermocycleCondition(step = {}) {
 }
 
 export function cleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
+  return String(value || '');
 }
 
 export function parseCssPixels(value) {

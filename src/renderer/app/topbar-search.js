@@ -37,8 +37,10 @@ export function createTopbarSearchController({
       aliasText: [app?.id, app?.label, ...aliases].filter(Boolean).join(' ')
     };
   }).filter((entry) => entry.viewId);
+  const viewAvailable = viewId => !asArray(apps).some(app => app.viewId === viewId && app.available === false);
   function getScopeTarget(scopeToken) {
-    return searchScopeTargets.get(normalizeSearchToken(scopeToken)) || null;
+    const target = searchScopeTargets.get(normalizeSearchToken(scopeToken));
+    return target && viewAvailable(target.viewId) ? target : null;
   }
 
   function parseTopbarSearch(rawValue) {
@@ -84,7 +86,7 @@ export function createTopbarSearchController({
       }
     }
 
-    if (firstToken && globalViewAliases.has(firstToken)) {
+    if (firstToken && globalViewAliases.has(firstToken) && viewAvailable(globalViewAliases.get(firstToken))) {
       parsed.openViewId = globalViewAliases.get(firstToken);
       parsed.query = trailingQuery;
       parsed.queryLower = trailingQuery.toLowerCase();
@@ -94,7 +96,7 @@ export function createTopbarSearchController({
   }
 
   function applySearchTarget(target, query) {
-    if (!target || !target.viewId) {
+    if (!target || !target.viewId || !viewAvailable(target.viewId)) {
       return false;
     }
 
@@ -106,6 +108,7 @@ export function createTopbarSearchController({
   }
 
   function getScopeTargetForView(viewId) {
+    if (!viewAvailable(viewId)) return null;
     let fallback = null;
     for (const target of searchScopeTargets.values()) {
       if (target.viewId !== viewId) {
@@ -186,7 +189,7 @@ export function createTopbarSearchController({
   }
 
   function applySuggestion(suggestion) {
-    if (!suggestion?.target?.viewId) {
+    if (!suggestion?.target?.viewId || !viewAvailable(suggestion.target.viewId)) {
       return false;
     }
     const handler = suggestion.itemId
@@ -282,7 +285,7 @@ export function createTopbarSearchController({
     }
 
     const aliasViewId = globalViewAliases.get(normalizeSearchToken(parsed.query));
-    if (aliasViewId) {
+    if (aliasViewId && viewAvailable(aliasViewId)) {
       showView(aliasViewId);
       if (topbarSearchInput) {
         feedback(TITLES[aliasViewId] ? 'search.opened' : 'search.openedView', {},

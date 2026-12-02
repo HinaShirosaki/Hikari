@@ -279,6 +279,7 @@ test('[EDGE] sequence-viewer detail cloning design renders primers and sends a t
     'sequence-viewer-home-workspace',
     'sequence-viewer-detail-workspace',
     'sequence-viewer-cloning-design-workspace',
+    'sequence-viewer-cloning-design-project-select',
     'sequence-viewer-mode-paste',
     'sequence-viewer-mode-file',
     'sequence-viewer-paste-panel',
@@ -331,7 +332,7 @@ test('[EDGE] sequence-viewer detail cloning design renders primers and sends a t
   let notebookRefreshCalls = 0;
   let generatedId = 0;
   const appState = {
-    projects: [],
+    projects: [{ id: 'cloning-project', name: 'Cloning research' }],
     protocols: [],
     notebookEntries: []
   };
@@ -443,6 +444,9 @@ test('[EDGE] sequence-viewer detail cloning design renders primers and sends a t
       }
     }
   });
+  const destination = document.getElementById('sequence-viewer-cloning-design-project-select');
+  destination.value = 'cloning-project';
+  trigger(destination, 'change');
   trigger(runButton, 'click');
   assert.equal(resultHost.innerHTML.includes('sequence-viewer-cloning-design-primer-table'), true, resultHost.innerHTML);
   // Bench-style name: the record (no CDS here), what the edit does, then F.
@@ -458,7 +462,7 @@ test('[EDGE] sequence-viewer detail cloning design renders primers and sends a t
   assert.equal(persistCalls, 1);
   assert.equal(notebookRefreshCalls, 1);
   const notebookEntry = appState.notebookEntries[0];
-  assert.equal(notebookEntry.projectName, 'Sequence Viewer');
+  assert.equal(notebookEntry.projectName, 'Cloning research');
   assert.equal(notebookEntry.protocolName, 'PCR Thermocycle Program');
   assert.match(notebookEntry.experimentName, /cloning_design_edit .*cloning primer design/);
   assert.match(notebookEntry.result, /PCR thermocycle programs/);
@@ -529,6 +533,7 @@ test('[EDGE] sequence-viewer two-step cloning notebook keeps distinct PCR thermo
   const state = { projects: [], protocols: [], notebookEntries: [] };
   let nextId = 0;
   const created = notebookModule.createSequenceViewerCloningDesignNotebookPage({
+    project: { id: 'cloning-project', name: 'Cloning research' },
     state,
     ...createRecordServices(state),
     source,
@@ -587,6 +592,7 @@ test('[EDGE] sequence-viewer two-step cloning notebook keeps distinct PCR thermo
   // Re-running the design replaces that table instead of stacking another, and
   // carries the logged note onto the fresh one.
   notebookModule.createSequenceViewerCloningDesignNotebookPage({
+    project: { id: 'cloning-project', name: 'Cloning research' },
     state,
     ...createRecordServices(state),
     source,
@@ -714,6 +720,7 @@ test('[EDGE] regenerating a design leaves executed cloning pages untouched', () 
     plans: []
   };
   const design = (entryId = '') => designModule.createSequenceViewerCloningDesignNotebookPage({
+    project: { id: 'cloning-project', name: 'Cloning research' },
     state, createId, entryId, source, record, displayPlan, ...createRecordServices(state)
   });
 
@@ -742,6 +749,7 @@ test('[EDGE] regenerating a design leaves executed cloning pages untouched', () 
     + 'CTCAGAAACAGAACTCGGGTAATTTTGACAGGTCACGCAGAGGC';
   const insertSequence = 'ATGCGTACGATCCGATGCTAGCTACGATCGTACCTGACTGATCGTAGCTAGCATGCTACGATCG';
   const build = (entryId = '') => builderModule.createProteinBuilderCloningNotebookPage({
+    project: { id: 'cloning-project', name: 'Cloning research' },
     state: builderState,
     ...createRecordServices(builderState),
     createId: () => `builder_id_${builderNextId += 1}`,

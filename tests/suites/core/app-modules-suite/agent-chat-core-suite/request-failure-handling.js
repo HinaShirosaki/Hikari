@@ -112,7 +112,8 @@ test('agent-chat replaces the live placeholder with a persisted error response o
   await flushAsync();
 
   assert.equal(state.agentChat.messages.length, 2);
-  assert.match(history.innerHTML, /Agent failed: Network timeout/);
+  assert.match(history.innerHTML, /agent-chat-error-title/);
+  assert.match(history.innerHTML, /agent-chat-error-description">Network timeout/);
   assert.equal(/Working on this/.test(history.innerHTML), false);
   assert.equal(sendBtn.disabled, false);
   assert.equal(status.textContent, 'Error.');

@@ -1,3 +1,4 @@
+import { getSharedWorkflowLibrary } from '../../../lib/shared-workflow-library.js';
 import { createPresentation } from "../../../lib/i18n/presentation.js";
 import "../localization.js";
 const i18nUi = createPresentation("workflow");
@@ -202,7 +203,7 @@ function createWorkflowOptionLists({
             <p class="small-note">${workflowMessage('field.upstream')} ${safeText(upstreamText)}</p>
             <p class="small-note">${workflowMessage('field.downstream')} ${safeText(downstreamText)}</p>
           </div>
-          <div class="workflow-assignee-field">
+          <div class="workflow-assignee-field" ${getSharedWorkflowLibrary(state) ? 'hidden' : ''}>
             <span data-i18n="workflow.field.assignee">Assignee</span>
             <select data-workflow-block-assignee="${safeText(block.id)}">${buildAssigneeOptions(state, safeText, block.assigneeId)}</select>
           </div>

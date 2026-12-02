@@ -14,11 +14,11 @@ module.exports = function registerCodexCliProviderSuiteExecStreaming(context = {
       const events = [];
       const stream = createCodexJsonEventHandler({ streamingEnabled: true, onStream: event => events.push(event) });
       const input = [
-        'text("tools.mcp__hikari__inventory_lookup()");',
+        'text("tools.mcp__hikari__sample_lookup()");',
         '// tools.mcp__hikari__chemical_lookup()',
         'await tools.mcp__hikari__plugin_canvas({plugin_id:"scientific-illustration",request:{action:"apply", operations:ops}});',
         'await tools.mcp__hikari__plugin_canvas({"plugin_id":"scientific-illustration","request":{"action":"render"}});',
-        'await tools.mcp__hikari__inventory_lookup(args);'
+        'await tools.mcp__hikari__sample_lookup(args);'
       ].join('\n');
       stream.handleJsonEvent({ type: 'response_item', payload: { type: 'custom_tool_call', name: 'exec', call_id: 'batch', input } });
       stream.handleJsonEvent({ type: 'response_item', payload: { type: 'custom_tool_call_output', call_id: 'batch', output: [{ type: 'text', text: 'Finished' }] } });
@@ -242,7 +242,7 @@ module.exports = function registerCodexCliProviderSuiteExecStreaming(context = {
           assert.match(runtimeConfig, /\[mcp_servers\.hikari\]/);
           assert.match(runtimeConfig, /mcp-contract\/stdio-server\.js/);
           assert.match(runtimeConfig, /required = true/);
-          assert.match(runtimeConfig, /enabled_tools = \["inventory_lookup", "chemical_lookup", "notebook_lookup", "notebook_list", "protocol_lookup", "protocol_generation"/);
+          assert.match(runtimeConfig, /enabled_tools = \["sample_lookup", "chemical_lookup", "notebook_lookup", "notebook_list", "protocol_lookup", "protocol_generation"/);
           assert.match(runtimeConfig, /"container"/);
           assert.match(runtimeConfig, /"assay_table"/);
           assert.match(runtimeConfig, /"plotly_graph"/);
@@ -395,14 +395,14 @@ module.exports = function registerCodexCliProviderSuiteExecStreaming(context = {
           'Plain Codex status line',
           JSON.stringify({ type: 'event_msg', payload: { type: 'agent_reasoning', text: 'Checking project context.' } }),
           JSON.stringify({ type: 'event_msg', payload: { type: 'agent_message', phase: 'commentary', message: 'I am checking inventory.' } }),
-          JSON.stringify({ type: 'response_item', payload: { type: 'function_call', name: 'inventory_lookup', arguments: { query: 'SUMO1' } } }),
+          JSON.stringify({ type: 'response_item', payload: { type: 'function_call', name: 'sample_lookup', arguments: { query: 'SUMO1' } } }),
           JSON.stringify({
             type: 'event_msg',
             payload: {
               type: 'mcp_tool_call_end',
               invocation: {
                 server: 'hikari',
-                tool: 'inventory_lookup',
+                tool: 'sample_lookup',
                 arguments: { query: 'SUMO1' }
               },
               result: {
@@ -445,7 +445,7 @@ module.exports = function registerCodexCliProviderSuiteExecStreaming(context = {
           assert.equal(assistantStreamEvents[assistantStreamEvents.length - 1].accumulated_text, 'Final response from Codex.');
           assert.equal(streamEvents.some((event) => event.type === 'codex_thinking' && event.thinking_text === 'Checking project context.'), true);
           assert.equal(streamEvents.some((event) => event.type === 'codex_thinking' && event.thinking_text === 'I am checking inventory.'), false);
-          assert.equal(streamEvents.some((event) => event.type === 'codex_tool_call' && event.tool_name === 'inventory_lookup' && event.status === 'started'), true);
+          assert.equal(streamEvents.some((event) => event.type === 'codex_tool_call' && event.tool_name === 'sample_lookup' && event.status === 'started'), true);
           assert.equal(streamEvents.some((event) => event.type === 'codex_tool_call' && event.status === 'completed' && /Found 2/.test(event.tool_call_text)), true);
           const displayEvents = streamEvents.filter((event) => event.type === 'codex_cli_display');
           assert.equal(displayEvents.some((event) => event.display_text === 'Plain Codex status line' && event.display_kind === 'stdout'), true);

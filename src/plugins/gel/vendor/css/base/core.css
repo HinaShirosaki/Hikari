@@ -1098,12 +1098,21 @@ button:focus-visible {
 }
 
 .primary-btn {
-  background: var(--theme-accent);
-  color: var(--theme-text-on-accent);
+  background: var(--theme-action-background, var(--theme-accent));
+  color: var(--theme-action-text, var(--theme-text-on-accent));
+  border-color: var(--theme-action-border, transparent);
 }
 
 .primary-btn:hover {
-  background: var(--theme-accent-hover);
+  background: var(--theme-action-hover, var(--theme-accent-hover));
+}
+
+.primary-btn:active:not(:disabled) {
+  background: var(--theme-action-active, var(--theme-accent-hover));
+}
+
+.primary-btn:disabled {
+  background: var(--theme-action-background, var(--theme-accent));
 }
 
 /*

@@ -419,7 +419,7 @@ Generated files are part of the normal workflow and are not committed. Do not ha
 | --- | --- |
 | `npm run build:ui` | Generates `index.html`, `styles.css`, `views.js`, the app registry, and the Codex provider modules from `ui/`. |
 | `npm run start` | Builds the UI, then starts Electron in development mode. |
-| `npm test` | Builds the UI, then runs `node test.js`: lint, the static checks, every `tests/*-selfcheck.*` script, and the core and edge suites. This is the whole CI gate. |
+| `npm test` | Builds the UI, then runs `node test.js`: lint, the static checks, every script in `tests/selfchecks/`, and the core and edge suites. This is the whole CI gate. |
 | `npm run test:checks` | Lint, static checks, and selfchecks only (no suites). |
 | `npm run test:core` / `npm run test:edge` | One suite branch. `node test.js <regex>` runs any subset; `npm run test:groups` lists the groups. |
 | `npm run lint` | ESLint over `src`, `scripts`, `tests`, and `test.js`. |
@@ -441,15 +441,15 @@ Packaging notes:
 - `test.js` is the main test entrypoint. Every test reports one `PASS`/`FAIL [group] name` line.
 - `tests/suites/core/` covers app modules, contracts, agent flows, the Codex CLI provider, the plugin system, and the updater.
 - `tests/suites/edge/` covers regression-style and edge-case suites.
-- `tests/*-selfcheck.*` are standalone scripts that `test.js` runs in their own process; `tests/*-electron.cjs` drive a real Electron window and run separately.
+- `tests/selfchecks/` holds standalone scripts that `test.js` runs in their own process; `tests/qa/*-electron.cjs` drive a real Electron window and run separately.
 
 See [`tests/README.md`](../../tests/README.md) for the full layout.
 
 ### Continuous integration and releases
 
-- **CI** (`.github/workflows/ci.yml`) runs on every push, on macOS: `npm ci`, `npm test`, then the embedded-Electron MCP startup check and the workspace onboarding test (`tests/storage-setup-electron.cjs`).
+- **CI** (`.github/workflows/ci.yml`) runs on every push, on macOS: `npm ci`, `npm test`, then the embedded-Electron MCP startup check and the workspace onboarding test (`tests/qa/storage-setup-electron.cjs`).
 - **Publish** (`.github/workflows/publish.yml`) runs when a GitHub release (`vX.Y.Z`, matching `package.json`) is published. It re-runs CI, builds and attaches the Windows x64 `HikariSetup.exe`, and publishes the package to npmjs (trusted publishing) and GitHub Packages.
-- **Windows install smoke** (`.github/workflows/windows-install-smoke.yml`) packs the branch, runs it through `npx`, installs `HikariSetup.exe`, and drives the installed app (`tests/installed-app-smoke.mjs`). Push to a `win-smoke/**` branch to run it before merging.
+- **Windows install smoke** (`.github/workflows/windows-install-smoke.yml`) packs the branch, runs it through `npx`, installs `HikariSetup.exe`, and drives the installed app (`tests/qa/installed-app-smoke.mjs`). Push to a `win-smoke/**` branch to run it before merging.
 - **In-app updates.** At startup Hikari checks the npm registry for a newer `@hinashirosaki/hikari`. If you choose **Update** (or use **Settings > Updates**), it runs the same `npx` build in the background, then installs it where the running app is and restarts: a macOS `Hikari.app` or a portable Windows `Hikari` folder is replaced in place, on any folder or drive; a `HikariSetup.exe` install runs the new setup. There are no hosted binaries and builds are ad-hoc signed, so Electron's Squirrel auto-updater is not used (`src/main/updater/`).
 
 ### Where a module's code lives

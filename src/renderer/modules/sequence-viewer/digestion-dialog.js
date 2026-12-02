@@ -107,7 +107,7 @@ export function createDnaDigestionController({ rootDocument, getSelectedRecord, 
     i18nUi.setHtml(dialog, `<form class="app-dialog-surface sequence-viewer-digest-dialog">
       <div class="app-dialog-head result-card-head">
         <h4 id="sequence-viewer-digest-title" data-digest-title></h4>
-        <button type="button" class="app-dialog-close-btn" data-digest-close ${i18nUi.attribute('aria-label', 'Close')}>×</button>
+        <button type="button" class="app-dialog-close-btn" data-digest-close ${i18nUi.attribute('aria-label', 'Close')}><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <p class="small-note" data-digest-template></p>
       <fieldset data-digest-fields>

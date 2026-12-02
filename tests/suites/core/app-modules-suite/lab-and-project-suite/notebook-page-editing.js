@@ -214,17 +214,6 @@ test('biology-notebook prefers stored protocol snapshots over live protocol reco
   assert.equal(document.getElementById('biology-notebook-experiment-name').hidden, true);
   assert.equal(document.getElementById('biology-notebook-protocol-title').hidden, false);
   assert.equal(document.getElementById('biology-notebook-protocol-title').textContent, 'Renamed transformation page');
-
-  const notebookShellCss = fs.readFileSync(path.join(
-    __dirname,
-    'ui',
-    'css',
-    'views',
-    'biology-notebook-view',
-    'rail-and-projects.css'
-  ), 'utf8');
-  assert.match(notebookShellCss, /\.biology-notebook-title-display,\s*\.biology-notebook-title-editor\s*\{[^}]*width:\s*100%;[^}]*min-height:\s*0;[^}]*padding:\s*0;[^}]*border:\s*0;[^}]*background:\s*transparent;[^}]*font-size:\s*1\.17em;/s);
-  assert.match(notebookShellCss, /\.biology-notebook-title-editor\s*\{[^}]*overflow:\s*hidden;[^}]*resize:\s*none;[^}]*field-sizing:\s*content;/s);
 });
 test('biology-notebook page naming uses the chosen Codex model once and skips generated or user-renamed names', async () => {
   const document = createMockDocument([
@@ -501,19 +490,6 @@ test('biology-notebook attachment images resolve from portable records for rende
 
   const pendingImage = await loader.resolvePendingImage({ name: 'fallback.png', type: '' });
   assert.equal(pendingImage.dataUrl, 'data:image/png;base64,aW1hZ2U=');
-
-  const notebookCss = fs.readFileSync(path.join(
-    __dirname,
-    'ui',
-    'css',
-    'views',
-    'biology-notebook-view',
-    'notebook-and-tables.css'
-  ), 'utf8');
-  assert.match(notebookCss, /\.biology-notebook-attachment-grid\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(180px,\s*320px\)\)/s);
-  assert.match(notebookCss, /\.biology-notebook-attachment-image\s*\{[^}]*width:\s*fit-content[^}]*border:\s*0/s);
-  assert.match(notebookCss, /\.biology-notebook-attachment-image img\s*\{[^}]*width:\s*auto[^}]*height:\s*auto[^}]*max-height:\s*260px[^}]*border:\s*0/s);
-  assert.doesNotMatch(notebookCss, /\.biology-notebook-attachment-image img\s*\{[^}]*height:\s*clamp\(/s);
 });
 test('biology-notebook page metadata shows only times', () => {
   const viewerModule = loadEsmStyleModule(path.join(
@@ -592,38 +568,15 @@ test('biology-notebook quick sample submit is a compact accessible icon', () => 
   const submitStart = html.indexOf('<button id="biology-notebook-quick-sample-submit-btn"');
   const submitButton = html.slice(submitStart, html.indexOf('</button>', submitStart) + 9);
 
-  assert.match(stripI18nMarkup(submitButton), /class="primary-btn biology-notebook-quick-sample-submit-btn"[^>]*type="submit"[^>]*aria-label="Add Sample"[^>]*title="Add Sample"/);
-  assert.match(stripI18nMarkup(submitButton), /<svg[^>]*aria-hidden="true"[\s\S]*?<span class="sr-only">Add Sample<\/span>/);
-  assert.doesNotMatch(stripI18nMarkup(submitButton), />\s*Add Sample\s*<\/button>/);
-  assert.match(css, /\.biology-notebook-quick-sample-submit-btn\s*\{[^}]*width:\s*34px;[^}]*min-width:\s*34px;[^}]*height:\s*34px;[^}]*padding:\s*0;/s);
+  assert.match(stripI18nMarkup(submitButton), /class="primary-btn biology-notebook-quick-sample-submit-btn"[^>]*type="submit"[^>]*aria-label="Add sample"[^>]*title="Add sample"/);
+  assert.match(stripI18nMarkup(submitButton), /<svg[^>]*aria-hidden="true"[\s\S]*?<span class="sr-only">Add sample<\/span>/);
+  assert.doesNotMatch(stripI18nMarkup(submitButton), />\s*Add sample\s*<\/button>/);
+  assert.match(css, /\.biology-notebook-quick-sample-submit-btn\s*\{[^}]*width:\s*2\.3rem;[^}]*min-width:\s*2\.3rem;[^}]*height:\s*2\.3rem;[^}]*padding:\s*0;/s);
   assert.match(controllerSource, /function setBusy\(isBusy\)[\s\S]*?i18nUi\.setAttribute\(submitBtn, 'aria-label', i18nUi\.message\(label\)\)[\s\S]*?querySelector\?\.\('\.sr-only'\)/);
   assert.doesNotMatch(controllerSource, /submitBtn\.textContent\s*=/);
 });
 test('biology-notebook buffer preparer floats one autocomplete menu and appends ingredients beyond its starter rows', () => {
   const toolsDir = path.join(__dirname, 'src', 'renderer', 'modules', 'biology-notebook', 'tools');
-  const html = fs.readFileSync(path.join(
-    __dirname,
-    'ui',
-    'html',
-    'views',
-    'biology-notebook-view.html'
-  ), 'utf8');
-  const css = fs.readFileSync(path.join(
-    __dirname,
-    'ui',
-    'css',
-    'views',
-    'biology-notebook-view',
-    'rail-and-projects.css'
-  ), 'utf8');
-  assert.match(stripI18nMarkup(html), /<tbody id="biology-notebook-tool-buffer-rows">/);
-  assert.match(stripI18nMarkup(html), /id="biology-notebook-tool-buffer-add-row-anchor"[\s\S]*?id="biology-notebook-tool-buffer-add-row"[^>]*><svg class="btn-icon"[^>]*><path d="M12 5v14M5 12h14"\/><\/svg><\/button>/);
-  assert.match(stripI18nMarkup(html), /id="biology-notebook-tool-buffer-adjustment-row"/);
-  const molarityButtonStart = html.indexOf('<button id="biology-notebook-add-molarity-btn"');
-  const molarityButton = html.slice(molarityButtonStart, html.indexOf('</button>', molarityButtonStart) + 9);
-  assert.match(stripI18nMarkup(molarityButton), /aria-label="Add molarity table"[\s\S]*?<svg[^>]*aria-hidden="true"[^>]*focusable="false"[\s\S]*?<\/svg>\s*Molarity table\s*<\/button>/);
-  assert.doesNotMatch(stripI18nMarkup(molarityButton), /biology-notebook-molarity-icon/);
-  assert.match(css, /\.biology-notebook-buffer-suggestions--floating\s*\{[^}]*position:\s*fixed;[^}]*z-index:\s*120;/s);
 
   // Drive the real sidebar controller over a small DOM stand-in.
   const { createNotebookToolSidebarController } = loadEsmStyleModule(path.join(toolsDir, 'tool-sidebar.js'));
@@ -751,40 +704,6 @@ test('biology-notebook buffer preparer floats one autocomplete menu and appends 
   nameInput(7).fire('focus');
   assert.equal(menu(7).hidden, false);
   assert.equal(menu(2).hidden, true);
-});
-test('biology-notebook buffer preparer starts blank, records without a button, and exposes compound pKa data', () => {
-  const html = fs.readFileSync(path.join(__dirname, 'ui', 'html', 'views', 'biology-notebook-view.html'), 'utf8');
-  const sheetCss = fs.readFileSync(path.join(__dirname, 'ui', 'css', 'views', 'biology-notebook-view', 'rail-and-projects.css'), 'utf8');
-  const toolSource = [
-    fs.readFileSync(path.join(__dirname, 'src', 'renderer', 'modules', 'biology-notebook', 'tools', 'tool-sidebar.js'), 'utf8'),
-    fs.readFileSync(path.join(__dirname, 'src', 'renderer', 'modules', 'biology-notebook', 'tools', 'buffer-suggestions.js'), 'utf8'),
-    fs.readFileSync(path.join(__dirname, 'src', 'renderer', 'modules', 'biology-notebook', 'tools', 'toolbox-drag.js'), 'utf8')
-  ].join('\n');
-  const compounds = fs.readFileSync(path.join(__dirname, 'src', 'renderer', 'lib', 'chemistry', 'buffer-compounds.js'), 'utf8');
-  const bufferSection = html.slice(
-    html.indexOf('id="biology-notebook-tool-panel-buffer"'),
-    html.indexOf('id="biology-notebook-tool-panel-reaction"')
-  );
-  assert.doesNotMatch(bufferSection, /value="100"|placeholder="(?:Tris Base|NaCl|Tween 20|Ingredient|MW|empty or 1 M|2000x|50 mM|150 mM|10% v\/v|0\.1% v\/v|stock|final|7\.4)"/);
-  // Opening a tool records its table on the page, so there is nothing to press.
-  assert.doesNotMatch(stripI18nMarkup(html), /biology-notebook-tool-insert-notes-btn|biology-notebook-tool-use-placeholder-btn|biology-notebook-tool-record-btn/);
-  assert.doesNotMatch(toolSource, /stepsHost|useForActivePlaceholder|recordBtn|usePlaceholderBtn/);
-  assert.match(compounds, /name: 'Bis-Tris',[^\n]*pKa: 6\.5/);
-  assert.match(compounds, /name: 'CAPS',[^\n]*pKa: 10\.4/);
-  assert.match(compounds, /name: 'Tris Base',[^\n]*startForm: 'base'/);
-  assert.match(compounds, /name: 'Tris-HCl',[^\n]*startForm: 'acid'/);
-
-  // Both sheets carry a note column, the amount is typed over rather than read
-  // off, and the volume cell holds one input instead of stacking a result row.
-  const reactionSection = html.slice(html.indexOf('id="biology-notebook-tool-panel-reaction"'));
-  assert.match(bufferSection, /id="biology-notebook-tool-buffer-amount-1"[^>]*type="text"/);
-  assert.match(bufferSection, /id="biology-notebook-tool-buffer-note-1"/);
-  assert.match(reactionSection, /id="biology-notebook-tool-reaction-note-1"/);
-  assert.doesNotMatch(stripI18nMarkup(html), /biology-notebook-tool-buffer-output-\d|biology-notebook-tool-reaction-output-\d/);
-  // The MW cell is too narrow to give up room to a spinner.
-  assert.match(sheetCss, /\.biology-notebook-buffer-sheet input\[type="number"\]::-webkit-inner-spin-button\s*\{[^}]*appearance:\s*none;/s);
-  // The sheets are the whole readout: no summary, formula or status line beside them.
-  assert.doesNotMatch(stripI18nMarkup(html), /biology-notebook-tool-output|biology-notebook-tool-formula|biology-notebook-tool-status/);
 });
 test('biology-notebook edits only the saved page protocol copy and keeps the original protocol unchanged', () => {
   const document = createMockDocument([

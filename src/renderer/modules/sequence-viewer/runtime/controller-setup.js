@@ -6,6 +6,7 @@ import { createSequenceViewerAnnotationController } from '../annotation.js';
 import { createSequenceViewerCloningDesignController } from '../cloning-design.js';
 import { createPrimerOrderController } from '../primer-order-dialog.js';
 import { createPrimerLibraryController } from '../primer-library.js';
+import { createPrimerAdjustmentDialog } from '../primer-adjustment-dialog.js';
 import { createSequenceSamplePositionController } from '../sample-position.js';
 import { createDnaFragmentDialog } from '../fragment-dialog.js';
 import { createPcrPrimerPicker } from '../pcr-primer-picker.js';
@@ -109,6 +110,18 @@ export function setupSequenceViewerControllers(ctx) {
     getEntryId: () => state.activeEntryId,
     saveFragment: actions.saveDerivedDnaFragment,
     onRequestPcrPartner: primer => controllers.pcrPicker.start(primer)
+  });
+
+  controllers.primerAdjustment = createPrimerAdjustmentDialog({
+    rootDocument, getSelectedRecord: actions.getSelectedRecord, getEntryId: () => state.activeEntryId,
+    getBridge: actions.getBridge, getStoragePath: actions.getStoragePath,
+    onApply: async (record, previous, feature) => {
+      const next = { ...record, features: record.features.map(entry => entry === previous ? feature : entry) };
+      state.records = state.records.map(entry => entry === record ? next : entry);
+      controllers.detail?.hideFeatureContextMenu();
+      controllers.detail?.renderActiveRecord({ preserveScroll: true });
+      await actions.persistFeatureMutation(next, i18nUi.text('Adjusted primer {name}.', { name: feature.name }));
+    }
   });
 
   controllers.pcrPicker = createPcrPrimerPicker({

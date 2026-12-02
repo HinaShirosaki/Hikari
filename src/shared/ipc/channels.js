@@ -66,15 +66,20 @@ const SYSTEM = Object.freeze({
   OPEN_LOGS_FOLDER: 'system:open-logs-folder',
   OPEN_THIRD_PARTY_NOTICES: 'system:open-third-party-notices',
   OPEN_TUTORIAL: 'system:open-tutorial',
-  UPDATE_STATUS: 'system:update-status',
-  CHECK_FOR_UPDATES: 'system:check-for-updates',
   TUTORIAL_STATUS: 'system:tutorial-status',
   CHECK_TUTORIAL_UPDATE: 'system:check-tutorial-update',
   INSTALL_TUTORIAL: 'system:install-tutorial',
+  UPDATE_STATUS: 'system:update-status',
+  CHECK_FOR_UPDATES: 'system:check-for-updates',
   INSTALL_UPDATE: 'system:install-update'
 });
 
 const PLUGINS = Object.freeze({
+  SERVER_SYNC: 'plugins:server-sync',
+  CHEMICAL_SYNC_REQUEST: 'plugins:server-chemical-sync-request',
+  CHEMICAL_SYNC_RESPONSE: 'plugins:server-chemical-sync-response',
+  PROJECT_SYNC_REQUEST: 'plugins:server-project-sync-request',
+  PROJECT_SYNC_RESPONSE: 'plugins:server-project-sync-response',
   INSPECT_FOLDER: 'plugins:inspect-folder',
   INSTALL_GITHUB: 'plugins:install-github',
   SERVE_FOLDER: 'plugins:serve-folder',

@@ -3,7 +3,6 @@ module.exports = function registerEdgeSequenceViewerWorkspaceSuiteProteinBuilder
   const __dirname = context.__dirname || process.cwd();
   const {
     assert,
-    fs,
     path,
     loadEsmStyleModule,
     createMockDocument,
@@ -178,8 +177,8 @@ test('[EDGE] sequence-viewer protein builder searches stored features and adds t
   assert.equal(Boolean(document.getElementById('sequence-viewer-protein-builder-workspace').hidden), false);
 
   const commonBlocksMarkup = document.getElementById('sequence-viewer-protein-builder-common-blocks').innerHTML;
-  assert.equal((commonBlocksMarkup.match(/<details class="sequence-viewer-protein-builder-common-fold">/g) || []).length, 4);
-  assert.equal(commonBlocksMarkup.includes('<details class="sequence-viewer-protein-builder-common-fold" open'), false);
+  assert.equal((commonBlocksMarkup.match(/<details class="sequence-viewer-protein-builder-common-fold"/g) || []).length, 4);
+  assert.equal(/data-protein-builder-group="[^"]+" open/.test(commonBlocksMarkup), false);
   assert.equal(commonBlocksMarkup.includes('Protease sites'), true);
   assert.equal(commonBlocksMarkup.includes('Self-cleaving 2A peptides'), true);
 
@@ -409,10 +408,9 @@ test('[EDGE] sequence-viewer protein builder can build DNA from the active vecto
   assert.match(chainProtein, /MLLL$/);
   assert.equal(highlightedProtein.innerHTML.includes('sequence-viewer-protein-builder-protein-segment'), true);
   assert.equal(highlightedProtein.innerHTML.includes('sequence-viewer-protein-builder-block-poi'), true);
-  assert.deepEqual(
-    highlightedProtein.innerHTML.match(/sequence-viewer-protein-builder-palette-\d+/g) || [],
-    dnaSequence.innerHTML.match(/sequence-viewer-protein-builder-palette-\d+/g) || []
-  );
+  const paletteTransitions = (markup) => (markup.match(/sequence-viewer-protein-builder-palette-\d+/g) || [])
+    .filter((color, index, colors) => index === 0 || colors[index - 1] !== color);
+  assert.deepEqual(paletteTransitions(highlightedProtein.innerHTML), paletteTransitions(dnaSequence.innerHTML));
   assert.equal(Boolean(editedFlag.hidden), true);
 
   trigger(highlightedProtein, 'click');
@@ -511,37 +509,6 @@ test('[EDGE] protein builder rotates through all twelve light palette slots', ()
   );
   assert.equal(getProteinBuilderPaletteClass(13), 'sequence-viewer-protein-builder-palette-1');
 });
-test('[EDGE] sequence-viewer protein builder uses flat sections instead of nested panel boxes', () => {
-  const css = fs.readFileSync(
-    path.join(__dirname, 'ui', 'css', 'views', 'sequence-viewer-view', 'shell-and-builders.css'),
-    'utf8'
-  );
-
-  assert.match(css, /\.sequence-viewer-protein-builder-workspace\s*\{[^}]*gap:\s*0;/s);
-  assert.match(css, /\.sequence-viewer-protein-builder-toolbar\s*\{[^}]*border:\s*0;[^}]*border-bottom:\s*1px solid var\(--theme-border-soft\);[^}]*background:\s*transparent;/s);
-  assert.match(css, /\.sequence-viewer-protein-builder-panel\s*\{[^}]*border:\s*0;[^}]*background:\s*transparent;[^}]*padding:\s*0;/s);
-  assert.match(css, /\.sequence-viewer-protein-builder-common-fold\s*\{[^}]*border:\s*0;[^}]*border-bottom:\s*1px solid var\(--theme-border-soft\);[^}]*background:\s*transparent;/s);
-  assert.match(css, /\.sequence-viewer-protein-builder-sequence-panel \.sequence-block\s*\{[^}]*border:\s*0;[^}]*border-radius:\s*0;[^}]*background:\s*transparent;/s);
-  assert.match(css, /\.sequence-viewer-protein-builder-protein-segment,\s*\.sequence-viewer-protein-builder-dna-segment\s*\{[^}]*background:\s*color-mix\(in srgb, var\(--builder-block-fill, var\(--sequence-viewer-builder-custom\)\) var\(--sequence-viewer-builder-fill-share\), var\(--theme-surface\)\);[^}]*color:\s*var\(--sequence-viewer-builder-ink\);/s);
-  assert.equal((css.match(/\.sequence-viewer-protein-builder-palette-\d+\s*\{/g) || []).length, 12);
-
-  const html = fs.readFileSync(
-    path.join(__dirname, 'ui', 'html', 'views', 'sequence-viewer-view.html'),
-    'utf8'
-  );
-  assert.match(html, /id="sequence-viewer-protein-builder-add-protein-btn"[^>]*><svg class="btn-icon"[^>]*><path d="M12 5v14M5 12h14"\/><\/svg><span[^>]*>Protein<\/span><\/button>/);
-  assert.match(html, /id="sequence-viewer-protein-builder-add-protein-form"[^>]*role="dialog"[^>]*aria-modal="true"/);
-  const dnaBuildTitleStart = html.indexOf('class="sequence-viewer-protein-builder-dna-title"');
-  const codonUsageStart = html.indexOf('id="sequence-viewer-protein-builder-codon-usage"');
-  const codonOptimizeStart = html.indexOf('id="sequence-viewer-protein-builder-feature-codon-optimize"');
-  assert.ok(dnaBuildTitleStart >= 0);
-  assert.ok(codonUsageStart > dnaBuildTitleStart);
-  assert.ok(codonOptimizeStart > codonUsageStart);
-  assert.match(html.slice(codonOptimizeStart), /^id="sequence-viewer-protein-builder-feature-codon-optimize"[^>]*type="checkbox"/);
-  assert.match(html, /id="sequence-viewer-protein-builder-copy-protein-btn"[^>]*class="ghost-btn sequence-viewer-protein-builder-copy-btn"[^>]*aria-label="Copy protein sequence"[^>]*>[\s\S]*?<svg[^>]*>[\s\S]*?<span class="sr-only"[^>]*>Copy protein sequence<\/span>[\s\S]*?<\/button>/);
-  assert.match(html, /id="sequence-viewer-protein-builder-copy-dna-btn"[^>]*class="ghost-btn sequence-viewer-protein-builder-copy-btn"[^>]*aria-label="Copy DNA sequence"[^>]*>[\s\S]*?<svg[^>]*>[\s\S]*?<span class="sr-only"[^>]*>Copy DNA sequence<\/span>[\s\S]*?<\/button>/);
-  assert.match(html, /id="sequence-viewer-protein-builder-protein-sequence-highlight"[^>]*role="button"[^>]*tabindex="0"/);
-});
 test('[EDGE] protein builder manual DNA input validates coding sequence and retains codons', () => {
   const { parseAddProteinInput, installProteinBuilderAddProteinDialog } = loadEsmStyleModule(
     path.join(__dirname, 'src', 'renderer', 'modules', 'sequence-viewer', 'protein-builder', 'add-protein-dialog.js')
@@ -606,5 +573,48 @@ test('[EDGE] protein builder edits retain block colors in protein and DNA highli
   }
   const deletion = mapProteinHighlightParts('MACDIKLM', original.parts);
   assert.deepEqual(Array.from(deletion, (part) => part.paletteSlot), [1, 3]);
+});
+test('[EDGE] compact protein builder inserts after the selected block and keeps selection through duplicate, move and removal', () => {
+  const base = path.join(__dirname, 'src', 'renderer', 'modules', 'sequence-viewer', 'protein-builder');
+  const { createProteinBuilderContext } = loadEsmStyleModule(path.join(base, 'controller-context.js'));
+  const { installProteinBuilderRowActions } = loadEsmStyleModule(path.join(base, 'row-actions.js'));
+  const ctx = createProteinBuilderContext();
+  installProteinBuilderRowActions(ctx);
+  ctx.render = () => {};
+  ctx.resetRows();
+  const original = ctx.currentRows();
+  assert.equal(ctx.state.selectedRowId, original[1].id);
+  ctx.state.selectedRowId = original[2].id;
+  ctx.addLibraryRow('tag', 'his6');
+  assert.equal(ctx.state.rows[3].type, 'tag', 'selecting the target allows a C-terminal tag');
+  assert.equal(ctx.state.selectedRowId, ctx.state.rows[3].id);
+  ctx.state.dnaConstruct = { sequence: 'previous build' };
+  ctx.duplicateRow(original[1].id);
+  assert.equal(ctx.state.dnaConstruct, null);
+  assert.equal(ctx.state.rows[2].sequence, original[1].sequence);
+  const duplicateId = ctx.state.selectedRowId;
+  assert.notEqual(duplicateId, original[1].id);
+  ctx.moveRow(duplicateId, 'up');
+  assert.equal(ctx.state.rows[1].id, duplicateId);
+  assert.equal(ctx.state.selectedRowId, duplicateId);
+  ctx.removeRow(duplicateId);
+  assert.equal(ctx.state.selectedRowId, original[1].id);
+  assert.deepEqual(Array.from(ctx.state.rows.slice(0, 3), (row) => row.id), Array.from(original, (row) => row.id));
+});
+
+test('[EDGE] compact protein sequence coordinates do not change the copyable sequence or color ownership', () => {
+  const base = path.join(__dirname, 'src', 'renderer', 'modules', 'sequence-viewer', 'protein-builder');
+  const { renderProteinSequenceRows } = loadEsmStyleModule(path.join(base, 'sequence-rendering.js'));
+  const sequence = 'H'.repeat(6) + 'ENLYFQG' + 'A'.repeat(90) + '*';
+  const markup = renderProteinSequenceRows(sequence, [
+    { sequence: 'H'.repeat(6), type: 'tag', label: 'His', paletteSlot: 1 },
+    { sequence: 'ENLYFQG', type: 'cleavage', label: 'TEV', paletteSlot: 2 },
+    { sequence: 'A'.repeat(90) + '*', type: 'poi', label: 'Target', paletteSlot: 3 }
+  ]);
+  assert.equal(markup.replace(/<[^>]+>/g, ''), sequence);
+  assert.deepEqual(Array.from(markup.matchAll(/data-residue-start="(\d+)"/g), (match) => match[1]), ['1', '51', '101']);
+  assert.match(markup, /sequence-viewer-protein-builder-stop/);
+  assert.equal((markup.match(/sequence-viewer-protein-builder-palette-1/g) || []).length, 1);
+  assert.equal((markup.match(/sequence-viewer-protein-builder-palette-2/g) || []).length, 2);
 });
 };

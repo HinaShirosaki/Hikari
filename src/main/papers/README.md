@@ -7,8 +7,8 @@ callers use it:
 
 - the **Papers** workspace, through the storage IPC (`storage:transform-paper-pdf`,
   `storage:discover-papers`) and the direct-LLM modules;
-- the **agent**, through the tool executors registered in
-  `src/main/agent/tools/register-agent-tool-executors.js` and the MCP tools in
+- the **agent**, through the fixed app backends in
+  `src/main/agent/mcp-contract/app-services/research.js` and the MCP tools in
   `store/intake/mcp/`.
 
 Agent code injects these runtimes; it must not reimplement them. Code here may
@@ -53,9 +53,9 @@ canceled.
 
 This is a host-owned browser helper, not an installable workspace plugin;
 sandboxed workspace plugins do not get access to publisher DOM or cookies.
-`node tests/paper-browser-auto-download-selfcheck.js` checks cancellation,
+`node tests/selfchecks/paper-browser-auto-download-selfcheck.js` checks cancellation,
 cleanup, and invalid files. `node node_modules/electron/cli.js
-tests/paper-browser-auto-download-electron.cjs` checks real browser downloads
+tests/qa/paper-browser-auto-download-electron.cjs` checks real browser downloads
 against local publisher fixtures using a disposable profile and storage.
 
 ## Intake

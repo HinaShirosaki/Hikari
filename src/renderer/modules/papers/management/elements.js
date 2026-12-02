@@ -11,6 +11,7 @@ function getPapersElements(doc = null) {
     paperList: getById('paper-list'),
     papersView: getById('papers-view'),
     papersLibraryRail: getById('papers-library-rail'),
+    papersLibrarySearchInput: getById('papers-library-search'),
     papersLibraryCount: getById('papers-library-count'),
     paperUploadTrigger: getById('paper-upload-trigger'),
     paperFolderSelection: getById('paper-folder-selection'),

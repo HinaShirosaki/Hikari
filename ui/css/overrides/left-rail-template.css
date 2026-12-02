@@ -71,6 +71,21 @@
   padding-right: var(--app-left-rail-padding-inline, 16px);
 }
 
+.left-rail-template__search {
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+
+.left-rail-template__search input[type='search'] {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.25rem;
+  margin: 0;
+  border-radius: 0.625rem;
+  font-size: var(--text-sm);
+}
+
 .left-rail-template__scroll {
   min-width: 0;
   min-height: 0;

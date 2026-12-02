@@ -15,6 +15,10 @@ export function createAnalysisService(registry) {
   }
 
   return {
+    openFlowForNotebook: (payload) => {
+      registry.get('pluginBridge').queueNotebookFlow(payload);
+      registry.get('showView')('plugin-flow-cytometry-view');
+    },
     // Queue before showing the view. Throws if no Gel frame is registered yet;
     // a frame still starting up pulls the queued page once its workspace is ready.
     openGelForNotebook: (payload) => {

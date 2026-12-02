@@ -61,7 +61,10 @@ export function projectFolderPath(projectName) {
 // Project/<project>/Notebook/<protocol>__<entryId>
 export function notebookPageFolderPath(entry) {
   const pageName = entry?.protocolName || entry?.experimentName;
-  return `${projectFolderPath(entry?.projectName)}/Notebook/${namedFolder(pageName, 'Notebook_Page', entry?.id, 'page')}`;
+  const cloning = entry?.cloningContext;
+  const group = cloning?.designId
+    ? `/Cloning/${namedFolder(cloning.name, 'Cloning', cloning.designId, 'design')}` : '';
+  return `${projectFolderPath(entry?.projectName)}/Notebook${group}/${namedFolder(pageName, 'Notebook_Page', entry?.id, 'page')}`;
 }
 
 export function protocolFolderPath(protocol) {

@@ -817,7 +817,7 @@ folder to a **first-class module** wired into the codebase:
 - `files verbs stay inside the plugin folder` — writes and reads round-trip
   under `Plugins/<id>/`, while `..`, absolute paths, drive letters, backslashes,
   and null bytes are all refused without touching the filesystem.
-- `gel-plugin-selfcheck` ([`tests/`](../../tests/gel-plugin-selfcheck.mjs)) —
+- `gel-plugin-selfcheck` ([`tests/`](../../tests/selfchecks/gel-plugin-selfcheck.mjs)) —
   runs the internal Gel plugin's own analysis pipeline and checks its manifest,
   bundled definition, and source-owned folder contract. The Gel UI suites in
   `tests/suites/edge/bio-tools-and-gel-suite/` run against that same copy, since
@@ -852,7 +852,7 @@ folder to a **first-class module** wired into the codebase:
 The newer layout and host-UI pieces have focused unit tests outside `npm test`:
 
 ```bash
-node --test tests/plugin-icon.test.mjs tests/plugin-left-rail.test.mjs tests/plugin-workspace-tools.test.mjs tests/plugin-context-actions.test.mjs tests/plugin-history.test.mjs
+node --test tests/selfchecks/plugin-icon.test.mjs tests/selfchecks/plugin-left-rail.test.mjs tests/selfchecks/plugin-workspace-tools.test.mjs tests/selfchecks/plugin-context-actions.test.mjs tests/selfchecks/plugin-history.test.mjs
 ```
 
 They cover icon confinement and markup safety, per-plugin rail folding,
@@ -869,15 +869,15 @@ through [`test.js`](../../test.js)); copyable-client, Gel folder, and
 for the host API, and open the bundled Gel plugin for a production-sized served
 plugin. [Figura](https://github.com/HinaShirosaki/Figura)
 exercises the agent, workspace-tool, and context-action verbs;
-`node node_modules/electron/cli.js tests/scientific-illustration-electron.cjs`
+`node node_modules/electron/cli.js tests/qa/scientific-illustration-electron.cjs`
 drives it end to end, including the shared toolbar and source actions.
 
-`node tests/plugin-boundaries-selfcheck.mjs` covers origin revocation, service
+`node tests/selfchecks/plugin-boundaries-selfcheck.mjs` covers origin revocation, service
 message routing, notebook fields, storage rollback, real filesystem symlinks,
 server replacement, and that no origin is served before it has been emptied. It
 needs loopback networking.
 
-`node node_modules/electron/cli.js tests/plugin-runtime-electron.cjs` runs a
+`node node_modules/electron/cli.js tests/qa/plugin-runtime-electron.cjs` runs a
 hidden Electron window with a temporary profile and the real preload. It checks
 local asset loading, host isolation, navigation grants, loopback-origin
 clearing, file IPC, notebook and storage persistence, headless conversion, and
@@ -885,8 +885,8 @@ a tool plugin reading `chemicals.list` from its Tools panel. It never opens
 user data.
 
 Two more Electron runs drive the real Settings UI:
-`tests/settings-plugins-electron.cjs` covers folder and GitHub installs (a
+`tests/qa/settings-plugins-electron.cjs` covers folder and GitHub installs (a
 permissioned GitHub plugin starts off), Remove, and the Reload App
-unsaved-changes guard; `tests/plugin-settings-electron.cjs` covers the
+unsaved-changes guard; `tests/qa/plugin-settings-electron.cjs` covers the
 Preferences form, persistence, and live `settings.changed` delivery. Run each
 with `node node_modules/electron/cli.js <file>`.

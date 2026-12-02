@@ -125,11 +125,43 @@
   color: var(--theme-text-muted);
 }
 
-.agent-chat-history .agent-chat-item.is-error {
-  padding: var(--space-14) var(--space-16);
-  border-left: .1875rem solid var(--theme-danger);
-  background: var(--theme-surface-subtle);
-  border-radius: .5rem;
+.agent-chat-item .agent-chat-error {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-10);
+  width: 100%;
+  max-width: 42rem;
+  box-sizing: border-box;
+  padding: var(--space-12) var(--space-14);
+  border: .0625rem solid var(--theme-danger-line);
+  border-radius: .65rem;
+  background: color-mix(in srgb, var(--theme-danger) 4%, var(--theme-surface));
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.agent-chat-error .agent-chat-error-icon {
+  width: 1rem;
+  height: 1rem;
+  margin-top: .15rem;
+  color: var(--theme-danger);
+}
+
+.agent-chat-error-content { min-width: 0; }
+.agent-chat-error-title {
+  display: block;
+  color: var(--theme-danger-ink);
+  font-weight: 600;
+}
+.agent-chat-error-description {
+  margin: var(--space-4) 0 0;
+  color: var(--theme-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.agent-chat-error .agent-message-actions {
+  margin: -.2rem -.3rem 0 0;
 }
 
 .agent-message-actions { display: flex; gap: .3rem; margin-top: .65rem; }

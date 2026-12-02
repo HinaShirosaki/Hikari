@@ -484,7 +484,7 @@ test('[EDGE] builder cloning notebook page uses a thermocycle protocol and prefi
     path.join(__dirname, 'src', 'renderer', 'modules', 'sequence-viewer', 'protein-builder-cloning-notebook.js')
   );
   const state = {
-    projects: [],
+    projects: [{ id: 'cloning-project', name: 'Cloning research' }],
     protocols: [],
     notebookEntries: []
   };
@@ -496,6 +496,7 @@ test('[EDGE] builder cloning notebook page uses a thermocycle protocol and prefi
     + 'CTCAGAAACAGAACTCGGGTAATTTTGACAGGTCACGCAGAGGC';
   const insertSequence = 'ATGCGTACGATCCGATGCTAGCTACGATCGTACCTGACTGATCGTAGCTAGCATGCTACGATCG';
   const created = notebookAdapter.createProteinBuilderCloningNotebookPage({
+    project: { id: 'cloning-project', name: 'Cloning research' },
     state,
     ...createRecordServices(state),
     persist: () => {

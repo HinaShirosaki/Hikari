@@ -1,5 +1,8 @@
 // Simplified Chinese preview. Missing entries use the English catalog.
 export const workflowSimplifiedChinese = Object.freeze({
+  "step.run": "运行",
+  "step.startRun": "开始运行",
+  "step.assignedTo": "负责人",
   "nav.templates": "工作流程模板",
   "nav.editor": "模板编辑器",
   "nav.back": "返回首页",

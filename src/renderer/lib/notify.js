@@ -95,6 +95,7 @@ export function showTransientNotice(message, { type = 'success', durationMs = 50
     }
   }
   toast.textContent = text;
+  toast.setAttribute('data-notice-type', type);
   // The day theme's danger/success, fixed: a toast floats over every theme and
   // keeps white text, so it cannot follow night's light status colors.
   toast.style.background = type === 'error'

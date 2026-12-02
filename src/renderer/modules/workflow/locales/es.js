@@ -1,5 +1,8 @@
 // Spanish preview. Missing entries use the English catalog.
 export const workflowSpanish = Object.freeze({
+  "step.run": "Ejecución",
+  "step.startRun": "Iniciar ejecución",
+  "step.assignedTo": "Asignado a",
   "nav.templates": "Plantillas de flujos de trabajo",
   "nav.editor": "Editor de plantillas",
   "nav.back": "Volver al inicio",

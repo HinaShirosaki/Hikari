@@ -3,6 +3,16 @@ import "../localization.js";
 const i18nUi = createPresentation("notebook");
 import { notebookText } from '../localization.js';
 
+// Search words can appear in any order; accents and punctuation do not block a match.
+export function filterProtocolsBySearch(protocols = [], query = '') {
+  const normalize = value => String(value || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ');
+  const words = normalize(query).trim().split(/\s+/).filter(Boolean);
+  return protocols.filter(protocol => {
+    const name = normalize(protocol?.name);
+    return words.every(word => name.includes(word));
+  });
+}
+
 // Most-used protocols first, most recently used breaking ties, then by name —
 // so the protocol a student runs every week is at the top of the list.
 export function rankProtocolsByUsage(protocols = [], entries = []) {
@@ -69,12 +79,11 @@ export function createDropdownRenderer({
     const projectId = projectSelect?.value || '';
     const selected = preferredProtocolId || protocolSelect.value;
     const hasProject = Boolean(projects.find((item) => item.id === projectId));
-    const searchTerm = String(protocolSearchInput?.value || '').trim().toLowerCase();
+    const searchTerm = String(protocolSearchInput?.value || '');
     const optionMarkup = [`<option value="" data-i18n="notebook.experiment.selectProtocol">${notebookText('experiment.selectProtocol')}</option>`];
     const selectedProtocol = protocols.find((item) => item.id === selected) || null;
     const filteredProtocols = hasProject
-      ? rankProtocolsByUsage(protocols, getNotebookEntries() || [])
-        .filter((protocol) => String(protocol.name || '').toLowerCase().includes(searchTerm))
+      ? filterProtocolsBySearch(rankProtocolsByUsage(protocols, getNotebookEntries() || []), searchTerm)
       : [];
 
     if (

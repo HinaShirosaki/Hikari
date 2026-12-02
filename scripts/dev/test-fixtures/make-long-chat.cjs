@@ -123,12 +123,6 @@ const turns = [
     codex('HTML artifact rendered.', [['tool', 'html_output completed']], { html_artifacts: [html(`Dose response explorer ${n}`, doseResponseHtml(n), 'Synthetic points; curve is a 4PL model.', 20)] })],
   n => ['Render the 96-well OD600 readout as a plate map.', 'Hover any well for its OD600 value. Row H is consistently low — likely an edge-evaporation effect.',
     codex('HTML artifact rendered.', [['tool', 'html_output completed']], { html_artifacts: [html(`Plate map ${n}`, plateHtml(n), '', 24)] })],
-  n => ['Run a quick analysis on the qPCR Cts and plot the fold changes.', 'Analysis done in the Python sandbox. KD-A reaches ~80% knockdown; KD-B ~65%.', {
-    result_analysis: { tool_trace: [{ tool_name: 'python-sandbox', round: 1, status: 'completed', run_id: `py-${n}`, stdout: 'mean ΔΔCt: KD-A 2.31, KD-B 1.52\n', render_outputs: [
-      { type: 'text', title: 'Summary', format: 'text/markdown', content: '| Condition | ΔΔCt | Knockdown |\n|---|---:|---:|\n| KD-A | 2.31 | 79.8% |\n| KD-B | 1.52 | 65.1% |' },
-      { type: 'text', title: 'Stats', format: 'application/json', content: JSON.stringify({ ttest: { t: 6.21, p: 0.0034 }, n: 3, run: n }) },
-      { type: 'image', title: 'Fold change heatmap', mime_type: 'image/png', data_base64: heatmapPng.split(',')[1], path: `outputs/fold-${n}.png` }] }] }
-  }],
   n => ['Where can I buy more RNAiMAX and Opti-MEM?', 'Three options with current list prices:', { purchase_recommendation: { items: [
     { title: 'Lipofectamine RNAiMAX 1.5 mL', vendor: 'Thermo Fisher', price_text: '$642.00', image_url: svgThumb(210, 'RNAiMAX'), product_url: 'https://www.thermofisher.com/order/catalog/product/13778150' },
     { title: 'Opti-MEM I Reduced Serum 500 mL', vendor: 'Thermo Fisher', price_text: '$48.50', image_url: svgThumb(20, 'Opti-MEM'), product_url: 'https://www.thermofisher.com/order/catalog/product/31985070' },

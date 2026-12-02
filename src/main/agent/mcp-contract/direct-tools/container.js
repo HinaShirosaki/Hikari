@@ -1,16 +1,11 @@
 'use strict';
 
-const {
-  AGENT_TOOL_CALL_CATALOG,
-  normalizeToolArgumentsPayload
-} = require('../../tools/agent-tool-loading.js');
+const { validateMcpToolArguments } = require('../validation.js');
 const {
   asArray,
-  buildWriteToolAnnotations,
   cleanText,
   cloneJson,
   compactObject,
-  ensureObject,
   resolveDirectToolPayload,
   resolveDirectToolOk,
   runAppTool
@@ -28,32 +23,10 @@ const CONTAINER_SUCCESS_STATUSES = Object.freeze([
   'cleared'
 ]);
 
-const CONTAINER_MCP_TOOL = Object.freeze({
-  name: 'container',
-  description: 'Use when an exact string or number should be held for later calculations, copied, reused, or edited by position in the current run. Store, name, list, read, update, and position-edit temporary containers, with optional source provenance. Returns short runtime IDs such as 1, 2, or 3. Physical sample containers use inventory_lookup; durable cross-chat preferences use memory.',
-  annotations: buildWriteToolAnnotations('Container'),
-  inputSchema: cloneJson(AGENT_TOOL_CALL_CATALOG.container?.input_schema, {
-    type: 'object',
-    additionalProperties: false,
-    required: ['action'],
-    properties: {
-      action: {
-        type: 'string',
-        enum: ['create', 'read', 'list', 'update', 'replace_range', 'rename', 'delete', 'clear']
-      }
-    }
-  })
-});
+const CONTAINER_MCP_TOOL = Object.freeze(require('./schemas/container.json'));
 
 async function callContainer(input = {}, context = {}, deps = {}) {
-  const normalized = normalizeToolArgumentsPayload({
-    tool_calls: [{
-      tool_name: 'container',
-      arguments: ensureObject(input)
-    }]
-  }, {
-    selectedToolNames: ['container']
-  });
+  const normalized = validateMcpToolArguments(CONTAINER_MCP_TOOL, input);
   if (!normalized.ok) {
     return {
       ok: false,
@@ -67,7 +40,7 @@ async function callContainer(input = {}, context = {}, deps = {}) {
   const result = await runAppTool({
     runTool: deps.runTool,
     toolId: 'container',
-    args: normalized.payload.tool_calls[0].arguments,
+    args: normalized.arguments,
     context
   });
   const payload = resolveDirectToolPayload(result);

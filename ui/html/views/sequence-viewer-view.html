@@ -38,7 +38,7 @@
                       <button id="sequence-viewer-library-filter-saved" class="sequence-viewer-library-switch-btn sequence-viewer-library-switch-btn-active" type="button" data-i18n="dna.ui.saved">Saved</button>
                       <button id="sequence-viewer-library-filter-temporary" class="sequence-viewer-library-switch-btn" type="button" data-i18n="dna.ui.unsaved">Unsaved</button>
                     </div>
-                    <button id="sequence-viewer-primer-library-open" class="ghost-btn sequence-viewer-primer-library-open-btn" type="button" aria-label="Open Primer Library" title="Primer Library" aria-haspopup="dialog" data-i18n-aria-label="dna.ui.openPrimerLibrary" data-i18n-title="dna.ui.primerLibrary" data-i18n="dna.ui.primers">Primers</button>
+                    <button id="sequence-viewer-primer-library-open" class="ghost-btn sequence-viewer-primer-library-open-btn" type="button" aria-label="Open Primer Library" title="Primer library" aria-haspopup="dialog" data-i18n-aria-label="dna.ui.openPrimerLibrary" data-i18n-title="dna.ui.primerLibrary" data-i18n="dna.ui.primers">Primers</button>
                   </div>
                   <input
                     id="sequence-viewer-library-search-input"
@@ -103,7 +103,7 @@
             <div class="form-actions sequence-viewer-protein-builder-toolbar-actions">
               <button id="sequence-viewer-protein-builder-cancel-vector-btn" type="button" class="ghost-btn" hidden data-i18n="dna.ui.cancelVectorInsert">Cancel Vector Insert</button>
               <button id="sequence-viewer-protein-builder-insert-vector-btn" type="button" class="primary-btn" hidden><span data-i18n="dna.ui.insertIntoVector">Insert Into Vector</span> <span aria-hidden="true">&rarr;</span></button>
-              <button id="sequence-viewer-protein-builder-assemble-btn" type="button" class="primary-btn"><span data-i18n="dna.ui.assemblePlasmid">Assemble Plasmid</span> <span aria-hidden="true">&rarr;</span></button>
+              <button id="sequence-viewer-protein-builder-assemble-btn" type="button" class="primary-btn"><span data-i18n="dna.ui.assemblePlasmid">Assemble plasmid</span> <span aria-hidden="true">&rarr;</span></button>
             </div>
           </div>
 
@@ -111,21 +111,12 @@
             <div class="sequence-viewer-protein-builder-grid left-rail-template">
               <aside class="sequence-viewer-protein-builder-sidebar app-left-rail left-rail-template__rail left-rail-template__rail--pinned" data-sync-left-rail>
                 <div class="sequence-viewer-protein-builder-sidebar-pinned left-rail-template__pinned">
-                <section class="sequence-viewer-protein-builder-panel">
-                  <form id="sequence-viewer-protein-builder-form" class="stack-form sequence-viewer-protein-builder-controls" autocomplete="off">
-                    <label>
-                      <span data-i18n="dna.ui.constructName">Construct Name</span>
-                      <input id="sequence-viewer-protein-builder-name" placeholder="Suggested from the N-to-C block order" data-i18n-placeholder="dna.ui.suggestedFromTheNToC" />
-                    </label>
-                  </form>
-                </section>
+                  <h4 data-i18n="dna.ui.commonBlocks">Common Blocks</h4>
+                  <input id="sequence-viewer-protein-builder-block-search" type="search" placeholder="Search common blocks" aria-label="Search common blocks" data-i18n-placeholder="dna.builder.searchBlocks" data-i18n-aria-label="dna.builder.searchBlocks" />
                 </div>
 
                 <div class="sequence-viewer-protein-builder-sidebar-scroll left-rail-template__scroll">
                 <section class="sequence-viewer-protein-builder-panel">
-                  <div class="result-card-head">
-                    <h4 data-i18n="dna.ui.commonBlocks">Common Blocks</h4>
-                  </div>
                   <div id="sequence-viewer-protein-builder-common-blocks" class="sequence-viewer-protein-builder-common-blocks">
                     <p class="small-note" data-i18n="dna.ui.loadingBlockLibrary">Loading block library.</p>
                   </div>
@@ -168,6 +159,12 @@
               </aside>
 
               <div class="sequence-viewer-protein-builder-main left-rail-template__main">
+                <form id="sequence-viewer-protein-builder-form" class="stack-form sequence-viewer-protein-builder-controls sequence-viewer-protein-builder-name-panel" autocomplete="off">
+                  <label>
+                    <span data-i18n="dna.ui.constructName">Construct Name</span>
+                    <input id="sequence-viewer-protein-builder-name" placeholder="Suggested from the N-to-C block order" data-i18n-placeholder="dna.ui.suggestedFromTheNToC" />
+                  </label>
+                </form>
                 <section class="sequence-viewer-protein-builder-panel sequence-viewer-protein-builder-workflow-panel">
                   <div class="result-card-head">
                     <div class="sequence-viewer-protein-builder-section-title">
@@ -185,8 +182,10 @@
                   <div class="result-card-head">
                     <h4 data-i18n="dna.ui.assembledSequence">Assembled Sequence</h4>
                     <div class="sequence-viewer-protein-builder-sequence-head-actions">
+                      <span id="sequence-viewer-protein-builder-sequence-warning" class="sequence-viewer-protein-builder-sequence-warning small-note" role="status" hidden></span>
                       <span id="sequence-viewer-protein-builder-sequence-edited" class="small-note" hidden data-i18n="dna.ui.handEdited">Hand-edited</span>
                       <button id="sequence-viewer-protein-builder-sequence-reset-btn" type="button" class="ghost-btn" hidden data-i18n="dna.ui.resetToChain">Reset to chain</button>
+                      <button id="sequence-viewer-protein-builder-sequence-edit-btn" type="button" class="ghost-btn" data-i18n="dna.full.194b2e52">Edit sequence</button>
                       <button id="sequence-viewer-protein-builder-copy-protein-btn" type="button" class="ghost-btn sequence-viewer-protein-builder-copy-btn" aria-label="Copy protein sequence" title="Copy protein sequence" disabled data-i18n-aria-label="dna.ui.copyProteinSequence" data-i18n-title="dna.ui.copyProteinSequence">
                         <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false">
                           <rect x="8" y="8" width="11" height="11" rx="1.75"></rect>
@@ -219,19 +218,9 @@
                   </div>
                 </section>
 
-                <section class="sequence-viewer-protein-builder-panel sequence-viewer-protein-builder-sequence-panel">
+                <section class="sequence-viewer-protein-builder-panel sequence-viewer-protein-builder-sequence-panel sequence-viewer-protein-builder-dna-panel">
                   <div class="result-card-head">
-                    <div class="sequence-viewer-protein-builder-dna-title">
-                      <h4 data-i18n="dna.ui.dnaBuild">DNA Build</h4>
-                      <label class="sequence-viewer-protein-builder-codon-usage">
-                        <span data-i18n="dna.ui.codonUsage">Codon usage</span>
-                        <select id="sequence-viewer-protein-builder-codon-usage" aria-label="Codon usage table" data-i18n-aria-label="dna.full.943fdeb3"></select>
-                      </label>
-                      <label class="sequence-viewer-inline-toggle" title="Replace the stored coding DNA with a reverse-translated sequence using the selected codon-usage table." data-i18n-title="dna.ui.replaceTheStoredCodingDnaWith">
-                        <input id="sequence-viewer-protein-builder-feature-codon-optimize" type="checkbox" />
-                        <span data-i18n="dna.ui.codonOptimize">Codon-optimize</span>
-                      </label>
-                    </div>
+                    <h4 data-i18n="dna.ui.dnaBuild">DNA Build</h4>
                     <div class="sequence-viewer-protein-builder-sequence-head-actions">
                       <button id="sequence-viewer-protein-builder-build-dna-btn" type="button" class="ghost-btn" data-i18n="dna.ui.buildDnaSequence">Build DNA Sequence</button>
                       <button id="sequence-viewer-protein-builder-copy-dna-btn" type="button" class="ghost-btn sequence-viewer-protein-builder-copy-btn" aria-label="Copy DNA sequence" title="Copy DNA sequence" disabled data-i18n-aria-label="dna.ui.copyDnaSequence" data-i18n-title="dna.ui.copyDnaSequence">
@@ -243,10 +232,18 @@
                       </button>
                     </div>
                   </div>
-                  <span id="sequence-viewer-protein-builder-dna-meta" class="small-note"><span data-i18n="dna.full.c27422e6">DNA build not run yet.</span></span>
-                  <div id="sequence-viewer-protein-builder-dna-sequence" class="sequence-block">
-                    <p class="small-note" data-i18n="dna.ui.clickBuildDnaSequenceToGenerate">Click Build DNA Sequence to generate a coding sequence for the current chain.</p>
+                  <div class="sequence-viewer-protein-builder-dna-title">
+                    <label class="sequence-viewer-protein-builder-codon-usage">
+                      <span data-i18n="dna.ui.codonUsage">Codon usage</span>
+                      <select id="sequence-viewer-protein-builder-codon-usage" aria-label="Codon usage table" data-i18n-aria-label="dna.full.943fdeb3"></select>
+                    </label>
+                    <label class="sequence-viewer-inline-toggle" title="Replace the stored coding DNA with a reverse-translated sequence using the selected codon-usage table." data-i18n-title="dna.ui.replaceTheStoredCodingDnaWith">
+                      <input id="sequence-viewer-protein-builder-feature-codon-optimize" type="checkbox" />
+                      <span data-i18n="dna.ui.codonOptimize">Codon-optimize</span>
+                    </label>
                   </div>
+                  <span id="sequence-viewer-protein-builder-dna-meta" class="small-note"><span data-i18n="dna.full.c27422e6">DNA build not run yet.</span></span>
+                  <div id="sequence-viewer-protein-builder-dna-sequence" class="sequence-block" hidden></div>
                 </section>
               </div>
             </div>
@@ -255,7 +252,7 @@
           <div id="sequence-viewer-protein-builder-add-protein-overlay" class="app-dialog-overlay app-dialog-overlay--center" hidden>
             <form id="sequence-viewer-protein-builder-add-protein-form" class="sequence-viewer-protein-builder-add-protein-dialog app-dialog-surface" role="dialog" aria-modal="true" autocomplete="off" aria-labelledby="sequence-viewer-protein-builder-add-protein-title">
               <div class="app-dialog-head">
-                <h4 id="sequence-viewer-protein-builder-add-protein-title"><span data-i18n="dna.full.5698868b">Add Protein</span></h4>
+                <h4 id="sequence-viewer-protein-builder-add-protein-title"><span data-i18n="dna.full.237541eb">Add protein</span></h4>
                 <button id="sequence-viewer-protein-builder-add-protein-close-btn" type="button" class="app-dialog-close-btn" aria-label="Close Add Protein window" title="Close" data-i18n-aria-label="dna.ui.closeAddProteinWindow" data-i18n-title="dna.ui.close"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
               </div>
               <fieldset id="sequence-viewer-protein-builder-add-protein-source" class="sequence-viewer-protein-builder-source-field">
@@ -306,8 +303,8 @@
               </label>
               <p id="sequence-viewer-protein-builder-add-protein-validation" class="small-note" role="status" aria-live="polite" hidden></p>
               <div class="form-actions sequence-viewer-protein-builder-add-protein-actions">
-                <button id="sequence-viewer-protein-builder-add-protein-confirm-btn" type="submit" class="primary-btn" disabled><span data-i18n="dna.full.97d8a44">Add to Chain</span></button>
                 <button id="sequence-viewer-protein-builder-add-protein-cancel-btn" type="button" class="ghost-btn" data-i18n="dna.ui.cancel">Cancel</button>
+                <button id="sequence-viewer-protein-builder-add-protein-confirm-btn" type="submit" class="primary-btn" disabled><span data-i18n="dna.full.6147afa4">Add to chain</span></button>
               </div>
             </form>
           </div>
@@ -315,7 +312,7 @@
           <div id="sequence-viewer-protein-builder-assembly-overlay" class="sequence-viewer-backbone-dialog-overlay app-dialog-overlay app-dialog-overlay--top" hidden>
             <div class="sequence-viewer-backbone-dialog app-dialog-surface" role="dialog" aria-modal="true" aria-labelledby="sequence-viewer-protein-builder-assembly-title">
               <div class="sequence-viewer-backbone-dialog-head app-dialog-head">
-                <h4 id="sequence-viewer-protein-builder-assembly-title" data-i18n="dna.ui.assemblePlasmid">Assemble Plasmid</h4>
+                <h4 id="sequence-viewer-protein-builder-assembly-title" data-i18n="dna.ui.assemblePlasmid">Assemble plasmid</h4>
                 <button id="sequence-viewer-protein-builder-assembly-close-btn" type="button" class="app-dialog-close-btn" aria-label="Close stored backbone selector" title="Close" data-i18n-aria-label="dna.ui.closeStoredBackboneSelector" data-i18n-title="dna.ui.close"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
               </div>
 
@@ -340,8 +337,8 @@
               </div>
 
               <div class="form-actions">
-                <button id="sequence-viewer-protein-builder-assembly-apply-btn" type="button" class="primary-btn" hidden><span data-i18n="dna.ui.nextStep">Next Step</span> <span aria-hidden="true">&rarr;</span></button>
                 <button id="sequence-viewer-protein-builder-assembly-cancel-btn" type="button" class="ghost-btn" data-i18n="dna.ui.cancel">Cancel</button>
+                <button id="sequence-viewer-protein-builder-assembly-apply-btn" type="button" class="primary-btn" hidden><span data-i18n="dna.ui.nextStep">Next step</span> <span aria-hidden="true">&rarr;</span></button>
               </div>
             </div>
           </div>
@@ -361,7 +358,7 @@
             >
               <div class="app-dialog-head">
                 <div>
-                  <h3 id="sequence-viewer-new-title" data-i18n="dna.ui.newDnaSequence">New DNA Sequence</h3>
+                  <h3 id="sequence-viewer-new-title" data-i18n="dna.ui.newDnaSequence">New DNA sequence</h3>
                   <p id="sequence-viewer-new-description" class="small-note" data-i18n="dna.ui.pasteADnaSequenceOrA">Paste a DNA sequence or a supported sequence record.</p>
                 </div>
                 <button id="sequence-viewer-new-close-btn" type="button" class="app-dialog-close-btn" aria-label="Close new sequence dialog" title="Close" data-i18n-aria-label="dna.ui.closeNewSequenceDialog" data-i18n-title="dna.ui.close"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
@@ -384,7 +381,7 @@
               <p id="sequence-viewer-new-status" class="small-note sequence-viewer-new-status" role="status" aria-live="polite" hidden></p>
               <div class="form-actions sequence-viewer-new-actions">
                 <button id="sequence-viewer-new-cancel-btn" type="button" class="ghost-btn" data-i18n="dna.ui.cancel">Cancel</button>
-                <button type="submit" class="primary-btn" data-i18n="dna.ui.loadSequence">Load Sequence</button>
+                <button type="submit" class="primary-btn" data-i18n="dna.ui.loadSequence">Load sequence</button>
               </div>
             </form>
           </div>

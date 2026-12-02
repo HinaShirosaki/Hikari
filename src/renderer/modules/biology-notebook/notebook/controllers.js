@@ -30,6 +30,7 @@ function createNotebookControllers({
   onProjectsChanged,
   onCreateLinkedAssay,
   onCreateLinkedGel,
+  onCreateLinkedFlow,
   onOpenPaper,
   getEditingEntryId,
   getActiveProjectDashboardId,
@@ -125,6 +126,7 @@ function createNotebookControllers({
     getNotebookEntries: () => state.notebookEntries,
     getProjects: () => state.projects,
     getWorkflows: () => state.workflows,
+    getSearchQuery: () => elements.notebookSearchInput?.value || '',
     getEditingEntryId,
     getActiveProjectDashboardId
   });
@@ -190,7 +192,7 @@ function createNotebookControllers({
 
   const linkedWorkActions = createLinkedWorkActions({
     notebookType,
-    ensureEntry: () => ensureNotebookEntryForLinkedWork(),
+    ensureEntry: (...args) => ensureNotebookEntryForLinkedWork(...args),
     getNotebookEntries: () => state.notebookEntries,
     getProtocols: () => state.protocols,
     getGelAnalyses: () => getGelAnalyses(state),
@@ -199,7 +201,8 @@ function createNotebookControllers({
     previewImageLoader,
     resultFileAttachmentLoader,
     onCreateLinkedAssay,
-    onCreateLinkedGel
+    onCreateLinkedGel,
+    onCreateLinkedFlow
   });
 
   const quickSampleController = createNotebookQuickSampleController({

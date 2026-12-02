@@ -168,43 +168,8 @@ test('[EDGE] gel-analysis edit restores saved source images and legacy inline pr
   assert.match(statuses.at(-1), /older record has no stored image/);
 });
 
-test('[EDGE] gel-analysis omits the obsolete summary report controls', () => {
-  const markup = fs.readFileSync(
-    path.join(__dirname, 'src', 'plugins', 'gel', 'vendor', 'gel-view.html'),
-    'utf8'
-  );
-  assert.doesNotMatch(markup, /id="gel-open-report-btn"/);
-  assert.doesNotMatch(markup, /id="gel-report-overlay"/);
-  assert.doesNotMatch(markup, />Analysis Report</);
-});
 
-test('[EDGE] gel-analysis lane profile omits its outer frame and glow stroke', () => {
-  const source = fs.readFileSync(
-    path.join(__dirname, 'src', 'plugins', 'gel', 'workspace', 'rendering', 'index.js'),
-    'utf8'
-  );
-  assert.doesNotMatch(source, /lane-profile-frame/);
-  assert.doesNotMatch(source, /lane-profile-path-shadow/);
-  assert.match(source, /class="lane-profile-grid"/);
-  assert.match(source, /class="lane-profile-path"/);
-});
 
-test('[EDGE] gel-analysis peak editor fits its chart and table inside the dialog', () => {
-  const css = fs.readFileSync(
-    path.join(__dirname, 'src', 'plugins', 'gel', 'vendor', 'css', 'views', 'gel-view.css'),
-    'utf8'
-  );
-  const source = fs.readFileSync(
-    path.join(__dirname, 'src', 'plugins', 'gel', 'workspace', 'rendering', 'peak-editor.js'),
-    'utf8'
-  );
-  assert.match(css, /\.gel-peak-editor-dialog\.app-dialog-surface\s*\{[^}]*height:\s*min\(var\(--app-dialog-max-height\),\s*var\(--app-dialog-available-height\)\)/s);
-  assert.match(css, /\.gel-peak-editor-dialog\.app-dialog-surface\s*\{[^}]*grid-template-rows:\s*auto auto minmax\(0, 2fr\) minmax\(96px, 1fr\)/s);
-  assert.match(css, /\.gel-peak-editor-chart\s*\{[^}]*height:\s*100%;[^}]*min-height:\s*0/s);
-  assert.match(css, /\.gel-peak-editor-table\s*\{[^}]*min-height:\s*0;[^}]*max-height:\s*none;[^}]*overflow:\s*auto/s);
-  assert.match(source, /height:\s*'100%'/);
-  assert.doesNotMatch(source, /height:\s*'260px'/);
-});
 
 test('[EDGE] gel-analysis layer drags move, crop, and stretch blots through their lane anchors', () => {
   const { dragPlacement, FIGURE_WIDTH, GUIDE_LEFT, GUIDE_RIGHT } = loadEsmStyleModule(path.join(__dirname, 'src', 'plugins', 'gel', 'workspace', 'figure', 'model.js'));

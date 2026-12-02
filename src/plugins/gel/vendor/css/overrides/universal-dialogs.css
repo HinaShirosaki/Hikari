@@ -38,8 +38,8 @@ dialog.app-dialog-overlay::backdrop { background: transparent; }
 .app-dialog-surface {
   --app-dialog-width: 920px;
   --app-dialog-max-height: calc(100svh - 36px);
-  --app-dialog-padding: var(--space-18);
-  --app-dialog-gap: var(--space-16);
+  --app-dialog-padding: var(--space-20);
+  --app-dialog-gap: var(--space-20);
   width: min(var(--app-dialog-width), calc(100vw - 32px));
   max-height: min(var(--app-dialog-max-height), var(--app-dialog-available-height));
   min-height: 0;
@@ -49,10 +49,35 @@ dialog.app-dialog-overlay::backdrop { background: transparent; }
   display: grid;
   gap: var(--app-dialog-gap);
   padding: var(--app-dialog-padding);
-  border: 1px solid var(--theme-border);
-  border-radius: 12px;
+  /* Day: the shadow draws the edge. Night re-colors the border below. */
+  border: 1px solid transparent;
+  border-radius: 20px;
   background: var(--theme-surface-elevated);
   box-shadow: 0 24px 58px var(--theme-overlay);
+}
+
+/* Fields and footer buttons take the dialog's softer shape. */
+.app-dialog-surface :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), select, textarea) {
+  border-radius: 10px;
+}
+
+/* Space between fields: about twice the label size, as in the reference design. */
+.app-dialog-surface :is(.stack-form, .form-grid) {
+  gap: var(--space-18);
+}
+
+/* Zero specificity: a view that splits its footer (space-between) still wins. */
+:where(.app-dialog-surface .form-actions) {
+  justify-content: flex-end;
+}
+
+.app-dialog-surface :is(.form-actions, .dialog-actions, .home-dialog-actions) > button:not(.app-dialog-close-btn) {
+  border-radius: 999px;
+}
+
+/* Icon-only buttons carry an aria-label and keep their own square padding. */
+.app-dialog-surface :is(.form-actions, .dialog-actions, .home-dialog-actions) > button:not(.app-dialog-close-btn, [aria-label]) {
+  padding-inline: var(--space-16);
 }
 
 .app-dialog-head {
@@ -70,6 +95,12 @@ dialog.app-dialog-overlay::backdrop { background: transparent; }
 .app-dialog-head h4,
 .app-dialog-head p {
   margin: 0;
+}
+
+.app-dialog-head :is(h2, h3, h4) {
+  font-size: var(--text-xl);
+  font-weight: 500;
+  line-height: 1.3;
 }
 
 button.app-dialog-close-btn {
@@ -139,13 +170,6 @@ button.app-dialog-close-btn--floating {
   background: var(--theme-overlay);
 }
 
-#home-view .home-dialog.app-dialog-surface {
-  --app-dialog-width: 320px;
-  --app-dialog-padding: var(--space-18);
-  --app-dialog-gap: var(--space-12);
-  border-color: var(--home-tile-line);
-}
-
 .chemical-dialog.app-dialog-surface {
   --app-dialog-width: 920px;
 }
@@ -154,48 +178,35 @@ button.app-dialog-close-btn--floating {
 .assay-result-import-dialog.app-dialog-surface {
   --app-dialog-width: 1040px;
   --app-dialog-max-height: calc(100svh - 96px);
-  --app-dialog-padding: var(--space-16);
-  --app-dialog-gap: var(--space-12);
 }
 
 .sequence-viewer-feature-editor.app-dialog-surface {
   --app-dialog-width: 560px;
-  --app-dialog-padding: var(--space-14);
-  --app-dialog-gap: var(--space-12);
 }
 
 .sequence-viewer-sequence-edit-dialog.app-dialog-surface {
   --app-dialog-width: 480px;
-  --app-dialog-padding: var(--space-14);
-  --app-dialog-gap: var(--space-12);
 }
 
 .sequence-viewer-backbone-dialog.app-dialog-surface {
   --app-dialog-width: 1180px;
   --app-dialog-max-height: calc(100svh - 96px);
-  --app-dialog-gap: var(--space-14);
 }
 
 .sequence-viewer-alignment-dialog.app-dialog-surface {
   --app-dialog-width: 760px;
   --app-dialog-max-height: calc(100svh - 96px);
-  --app-dialog-padding: var(--space-16);
-  --app-dialog-gap: var(--space-12);
 }
 
 .protocol-polish-dialog.app-dialog-surface,
 .protocol-generate-input-dialog.app-dialog-surface,
 .protocol-generate-result-dialog.app-dialog-surface {
   --app-dialog-width: 100%;
-  --app-dialog-padding: clamp(18px, 2.5vw, 24px);
-  --app-dialog-gap: var(--space-14);
   width: min(var(--app-dialog-width), 100%);
 }
 
 .unsaved-changes-dialog.app-dialog-surface {
   --app-dialog-width: 440px;
-  --app-dialog-padding: var(--space-20);
-  --app-dialog-gap: var(--space-14);
 }
 
 .unsaved-changes-list {
@@ -254,10 +265,6 @@ body.theme-night .app-dialog-surface {
   background: var(--theme-surface-elevated);
   color: var(--theme-text);
   box-shadow: 0 24px 58px var(--theme-shadow-color-strong);
-}
-
-body.theme-night #home-view .home-dialog.app-dialog-surface {
-  background: var(--theme-accent-wash);
 }
 
 @media (max-width: 720px) {

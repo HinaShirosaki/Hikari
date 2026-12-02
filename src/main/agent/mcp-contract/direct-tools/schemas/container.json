@@ -1,0 +1,77 @@
+{
+  "name": "container",
+  "description": "Use when an exact string or number should be held for later calculations, copied, reused, or edited by position in the current run. Store, name, list, read, update, and position-edit temporary containers, with optional source provenance. Returns short runtime IDs such as 1, 2, or 3. Physical sample containers use sample_lookup; durable cross-chat preferences use memory.",
+  "annotations": {
+    "title": "Container",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+  },
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "action"
+    ],
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "create",
+          "read",
+          "list",
+          "update",
+          "replace_range",
+          "rename",
+          "delete",
+          "clear"
+        ]
+      },
+      "id": {
+        "type": "string",
+        "maxLength": 40
+      },
+      "name": {
+        "type": "string",
+        "maxLength": 160
+      },
+      "new_name": {
+        "type": "string",
+        "maxLength": 160
+      },
+      "value": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 120000
+          },
+          {
+            "type": "number"
+          }
+        ]
+      },
+      "source": {
+        "type": "string",
+        "maxLength": 1200
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50
+      },
+      "start": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "end": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "replacement": {
+        "type": "string",
+        "maxLength": 120000
+      }
+    }
+  }
+}

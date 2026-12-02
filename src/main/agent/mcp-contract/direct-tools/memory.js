@@ -1,9 +1,7 @@
 'use strict';
 
 const { createDirectAppTool } = require('./generic-app-tool.js');
-const memory = createDirectAppTool('memory', {
-  annotations: { title: 'Memory', readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false }
-});
+const memory = createDirectAppTool('memory', require('./schemas/memory.json'));
 
 async function callMemory(input = {}, context = {}, deps = {}) {
   const response = await memory.handler(input, context, deps);

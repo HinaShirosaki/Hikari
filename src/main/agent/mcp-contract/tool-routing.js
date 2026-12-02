@@ -3,7 +3,7 @@
 // One independently selectable route per tool. Keep prerequisite tools out of
 // route text: each remains discoverable when another tool is disabled.
 const HIKARI_MCP_TOOL_ROUTES = Object.freeze({
-  inventory_lookup: 'Find personal samples, proteins or physical containers: "Where is my GFP sample?", "What samples do I have?" Search saved inventory; scratch values and chemical stock are different resources.',
+  sample_lookup: 'Find personal samples, proteins or physical containers: "Where is my GFP sample?", "What samples do I have?" Search saved inventory; scratch values and chemical stock are different resources.',
   chemical_lookup: 'Check local chemical/reagent amounts, CAS, supplier or storage: "Do we have imidazole?", "Where is the NaCl?" A local no-match says nothing about vendor stock.',
   notebook_lookup: 'Find or read saved experimental notes, results or a specific notebook page: "What happened in the last purification?" Retrieve full page detail when needed; report incomplete storage access.',
   notebook_list: 'List notebook titles or pages by project, state or date: "Show all experiments from last week." Follow pagination and access coverage before claiming a complete list; do not use a capped search as a full list.',

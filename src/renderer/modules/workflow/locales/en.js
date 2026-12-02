@@ -1,4 +1,7 @@
 export const workflowEnglish = Object.freeze({
+  "step.run": "Run",
+  "step.startRun": "Start run",
+  "step.assignedTo": "Assigned to",
   "nav.templates": "Workflow Templates",
   "nav.editor": "Template editor",
   "nav.back": "Back to Home",

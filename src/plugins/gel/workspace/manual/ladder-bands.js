@@ -1,6 +1,6 @@
 import { createPresentation } from "../../i18n.mjs";
 const i18nUi = createPresentation("gel");
-import { buildLanesFromManualSegmentation, detectLadderBandRows } from '../analysis/analysis-core.js';
+import { buildLanesFromManualSegmentation, detectLadderBands } from '../analysis/analysis-core.js';
 import { buildQuantificationSignal } from '../analysis/image-processing.js';
 import { getLadderPresetBands } from '../constants.js';
 import { clamp, laneContainsPoint, normalizeManualOverrides } from '../shared.js';
@@ -21,7 +21,7 @@ function createManualLadderBands({
     const points = normalized.ladderBands
       // A molecular weight identifies one ladder band. Re-clicking with the
       // same MW moves that calibration point instead of creating a duplicate.
-      .filter((item) => item.mw !== mw && Math.abs(item.pixelY - pixelY) > 8);
+      .filter((item) => item.mw !== mw && Math.round(item.pixelY) !== Math.round(pixelY));
     points.push({
       pixelY: clamp(Math.round(pixelY), 0, Math.max(0, runtime.currentImage.height - 1)),
       mw
@@ -64,27 +64,26 @@ function createManualLadderBands({
       return;
     }
     const { signal } = buildQuantificationSignal(runtime.currentImage.gray);
-    const rows = detectLadderBandRows({
+    const { bands } = detectLadderBands({
       signal,
       width: runtime.currentImage.width,
       height: runtime.currentImage.height,
       lane,
-      count: standards.length
+      standards
     });
-    if (!rows.length) {
+    if (!bands.length) {
       deps.setStatus(i18nUi.text("No ladder bands detected. Set them by hand with Set MW."));
       return;
     }
-    // ponytail: highest MW migrates least, so rows top-to-bottom pair with the preset
-    // descending. A missed band shifts every label below it, which is what dragging and
-    // Set MW are for; detecting per-band MW from spacing would need a real fit.
+    // The fit assigns preset MWs directly, so a missing interior band does not
+    // shift every lower label. Only measured, supported peaks become markers.
     runtime.manualOverrides = {
       ...overrides,
-      ladderBands: rows.map((row, index) => ({ pixelY: row, mw: standards[index] }))
+      ladderBands: bands
     };
     renderOverrideStatus();
     deps.renderCanvas();
-    deps.setStatus(((rows.length === standards.length ? i18nUi.text("Click the top edge of the target band.") : i18nUi.text("Only {p0} of {p1} preset bands were detected. Check the labels and drag to adjust.", { p0: rows.length, p1: standards.length }))));
+    deps.setStatus(((bands.length === standards.length ? i18nUi.text("Click the top edge of the target band.") : i18nUi.text("Only {p0} of {p1} preset bands were detected. Check the labels and drag to adjust.", { p0: bands.length, p1: standards.length }))));
     deps.onRunAnalysis();
   }
 

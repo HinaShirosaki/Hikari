@@ -6,11 +6,7 @@ const { ensurePathWithinRoot, pathExists } = require('../../../lib/path-safety.j
 const { paperFolderPath, sanitizeFolderName: sanitizeStorageName } = require('../../../../shared/storage-layout.mjs');
 
 function defaultCleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
+  return String(value || '');
 }
 
 function createDownloadId() {

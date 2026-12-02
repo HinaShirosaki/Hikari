@@ -218,6 +218,15 @@ function createLibraryEvents({
   }
 
   function bindEvents() {
+    const renderSearchResults = () => renderLibrarySidebar(libraryState.selectedFolderKey);
+    elements.papersLibrarySearchInput?.addEventListener('input', renderSearchResults);
+    elements.papersLibrarySearchInput?.addEventListener('search', renderSearchResults);
+    elements.papersLibrarySearchInput?.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !elements.papersLibrarySearchInput.value) return;
+      event.preventDefault();
+      elements.papersLibrarySearchInput.value = '';
+      renderSearchResults();
+    });
     elements.paperLinkTypeSelect?.addEventListener('change', renderLinkTargets);
     elements.paperUploadTrigger?.addEventListener('click', onUploadTriggerClick);
     elements.paperPdfInput?.addEventListener('change', onPaperFileChange);

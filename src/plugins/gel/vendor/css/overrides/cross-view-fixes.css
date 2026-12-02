@@ -6,7 +6,7 @@
  * those light colors into night mode. The theme class lives on body.
  */
 body {
-  --app-left-rail-surface: var(--theme-surface-elevated);
+  --app-left-rail-surface: var(--theme-rail-background, var(--theme-surface-elevated));
   --app-left-rail-divider: var(--theme-border);
 }
 .app-left-rail {

@@ -4,11 +4,11 @@
           <div class="chemical-sidebar-stack">
             <section class="chemical-sidebar-section app-left-rail-section">
               <div class="chemical-quick-actions" aria-label="Chemical actions" data-i18n-aria-label="chemicals.action.group">
-                <button type="button" id="chemical-open-add-btn" class="lab-add-icon-btn chemical-action-icon-btn chemical-add-btn" aria-label="Add chemical" data-hover-caption="Add chemical" data-i18n-aria-label="chemicals.action.add" data-i18n-hover-caption="chemicals.action.add">
+                <button type="button" id="chemical-open-add-btn" class="lab-add-icon-btn chemical-action-icon-btn chemical-add-btn" aria-label="Add chemical" data-i18n-aria-label="chemicals.action.add">
                   <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false">
                     <path d="M12 5v14M5 12h14"></path>
                   </svg>
-                  <span class="sr-only" data-i18n="chemicals.action.add">Add chemical</span>
+                  <span data-i18n="chemicals.action.add">Add chemical</span>
                 </button>
                 <button type="button" id="chemical-import-btn" class="ghost-btn chemical-action-icon-btn chemical-import-btn" aria-label="Import chemicals" data-hover-caption="Import chemicals" data-i18n-aria-label="chemicals.action.import" data-i18n-hover-caption="chemicals.action.import">
                   <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false">
@@ -22,14 +22,14 @@
               <input id="chemical-import-file" type="file" accept=".csv,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
               <p id="chemical-import-status" class="small-note chemical-import-status" hidden></p>
               <label class="chemical-search-field">
-                <span data-i18n="chemicals.search.label">Search</span>
-                <input id="chemical-search" type="search" placeholder="Name, CAS, vendor, catalog, location"  data-i18n-placeholder="chemicals.search.placeholder"/>
+                <span class="sr-only" data-i18n="chemicals.search.label">Search</span>
+                <input id="chemical-search" type="search" placeholder="Search chemicals" data-i18n-placeholder="chemicals.search.compactPlaceholder" title="Name, CAS, vendor, catalog, location" data-i18n-title="chemicals.search.placeholder" />
               </label>
             </section>
 
-            <section class="chemical-sidebar-section app-left-rail-section">
+            <section class="chemical-sidebar-section chemical-refine-section app-left-rail-section">
               <label>
-                <span data-i18n="chemicals.filter.location">Filter Location</span>
+                <span data-i18n="chemicals.field.location">Location</span>
                 <select id="chemical-filter-location">
                   <option value="" data-i18n="chemicals.filter.all">All locations</option>
                 </select>
@@ -79,7 +79,7 @@
         <div class="chemical-dialog app-dialog-surface" role="dialog" aria-modal="true" aria-labelledby="chemical-dialog-title">
           <div class="chemical-dialog-head app-dialog-head">
             <div>
-              <h3 id="chemical-dialog-title" data-i18n="chemicals.dialog.add">Add Chemical</h3>
+              <h3 id="chemical-dialog-title" data-i18n="chemicals.dialog.add">Add chemical</h3>
             </div>
             <button type="button" id="chemical-dialog-close-btn" class="app-dialog-close-btn" aria-label="Close chemical dialog" data-hover-caption="Close" data-i18n-aria-label="chemicals.dialog.close" data-i18n-hover-caption="chemicals.action.close"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
           </div>
@@ -127,8 +127,8 @@
               <input id="chemical-expiration" type="date" />
             </label>
             <div class="form-actions chemical-form-actions">
-              <button type="submit" class="primary-btn" title="Save this chemical to the inventory" data-i18n-title="chemicals.action.saveTitle" data-i18n="chemicals.action.save">Save Chemical</button>
               <button type="button" id="chemical-cancel-btn" class="ghost-btn" title="Discard changes and close the dialog" data-i18n-title="chemicals.action.cancelTitle" data-i18n="chemicals.action.cancel">Cancel</button>
+              <button type="submit" class="primary-btn" title="Save this chemical to the inventory" data-i18n-title="chemicals.action.saveTitle" data-i18n="chemicals.action.save">Save chemical</button>
             </div>
           </form>
         </div>

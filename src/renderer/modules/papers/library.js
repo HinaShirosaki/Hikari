@@ -8,7 +8,7 @@ import {
   getVisiblePapersForFolder,
   formatRelativePaperTime
 } from './model.js';
-import { getPaperDisplayTitle } from './pdf-metadata.js';
+import { getPaperDetailsMetadata, getPaperDisplayTitle } from './pdf-metadata.js';
 import { createLibraryFolderMenu } from './library-folder-menu.js';
 import { createLibraryEvents } from './library-events.js';
 import {
@@ -46,17 +46,43 @@ export function createPapersLibraryController(context) {
       libraryState.expandedFolderKeys = new Set(keys);
     }
   });
+  let searchQuery = '';
+  let searchFolderTree = null;
+
+  function getSearchQuery() {
+    return String(elements.papersLibrarySearchInput?.value || '').trim().toLowerCase();
+  }
+
+  function getActiveFolderTree() {
+    const query = getSearchQuery();
+    if (query !== searchQuery) {
+      searchQuery = query;
+      searchFolderTree = query ? createFolderTreeState({ defaultExpanded: true }) : null;
+    }
+    return searchFolderTree || folderTree;
+  }
+
+  function getMatchingPapers(folder) {
+    const papers = getVisiblePapersForFolder(state, folder);
+    const terms = getSearchQuery().split(/\s+/).filter(Boolean);
+    if (!terms.length) return papers;
+    return papers.filter((paper) => {
+      const text = [folder?.name, paper.title, paper.fileName, ...Object.values(getPaperDetailsMetadata(paper))]
+        .filter(Boolean).join(' ').toLowerCase();
+      return terms.every((term) => text.includes(term));
+    });
+  }
 
   function pruneExpandedFolderKeys(folders = []) {
     folderTree.prune((Array.isArray(folders) ? folders : []).map((folder) => folder?.key));
   }
 
   function isFolderExpanded(folderKey = '') {
-    return folderTree.isExpanded(folderKey, true);
+    return getActiveFolderTree().isExpanded(folderKey, true);
   }
 
   function setFolderExpanded(folderKey = '', expanded = false) {
-    folderTree.setExpanded(folderKey, expanded);
+    getActiveFolderTree().setExpanded(folderKey, expanded);
   }
 
   function getCurrentLinkOptions() {
@@ -206,7 +232,7 @@ export function createPapersLibraryController(context) {
   }
 
   function buildPaperTreeListHtml(selectedFolder = getSelectedFolder()) {
-    const visiblePapers = getVisiblePapersForFolder(state, selectedFolder);
+    const visiblePapers = getMatchingPapers(selectedFolder);
     if (!visiblePapers.length) {
       return selectedFolder
         ? `<p class="papers-library-empty">${paperMessage('library.emptyFolder', { folder: selectedFolder.name })}</p>`
@@ -235,7 +261,11 @@ export function createPapersLibraryController(context) {
       return;
     }
 
-    const folders = getLibraryFolders(state);
+    const query = getSearchQuery();
+    const terms = query.split(/\s+/).filter(Boolean);
+    const folders = getLibraryFolders(state).filter((folder) => !query
+      || terms.every((term) => folder.name.toLowerCase().includes(term))
+      || getMatchingPapers(folder).length > 0);
     const paperTreeHtml = buildPaperTreeListHtml(selectedFolder);
     if (elements.paperList) {
       i18nUi.setHtml(elements.paperList, paperTreeHtml);
@@ -244,7 +274,9 @@ export function createPapersLibraryController(context) {
       i18nUi.setText(elements.paperFolderSelection, (selectedFolder ? i18nUi.message("{p0} folder", { p0: selectedFolder.type === 'journal-club' ? 'Journal Club' : 'Project' }) : i18nUi.message("No folder selected")));
     }
     if (!folders.length) {
-      i18nUi.setHtml(elements.journalClubList, '');
+      i18nUi.setHtml(elements.journalClubList, query
+        ? `<p class="papers-library-empty" role="status">${paperMessage('library.noMatches')}</p>`
+        : '');
       return;
     }
 

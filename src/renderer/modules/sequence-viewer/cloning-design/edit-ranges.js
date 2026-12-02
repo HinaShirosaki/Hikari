@@ -4,6 +4,7 @@ import { asArray } from '../../../lib/normalize.js';
 function buildSourceKey(source = {}) {
   const edit = source?.editRequest || {};
   return [
+    cleanText(source?.parentEntryId, 200),
     cleanText(source?.recordName, 160),
     normalizeSequenceText(source?.editedSequence || '').length,
     cleanText(edit.type, 80),

@@ -40,10 +40,13 @@ app, and use this same API; [§1.2](#12-tool-plugins) lists what differs.
 | `app.setUnsaved`, `app.save` event | — | Join the quit guard for unsaved work | [§3](#3-write-verbs) |
 | `app.setHistory`, `app.undo` / `app.redo` events | — | Drive Hikari's undo and redo buttons | [§3](#3-write-verbs) |
 | `files.write`, `files.read` | `files` | Files in the plugin's own storage folder | [§3](#3-write-verbs) |
+| `serverSync.*` | `server:sync` | Manage the Server Sync plugin's selected folder, connection and background timer | [Server Terminal](../../src/server-terminal/README.md) |
 | `downloads.save` | `downloads` | Export bytes through a native save dialog | [§3](#3-write-verbs) |
 | `python.run` | `python` | Run Python in a throwaway sandbox | [§3](#3-write-verbs) |
 | `notebook.appendResult` | `notebook:write` | Append text or a table to an existing notebook entry | [§3](#3-write-verbs) |
+| `notebook.getResultTarget`, `notebook.appendLinkedResult`, `notebook.openResultTarget` | Selected-page grant | Add results to the page selected through a notebook tool | [Selected notebook destination](#selected-notebook-destination-notebookgetresulttarget-notebookappendlinkedresult-notebookopenresulttarget) |
 | `app.setLeftRail`, `app.setLeftRailWidth`, `app.setLeftRailFolded` | `layout` | Header rail toggle, shared width, and this plugin's fold state | [§4](#4-layout-and-host-ui-verbs) |
+| `app.setModuleContent`, `app.readModuleContext`, `app.openModuleRecord`, `app.moduleContext` / `app.moduleAction` events | `layout` | Plugin content inside native Notebook slots and native record navigation | [§4](#4-layout-and-host-ui-verbs) |
 | `app.setWorkspaceTools`, `app.workspaceTool` event | `layout` | Buttons in Hikari's right toolbar | [§4](#4-layout-and-host-ui-verbs) |
 | `app.setContextActions`, `app.contextAction` event, `app.readContextAction`, `app.respondContextAction` | `layout` | Actions in the Protocol `…` menu and the PDF selection toolbar, with a one-shot handoff of the selected source | [§4](#4-layout-and-host-ui-verbs) |
 | `agent.chat`, `agent.setContext`, `app.setAgentChatExpanded` | `agent:chat` | Submit to, scope, and open or fold the plugin's chat rail | [§5](#5-agent-verbs) |
@@ -52,6 +55,265 @@ app, and use this same API; [§1.2](#12-tool-plugins) lists what differs.
 
 Verbs reserved for the bundled Gel plugin are not part of this API; see
 [`src/plugins/README.md`](../../src/plugins/README.md).
+
+### `serverSync.status`, `serverSync.chooseFolder`, `serverSync.configure`, `serverSync.sync`, `serverSync.pause`, `serverSync.resume`, `serverSync.disconnect` — `server:sync`
+
+`serverSync.*` is restricted to the installed plugin id `server-sync`, with
+`server:sync` declared. `serverSync.status` returns redacted settings and transfer state;
+`serverSync.chooseFolder` obtains a native folder grant; `serverSync.configure` takes `{ url, clientId,
+token, localFolder, intervalSeconds }` (10–604800 seconds). The folder must come
+from that picker or the existing saved connection. `serverSync.sync`,
+`serverSync.pause`, `serverSync.resume`, and `serverSync.disconnect` manage the
+main-process worker. Configuration verifies server
+identity before saving; tokens use OS encryption and are never returned. Sync
+starts immediately after configure/resume. `sync` starts a run and returns its
+current status; poll `status` for completion. The plugin's client gives native
+folder selection and connection changes a longer timeout. Disabling/removing the
+plugin pauses its worker. See the linked guide for conflict and deletion behavior.
+Version 0.4.0 rejects macOS mock Keychain mode and clears legacy macOS tokens.
+`status.requiresTokenReset` means the user must rotate the client token on the
+server and supply its replacement through `configure`; sync, resume and project
+reads are blocked until then. `status.secureStorageAvailable` must be true to
+save or use credentials. These protections require the updated Hikari host.
+Version 0.2.0 also synchronizes the current Hikari workspace's Chemicals inventory
+across all users on the connected server at that same interval. Chemical additions,
+edits and deletions update the live app and SQLite writer through a main-document
+handshake; chemical data is not sent to the plugin iframe. Open chemical editors
+defer incoming updates. `status.sharedChemicalsSupported` reports host support,
+and `status.chemicals` reports shared record/change/conflict counts or a retryable
+error. Other files retain their separate per-client namespaces.
+
+### `serverSync.projects` / `serverSync.project` / `serverSync.projectFile` — `server:sync`
+
+Version 0.3.0 adds low-level project reading APIs. Since 0.8.0 the UI uses native
+Hikari modules instead of a plugin reader. `serverSync.projects` returns `{ protocol, canViewAll,
+projects }`. Ordinary clients see their own published projects; an administrator
+can grant `projects:read-all` in Server Terminal so the user can view all owners.
+`serverSync.project` takes `{ key }` and returns the full published project,
+linked record collections and attachment manifest. `serverSync.projectFile`
+takes `{ key, path }` and returns `{ path, size, dataBase64 }` after checking the
+project permission, exact manifest membership, content hash and byte length.
+Every read is authenticated by the host; there is no arbitrary filesystem path
+or token in the plugin API. These compatibility calls only read server records.
+Use the native module integration below to open projects in Hikari.
+
+Project publication uses a separate main-document request/reply channel, captures
+only saved project-related state, and includes project folder contents plus linked
+protocol, paper, assay, gel and sequence assets. The existing synchronization
+timer publishes changes. `status.projects` reports publication state; files remain
+subject to the transfer limits in the Server Terminal guide.
+
+### `serverSync.access` / `serverSync.members` / `serverSync.memberCreate` / `serverSync.memberUpdate` / `serverSync.memberRotateToken` / `serverSync.memberRevoke` — `server:sync`
+
+Version 0.5.0 adds a separate Members module supplied by Server Sync, gated by the server's separate
+`members:manage` permission. Updated Hikari reports `status.memberManagementSupported`.
+`serverSync.access` returns `{ memberManagement, canManageMembers }` from the
+current server capability and permissions. Hide Members unless authorized;
+`projects:read-all` does not grant management access. All verbs remain restricted
+to the enabled `server-sync` plugin and require a secure saved connection.
+
+`serverSync.members` returns `{ protocol, currentClientId, members }`; each member
+has `{ id, name, enabled, createdAt, permissions, revision }`, without tokens or
+stored hashes. `memberCreate` takes `{ id, name, permissions }`; `memberUpdate`
+takes `{ id, name, permissions, revision }`. The supported permissions are
+`projects:read-all`, `members:manage` and `projects:share`. `memberRotateToken` and `memberRevoke`
+take `{ id, revision }`. Mutations return `{ protocol, member }`; only create and
+rotate add a one-time `credential: { id, token }`. The plugin displays it temporarily
+for copying, clears it when dismissed or authorization/connection changes, and
+never persists it or mixes it into normal member lists or sync status. The host's
+saved connection token is never returned.
+
+The server checks current authorization on every request and under the registry
+lock before each change. A stale revision rejects the edit. Revocation retains
+files; rotating a token enables an account and invalidates its previous tokens.
+Self-revocation, self-rotation and removing one's own management permission
+require the server CLI. The module refreshes access every 10 seconds and clears
+member data when authorization is lost. The host owns its registry/navigation
+entry (`plugin-server-sync-members-view`), verifies access through the trusted
+preload API and loads the plugin's `members.html` only for authorized accounts.
+Losing access removes the entry from navigation/search, destroys its frame and
+returns an active Members workspace to Server Sync. This module requires the
+updated host and Server Sync plugin 0.5.0 or newer. No separate window is created.
+
+### `serverSync.projectCatalog` / `serverSync.projectOpen` / `serverSync.projectHome` / `serverSync.workspaceContext` — `server:sync`
+
+Version 0.11.0 makes workflow definitions a server-wide ownerless library and uses per-step assignee avatars. Version 0.10.0 added Workflow module slots. Version 0.9.0 moves native project UI into the plugin through the module-content API. Hikari retains workspace IO, authorization and native record APIs. The plugin supplies
+connection, sync and account administration. Notebook’s existing rail lists
+visible server projects grouped by owner, and its page header shows the owner’s
+name and avatar (initials when no picture is available). The standalone plugin
+project reader has been removed. Protocols, Workflow, Papers and other records
+use their existing module views and attachment handlers in the same window.
+
+`projectCatalog()` returns the authorized catalog plus `currentClientId` and
+`localWorkspaceId`, so the native rail avoids duplicating local projects.
+Projects include an authenticated owner profile `{ id, name, avatar }`; full
+project reads include enabled project `participants` with the same public fields.
+No stored token hashes, permissions or credentials are exposed in profiles.
+The host reports `status.nativeProjectViewingSupported`.
+
+`projectOpen({ key })` checks server access and opens the project in Hikari.
+Invited editors use the existing dedicated shared checkout. In version 0.12.0,
+other authorized viewers stream Notebook content through a session-only native
+data provider, without creating a project workspace or importing records. The
+return value is `{ opened, key, projectId, context, mode: 'stream' }` for streaming;
+editable checkouts also return `storagePath`. Context
+contains owner/participant identity, access, server binding and the original
+workspace path. It is applied by the trusted main-document bridge. Read-only
+views do not replace the profile’s startup workspace and cannot save native edits.
+The local workspace continues saving and publishing while remote pages are viewed.
+Shared Chemicals retains the original workspace identity and continues syncing its
+global inventory independently. Attachments are fetched only when requested.
+
+`projectHome()` returns to the original workspace, including after disconnect.
+Unsaved native edits block switching; read-only pages do not create save drafts.
+Editable checkout bindings retain the original workspace path across restarts.
+The native catalog rechecks access every 10 seconds, refreshes changed read-only
+publications, and returns to the original workspace after viewing access is lost.
+Opening a published project never merges its record IDs into the private dataset.
+
+### `serverSync.streamPages` / `serverSync.streamPage` / `serverSync.streamAssets` / `serverSync.streamFile` / `serverSync.streamCache` / `serverSync.streamClose` — `server:sync`
+
+Requires updated Hikari, Server Sync 0.12.0 and Server Terminal 0.10.0.
+`status.notebookStreamingSupported` identifies host support; the server advertises
+`capabilities.notebookStreaming: 1`. These verbs remain restricted to the owning
+Server Sync plugin. Native Notebook consumes them through the trusted host bridge.
+
+`workspaceContext().context` includes a `sessionId` for the active streamed view.
+Pass that ID with each content operation; a replaced session rejects stale reads.
+`streamPages({ key, revision, sessionId, cursor?, limit?, query? })` returns a bounded page
+index with `{ protocol, key, revision, project, owner, participants, publishedAt,
+items, total, nextCursor }`. Items contain page identity/title/state/timestamps,
+without page bodies or attachments. `streamPage({ key, revision, sessionId, id })` returns
+one `entry`, its `notebookProtocol`, related result records and referenced file
+descriptors. `streamAssets({ key, revision, sessionId, cursor?, limit?, query? })` lists file
+descriptors; `streamFile({ key, revision, sessionId, path })` fetches one authorized file as
+`{ path, size, dataBase64, cached }`. Content calls are bound to the active streamed
+project and revision. Lists default to 100 items and cap at 200; stale revisions
+reject with HTTP 409 and require refresh. Remote Notebook records remain outside
+normal app state, persistence, project publication and global read-only save guards.
+`streamClose({ sessionId })` closes only that matching view and cancels its pending
+requests. Native local navigation calls it automatically; an old session cannot
+close a newer view.
+
+`streamCache({ limitMiB?, clear? })` configures or inspects the managed attachment
+cache and returns `{ limitMiB, bytes, files }`. The default is 256 MiB, adjustable
+from 16–2048 MiB. Content is keyed by server/account and digest, checked for
+integrity, and evicted by last use. Files larger than the cache budget can be
+previewed without retaining a cache entry. Every cache access is authorized online;
+revocation closes the view and clears cached attachments. `clear: true` deletes
+only this managed cache, never original workspace files or server content.
+
+HTTP read endpoints are `GET /v1/notebook`, `GET /v1/notebook/page`, and
+`GET /v1/notebook/assets`, with the same query fields. Files use the existing
+revision-checked `/v1/projects/file` endpoint. All endpoints recheck project access.
+This release streams read-only Notebook viewing; offline pinning and editing
+streamed projects are deferred. Joined editable checkouts retain existing behavior.
+
+Owners and sharing managers use **Share** in the Notebook header. Invited editors
+assign steps, start/select runs and execute them in native **Workflow**. Native
+conflict resolution controls live in Notebook’s member header. Previous low-level
+project/workflow APIs remain available for compatible clients.
+
+### `serverSync.templateLibrary` — `server:sync`
+
+Version 0.11.0 provides an ownerless, server-wide workflow template library.
+Every enabled account may read, add, update and delete shared definitions;
+project invitations and Members administration are not required. The native
+Workflow module lists templates without an owner avatar or member grouping.
+Assignments belong to individual run steps, whose dots show the assignee's photo
+or initials. Templates contain no owner, project binding, run results or default
+assignees. Project access still governs collaboration on actual runs.
+
+`templateLibrary({ changes?: [{id,base,baseHash,value}] })` exchanges definitions
+with Server Terminal 0.9.0+. Omitting `changes` reads the library. `baseHash` is
+the SHA-256 canonical base, or null for a new record. A null value deletes a
+record. Definitions include bounded protocol instruction snapshots so another
+user can use the template without importing unrelated protocols. The response
+contains `{protocol,entries,participants,uploaded,conflicts}`. Public participant
+profiles include only ID, name and avatar. Conflicting structural changes preserve
+a shared conflict copy. Private records and credentials are excluded.
+
+The host also synchronizes this library automatically through the trusted
+main-document record bridge at the configured interval. `status.templates` reports
+record, publication and conflict counts, and `status.sharedWorkflowTemplatesSupported`
+reports host support. Open template editors defer incoming updates, and changes
+made during a request are retained. Definitions remain available across native
+project workspace switches. This requires the updated Hikari host.
+
+### `serverSync.workflows` / `serverSync.workflow` / `serverSync.workflowChange` — `server:sync`
+
+Version 0.7.0 adds workflow execution APIs. Version 0.8.0 uses the native
+Workflow module for execution and per-run assignments. These verbs are restricted to the Server Sync plugin and require server
+`capabilities.workflowCollaboration: 1`. The host reports
+`status.workflowCollaborationSupported`. Existing project viewing/editing access
+applies; assignments are coordination metadata, with no extra global permission.
+
+`workflows({ projectKey })` returns `{ protocol: 1, projectKey, workflows }` with
+workflow `{ id, name, runCount }` summaries. `workflow({ projectKey, workflowId })`
+returns the run board: `currentClientId`, `canEdit`, enabled project `participants`
+(`{ id, name }` only), `blocks` with plain instructions/protocol field labels,
+`branches`, `structureRevision`, `revision`, `projectRevision`, and `runs`.
+Each run has `id`, `name`, `notes`, `revision`, `createdBy`, `activeBranchRootIds`,
+progress counts and steps. Steps include per-run `assigneeId`, `status`, `values`,
+`result`, `revision`, `actionable`, `active`, dependencies, actor IDs/timestamps,
+attachment names and the linked Notebook ID. Definitions are edited in native
+Workflow; these APIs never change the graph or template.
+
+`workflowChange({ projectKey, workflowId, action, ... })` returns the updated board
+plus `changedRunId`. Supported actions:
+
+- `startRun`: `name`, optional `notes`/`activeBranchRootIds`, `structureRevision`.
+- `assign`: `runId`, `blockId`, `assigneeId` (empty clears), step `revision`.
+- `claim`: `runId`, `blockId`, step `revision`; claims only an unassigned/self-assigned step.
+- `updateStep`: `runId`, `blockId`, `status`, step `revision`, optional `result`,
+  `values` string map and `assigneeId`. Status is `not_done`, `pending`, `completed`
+  or `failed`. Saved results update the linked Notebook page in the same commit.
+- `branches`: `runId`, run `revision`, `activeBranchRootIds`.
+
+The server checks current editing access, recipients, graph dependencies and
+revision under the project queue and account lock. A stale step rejects with 409;
+independent steps can be saved concurrently. Reopening an upstream step requires
+resetting progressed downstream steps first; disabling a progressed branch also
+requires resetting it. Per-run assignment/actor metadata survives native model
+normalization. Full project edits can still change this metadata; it is not an
+immutable audit record. Native module editors participate in Hikari’s normal save and quit guards.
+Shared edits synchronize through the normal project checkout and preserve conflicts.
+
+HTTP routes are `GET /v1/workflows?projectKey=...`,
+`GET /v1/workflows/view?projectKey=...&workflowId=...`, and
+`POST /v1/workflows/change` (same change input, 1 MiB body limit). Each workflow
+allows 1,000 steps, 5,000 links, 1,000 runs, 10,000 total run steps and 8 MiB
+responses/publications; results allow 100,000 characters and values allow 200
+string fields of 10,000 characters each.
+
+### `serverSync.projectSharing` / `serverSync.projectShare` / `serverSync.projectJoin` / `serverSync.projectResolve` — `server:sync`
+
+Version 0.6.0 adds sharing with multiple editable participants. Project catalogs
+and reads include `canShare`, `canEdit`, `access` and `collaborative`. Owners can
+manage invitations for their projects; `projects:share` allows managing invitations
+for any owner. Invited accounts can read and edit, while `projects:read-all` alone
+does not allow editing or sharing. Every operation rechecks authorization.
+
+`projectSharing({ key })` returns `{ protocol, key, ownerId, revision, members }`.
+Members contain only `{ id, name, enabled }`. `projectShare({ key, revision,
+members })` replaces the invitation list with up to 1,000 enabled client IDs;
+existing revoked accounts can be removed, and the owner is implicit. The sharing
+revision is independent from the project content revision.
+
+`projectJoin({ key })` opens or resumes an editable checkout as a native Hikari
+workspace in the existing window. It returns `{ opened, key, storagePath }`;
+the bridge does not return project files or native state to the plugin during
+import. The main process materializes assets and the trusted main-document
+handshake switches/apply-saves structured records. The original workspace is
+preserved. `status.projectCollaborationSupported` indicates host support and
+`status.collaboration` reports the active checkout's `key`, `state`, revision
+and conflict count/paths. Sync now and the normal timer synchronize the checkout.
+
+`projectResolve({ key, choice })` accepts `local` or `remote` to resolve only
+conflicting changes in the active checkout. Independent edits combine, and the
+rejected record/file proposals are archived. Unsaved editor drafts or edits made
+during the exchange block incoming application. Access removal blocks future
+server reads and writes while keeping local files.
 
 ---
 
@@ -641,8 +903,7 @@ const result = await hikari.call('python.run', {
 
 ### `notebook.appendResult` — `notebook:write`
 
-Appends results to an **existing** notebook entry. This is the only verb that
-writes to the user's own records.
+Appends results to an **existing** notebook entry with `notebook:write` permission.
 
 ```js
 await hikari.call('notebook.appendResult', {
@@ -685,6 +946,28 @@ the same normalizer the notebook UI uses, so anything it renders is valid here.
 After a successful write the host persists state and re-renders the notebook
 and its dependent views — the user sees the new rows without reloading.
 
+### Selected notebook destination: `notebook.getResultTarget`, `notebook.appendLinkedResult`, `notebook.openResultTarget`
+
+The notebook's **Flow results** tool saves the open page and grants its selected
+Flow Cytometry frame access to that page. The frame receives a
+`notebook.resultTarget` event and calls `notebook.getResultTarget`, which returns
+`{ token, name }`, or `null` before the user selects a destination. It receives
+no notebook-wide read or write permission.
+
+`notebook.appendLinkedResult` takes `{ token, text?, table?, image? }`.
+`table` has the same shape as above; `image` is `{ name, dataBase64 }`, containing
+a PNG capped at 24,000,000 base64 characters. Images are copied into the
+selected page's `ResultFiles` folder and recorded as ordinary notebook
+attachments. At least one result is required. The host chooses the destination;
+the plugin cannot supply a page ID or file path. Changing the destination,
+deleting the page, disabling the plugin, or replacing its registered frame
+invalidates the old token. Writes preserve existing page content and are serialized.
+
+`notebook.openResultTarget({ token })` reopens the saved destination page and
+returns to Notebook. The standard client gives result writes the same extended
+timeout as file writes. A plugin cannot request a destination grant in its manifest;
+the grant starts only from the host's notebook tool.
+
 ---
 
 ## 4. Layout and host UI verbs
@@ -701,6 +984,87 @@ Older hosts answer `Unknown verb "…"`. Keep a local fallback — your own tool
 or entry point — and switch to the host surface once a call succeeds.
 
 A tool plugin cannot declare `layout`; Tools owns these surfaces (§1.2).
+
+### `app.setModuleContent`, `app.readModuleContext`, `app.openModuleRecord` — `layout`
+
+`app.setModuleContent({ module, rail, header, panel, details? })` supplies
+plugin-owned content inside Notebook (`module: 'notebook'`) or Workflow
+(`module: 'workflow'`). Workflow’s `details` slot mounts inside the selected
+process’s right panel and remounts when native execution controls redraw. Each optional slot accepts one widget or
+`null` to remove it. The header shares the page actions row; `panel` sits below
+it and `rail` extends the project list. Replacing content affects only the calling
+frame and module. Setting one module keeps contributions in the other module.
+Unregistering a frame removes all of its module content and toolbar items.
+Use `placement: 'toolbar'` on identities and buttons to place them directly
+beside native page actions, in declaration order. Toolbar-only headers do not
+reserve a separate header row. Omit `detail` for an avatar and name alone.
+Set `nameDisplay: 'hover'` on an identity for a visible, keyboard-focusable avatar
+whose name appears on hover or keyboard focus. Use a normal identity in Workflow’s
+`details` slot to keep both avatar and name visible in the right panel.
+
+Widgets are JSON objects with a `type` and these fields:
+
+| Type | Fields |
+| --- | --- |
+| `row`, `stack` | `children: Widget[]` |
+| `text` | `text: Label` |
+| `identity` | `name: Label`, optional `detail: Label`, `avatar`, `placement: 'toolbar'`, `nameDisplay: 'hover'` |
+| `group` | `name: Label`, optional `avatar`, `children: Widget[]` |
+| `button` | `id`, `label: Label`, optional `disabled`, `variant: 'plain' / 'primary' / 'item' / 'icon'`; icon variant requires `icon: 'refresh'`; optional `placement: 'toolbar'` |
+| `form` | `id`, `instance`, `fields: [{id,label,value,maxLength}]`, optional `children`, `disabled`, `submit: {id,label}` |
+| `nativeTree` | No fields; mounts the native Notebook page tree or Workflow template list only when the active workspace belongs to this plugin's host provider |
+
+A Label is a literal string or an object with `en` and optional `es`, `zh-Hans`,
+`zh-Hant`, `ja` translations. Locale changes update labels without losing form
+input. `avatar` is an optional PNG/JPEG/WebP data URL (180,000 characters maximum).
+HTML, scripts, styles, DOM selectors, remote image URLs and unknown fields are
+rejected. Limits are 8 MiB serialized content, 25,000 widgets, depth 8, labels of
+4,000 characters, 20 fields per form and unique action/form IDs of 240 characters.
+Form field values and maximum lengths are limited to 10,000 characters. Keep
+`form.instance` stable while editing to preserve drafts, or change it for a fresh form.
+
+`app.moduleAction` is delivered only to the registered owner frame, at its pinned
+origin, on a button click or form submission. Its payload is
+`{ module: 'notebook' / 'workflow', id, values? }`; `values` contains the submitted form fields.
+Subscribe before mounting content.
+
+`app.readModuleContext({ module: 'notebook' })` returns
+`{ module, workspaceRevision, activeView, pageVisible, selection, search }`. Notebook selection is `{entryId,projectId}`; Workflow
+selection is `{workflowId,entryId,projectId,templateId,mode}`. IDs refer only to
+records in the current workspace.
+The opaque workspace revision changes when workspaces switch. No record bodies or
+filesystem paths are exposed. Mounted frames also receive `app.moduleContext` when
+selection, search, view or workspace changes.
+
+`app.openModuleRecord({ module: 'notebook', entryId?, projectId?, activate? })`
+opens an existing page or project dashboard in the current workspace. Unknown
+records are rejected. `activate` defaults to true; false preserves the active
+module while refreshing native record selections. This API does not open a server
+workspace or bypass its access checks.
+
+For Workflow, `app.openModuleRecord({ module: 'workflow', workflowId?, projectId?,
+activate? })` opens an existing process or the first process of an existing
+project, preserving native execution and assignment controls. A project without
+processes shows the native template view. Unknown process/project IDs are rejected.
+
+Server Sync additionally uses `serverSync.workspaceContext` (`server:sync`, only
+plugin id `server-sync`) for `{ projectIds, context }`. The optional context includes
+only the active project's key, id, public owner and participants, current client,
+read-only state, revision and sharing capability. It excludes tokens and paths.
+
+```js
+hikari.on('app.moduleAction', ({ id }) => {
+  if (id === 'refresh') refreshProject();
+});
+await hikari.call('app.setModuleContent', {
+  module: 'notebook',
+  header: { type: 'row', children: [
+    { type: 'identity', name: 'Lab member', placement: 'toolbar' },
+    { type: 'button', id: 'refresh', label: { en: 'Refresh', ja: '更新' },
+      variant: 'icon', icon: 'refresh', placement: 'toolbar' }
+  ] }
+});
+```
 
 ### `app.setLeftRail` — `layout`
 

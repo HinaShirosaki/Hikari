@@ -2,6 +2,7 @@ import { createPresentation } from "../../../lib/i18n/presentation.js";
 import "../localization.js";
 const i18nUi = createPresentation("notebook");
 import { setNotebookText } from '../localization.js';
+import { renderMarkdown } from '../../../lib/markdown.js';
 import {
   matchesNotebookType,
   resolveEntryProject,
@@ -18,7 +19,8 @@ function createNotebookProjectDashboard({
   notebookPageStarter,
   notebookPageStarterProject,
   notebookProjectSelect,
-  notebookProtocolSearchInput
+  notebookProtocolSearchInput,
+  safeText = (value) => String(value ?? '')
 } = {}) {
   function matchesType(entry) {
     return matchesNotebookType(entry, notebookType);
@@ -116,7 +118,7 @@ function createNotebookProjectDashboard({
     const button = panel.querySelector('[data-project-description-mode]');
     if (mode === 'read' && !String(input?.value || '').trim()) mode = 'empty';
     if (mode !== 'edit' && preview && input) {
-      preview.textContent = String(input.value || '');
+      i18nUi.setHtml(preview, renderMarkdown(String(input.value || ''), safeText));
     }
     panel.dataset.mode = mode;
     if (button) setNotebookText(button, mode === 'edit' ? 'project.descriptionDone' : 'project.descriptionEdit');

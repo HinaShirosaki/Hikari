@@ -45,7 +45,7 @@ Codex uses the MCP server for local lookups and structured app actions. The allo
 
 The direct MCP surface currently includes inventory and chemical lookup, notebook and protocol lookup, notebook drafts and append proposals (plus background notebook suggestions), protocol generation, literature search, paper download/analysis, intake search and the experiments SQL query, purchase recommendation, long-term memory, scratch containers, assay tables, live Plate chart styling, Plotly graphs, image and interactive-HTML output, the Sequence Viewer plasmid and primer tools, and user clarification. Tools switched off in **Settings > Tool access** are removed from the list Codex sees. The full list is in [mcp-contract.md](../mcp-contract/mcp-contract.md#mcp-tools).
 
-Tool wrappers own their schemas and annotations. Deterministic implementation runtimes live under `src/main/agent/tools/`, except paper behavior, which lives under `src/main/papers/`, and the sequence tools, which live with the Sequence Viewer's main-process half.
+Tool wrappers own their schemas and annotations. Feature implementations live under `mcp-contract/services/`, `src/main/papers/`, `src/main/assay/`, and Storage. Sequence tools live with the Sequence Viewer's main-process half. Fixed app backends are composed in `mcp-contract/app-services/index.js`.
 
 ## Response emission
 

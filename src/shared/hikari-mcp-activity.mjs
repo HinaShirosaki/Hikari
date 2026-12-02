@@ -1,5 +1,5 @@
 const TOOL_ACTIONS = {
-  inventory_lookup: 'Searching for samples',
+  sample_lookup: 'Searching for samples',
   chemical_lookup: 'Checking chemical inventory',
   notebook_lookup: 'Checking the lab notebook',
   notebook_list: 'Listing notebook pages',

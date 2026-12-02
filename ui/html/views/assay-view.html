@@ -139,16 +139,16 @@
               />
               <button type="button" id="assay-dilution-fill-btn" class="ghost-btn" data-i18n="plate.fill.action">Fill</button>
             </div>
-            <button type="button" id="assay-serial-dilution-btn" class="ghost-btn" data-i18n="plate.toolbar.serialDilution">Serial Dilution</button>
+            <button type="button" id="assay-serial-dilution-btn" class="ghost-btn" data-i18n="plate.toolbar.serialDilution">Serial dilution</button>
             <button type="button" id="assay-export-layout-btn" class="ghost-btn assay-layout-export-trigger" popovertarget="assay-layout-export-menu">
               <span data-i18n="plate.action.exportLayout">Export layout</span>
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <div id="assay-layout-export-menu" class="assay-layout-export-menu" popover="auto" role="group" aria-labelledby="assay-export-layout-btn">
-              <button type="button" class="ghost-btn" data-assay-layout-export="csv" autofocus>CSV</button>
-              <button type="button" class="ghost-btn" data-assay-layout-export="pdf">PDF</button>
-              <button type="button" class="ghost-btn" data-assay-layout-export="png">PNG</button>
-              <button type="button" class="ghost-btn" data-assay-layout-export="print" data-i18n="plate.action.printLayout">Print</button>
+              <button type="button" data-assay-layout-export="csv" autofocus>CSV</button>
+              <button type="button" data-assay-layout-export="pdf">PDF</button>
+              <button type="button" data-assay-layout-export="png">PNG</button>
+              <button type="button" data-assay-layout-export="print" data-i18n="plate.action.printLayout">Print</button>
             </div>
             <button type="button" id="assay-clear-mappings-btn" class="ghost-btn assay-plate-clear-btn" aria-label="Clear all well mappings" data-i18n-aria-label="plate.toolbar.clearMappingsLabel" data-i18n="plate.toolbar.clearMappings">Clear mappings</button>
           </div>
@@ -458,7 +458,7 @@
       <div id="assay-serial-dilution-overlay" class="assay-serial-dilution-overlay app-dialog-overlay app-dialog-overlay--top" hidden>
         <div class="assay-serial-dilution-dialog app-dialog-surface" role="dialog" aria-modal="true" aria-labelledby="assay-serial-dilution-title">
           <div class="assay-header-row assay-serial-dilution-head app-dialog-head">
-            <h3 id="assay-serial-dilution-title" data-i18n="plate.dilution.title">Serial Dilution</h3>
+            <h3 id="assay-serial-dilution-title" data-i18n="plate.dilution.title">Serial dilution</h3>
             <button type="button" id="assay-serial-dilution-close-btn" class="app-dialog-close-btn" aria-label="Close serial dilution dialog" data-hover-caption="Close" data-i18n-aria-label="plate.dilution.close" data-i18n-hover-caption="plate.action.close"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
           </div>
           <div class="assay-serial-dilution-controls">
@@ -477,7 +477,7 @@
         <div class="assay-result-import-dialog app-dialog-surface" role="dialog" aria-modal="true" aria-labelledby="assay-result-import-title">
           <div class="assay-header-row assay-result-import-head app-dialog-head">
             <div>
-              <h3 id="assay-result-import-title" data-i18n="plate.import.title">Select Result Matrix</h3>
+              <h3 id="assay-result-import-title" data-i18n="plate.import.title">Select result matrix</h3>
               <p id="assay-result-import-status" class="small-note"></p>
             </div>
             <button type="button" id="assay-result-import-close-btn" class="app-dialog-close-btn" aria-label="Close result import dialog" data-hover-caption="Close" data-i18n-aria-label="plate.import.close" data-i18n-hover-caption="plate.action.close"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
@@ -488,7 +488,7 @@
           </div>
           <div class="form-actions assay-result-import-actions">
             <button type="button" id="assay-result-import-cancel-btn" class="ghost-btn" data-i18n="plate.action.cancel">Cancel</button>
-            <button type="button" id="assay-result-import-apply-btn" class="primary-btn" data-i18n="plate.import.apply">Use This Matrix</button>
+            <button type="button" id="assay-result-import-apply-btn" class="primary-btn" data-i18n="plate.import.apply">Use this matrix</button>
           </div>
         </div>
       </div>

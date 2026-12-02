@@ -1,16 +1,11 @@
 'use strict';
 
-const {
-  AGENT_TOOL_CALL_CATALOG,
-  normalizeToolArgumentsPayload
-} = require('../../tools/agent-tool-loading.js');
+const { validateMcpToolArguments } = require('../validation.js');
 const {
   asArray,
-  buildWriteToolAnnotations,
   cleanText,
   cloneJson,
   compactObject,
-  ensureObject,
   resolveDirectToolPayload,
   resolveDirectToolOk,
   runAppTool
@@ -27,32 +22,10 @@ const ASSAY_TABLE_SUCCESS_STATUSES = Object.freeze([
   'cleared'
 ]);
 
-const ASSAY_TABLE_MCP_TOOL = Object.freeze({
-  name: 'assay_table',
-  description: 'Use for calculations over supplied or active Assay data, including replicate means, blank correction, normalization, curve fitting, grouped statistics, or derived columns. Active Plate context supplies an already-created complete scratch table ID; use it directly for derive/python. read returns at most 50 rows: pass offset=table.next_offset until null to read all rows. Python staging includes every stored row. For user-supplied rows, create a table first. A hidden TSV preview is not a complete plate; never substitute local lookup data for current UI values. These are scratch tables, not edits to saved plate measurements.',
-  annotations: buildWriteToolAnnotations('Assay table'),
-  inputSchema: cloneJson(AGENT_TOOL_CALL_CATALOG['assay-table']?.input_schema, {
-    type: 'object',
-    additionalProperties: false,
-    required: ['action'],
-    properties: {
-      action: {
-        type: 'string',
-        enum: ['create', 'read', 'list', 'derive', 'add_column', 'python', 'delete', 'clear']
-      }
-    }
-  })
-});
+const ASSAY_TABLE_MCP_TOOL = Object.freeze(require('./schemas/assay-table.json'));
 
 async function callAssayTable(input = {}, context = {}, deps = {}) {
-  const normalized = normalizeToolArgumentsPayload({
-    tool_calls: [{
-      tool_name: 'assay-table',
-      arguments: ensureObject(input)
-    }]
-  }, {
-    selectedToolNames: ['assay-table']
-  });
+  const normalized = validateMcpToolArguments(ASSAY_TABLE_MCP_TOOL, input);
   if (!normalized.ok) {
     return {
       ok: false,
@@ -66,7 +39,7 @@ async function callAssayTable(input = {}, context = {}, deps = {}) {
   const result = await runAppTool({
     runTool: deps.runTool,
     toolId: 'assay-table',
-    args: normalized.payload.tool_calls[0].arguments,
+    args: normalized.arguments,
     context
   });
   const payload = resolveDirectToolPayload(result);

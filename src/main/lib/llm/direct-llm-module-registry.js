@@ -67,11 +67,7 @@ const DEFAULT_DIRECT_LLM_MODULES = Object.freeze([
 ]);
 
 function defaultCleanText(value) {
-  const text = String(value || '');
-  if (!text) {
-    return '';
-  }
-  return text;
+  return String(value || '');
 }
 
 function normalizeRegistryId(value) {

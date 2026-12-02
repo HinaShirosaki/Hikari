@@ -84,8 +84,16 @@ export function renderPrimerPcrButton(feature) {
     data-sequence-primer-pcr="${escapeHtml(JSON.stringify(site))}" ${i18nUi.attribute('title', 'Create a PCR fragment')}>${i18nUi.html('PCR…')}</button>`;
 }
 
+export function renderPrimerAdjustButton(feature, { menu = false } = {}) {
+  if (!isPrimerBindingFeature(feature?.type)) return '';
+  const site = { id: feature.id, name: feature.name, strand: feature.strand,
+    segments: feature.segments, primerSequence: feature.primerSequence };
+  return `<button type="button" class="${menu ? 'sequence-viewer-context-item' : 'ghost-btn'}"
+    data-sequence-primer-adjust="${escapeHtml(JSON.stringify(site))}">${i18nUi.html('Adjust primer…')}</button>`;
+}
+
 function renderLibrarySaveButton(feature, sequence) {
-  return `<button type="button" class="sequence-viewer-primer-library-save-btn" data-sequence-primer-library-save data-primer-name="${escapeHtml(feature?.name || 'Primer')}" data-primer-sequence="${escapeHtml(sequence)}" title="Save to Primer Library" aria-label="Save to Primer Library" data-i18n-aria-label="dna.full.fb552537" data-i18n-title="dna.full.fb552537">
+  return `<button type="button" class="sequence-viewer-primer-library-save-btn" data-sequence-primer-library-save data-primer-name="${escapeHtml(feature?.name || 'Primer')}" data-primer-sequence="${escapeHtml(sequence)}" title="Save to primer library" aria-label="Save to primer library" data-i18n-aria-label="dna.full.2f833a37" data-i18n-title="dna.full.2f833a37">
     <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false">
       <path d="M5 5.5h11L19 8.5v10h-14Z"></path>
       <path d="M8.5 5.5h7v4h-7Z"></path>
@@ -111,6 +119,7 @@ export function renderPrimerHoverSection(feature, recordSequence = '', { allowLi
           ${renderPrimerNameCopyButton(feature)}
           ${allowLibrarySave ? renderLibrarySaveButton(feature, sequence) : ''}
           ${allowPcr ? renderPrimerPcrButton(feature) : ''}
+          ${allowPcr ? renderPrimerAdjustButton(feature) : ''}
         </div>
       </div>
       <div class="sequence-viewer-primer-hover">

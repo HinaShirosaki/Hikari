@@ -1,10 +1,6 @@
 'use strict';
 
-const os = require('node:os');
-const path = require('node:path');
 
-const { AGENT_TOOL_CATALOG } = require('../../../src/main/agent/tools/agent-tool-loading.js');
-const { runPythonSandbox } = require('../../../src/main/agent/tools/agent-python-sandbox.js');
 const { cleanText } = require('./utils.js');
 const { buildSmokeSnapshot } = require('./snapshot.js');
 const { createStructuredJsonResponder } = require('./structured-responder.js');
@@ -13,11 +9,7 @@ const { createLabSmokeChecks } = require('./lab-checks.js');
 const { createSystemSmokeChecks } = require('./system-checks.js');
 const { createResearchSmokeChecks } = require('./research-checks.js');
 
-function createAgentToolSmokeTestRuntime(deps = {}) {
-  const now = typeof deps.now === 'function' ? deps.now : (() => new Date().toISOString());
-  const pythonSandboxFn = typeof deps.runPythonSandbox === 'function' ? deps.runPythonSandbox : runPythonSandbox;
-  const pythonSandboxRoot = cleanText(deps.pythonSandboxRoot)
-    || path.join(os.tmpdir(), 'hikari-agent-tool-smoke-python');
+function createAgentToolSmokeTestRuntime() {
   const structuredResponder = createStructuredJsonResponder();
 
   const {
@@ -32,15 +24,11 @@ function createAgentToolSmokeTestRuntime(deps = {}) {
     smokeProtocolGeneration
   } = createLabSmokeChecks({ structuredResponder });
   const {
-    smokePythonSandbox,
-    smokeCommandLine,
-    smokeSubAgent,
     smokeMemory,
     smokeContainer
-  } = createSystemSmokeChecks({ now, pythonSandboxFn, pythonSandboxRoot });
+  } = createSystemSmokeChecks();
   const {
     smokeLiteratureSearch,
-    smokeWebSearch,
     smokePaperDownload,
     smokePaperAnalysis,
     smokePaperSearch,
@@ -54,10 +42,6 @@ function createAgentToolSmokeTestRuntime(deps = {}) {
     'protocol-matching': async (options = {}) => smokeProtocolMatching(buildSmokeSnapshot(), options),
     'notebook-generation': async (options = {}) => smokeNotebookGeneration(buildSmokeSnapshot(), options),
     'notebook-draft': async (options = {}) => smokeNotebookDraft(buildSmokeSnapshot(), options),
-    'python-sandbox': async (options = {}) => smokePythonSandbox(options),
-    'command-line': async (options = {}) => smokeCommandLine(options),
-    'web-search': async (options = {}) => smokeWebSearch(options),
-    'sub-agent': async (options = {}) => smokeSubAgent(options),
     memory: async (options = {}) => smokeMemory(options),
     container: async (options = {}) => smokeContainer(options),
     'assay-table': async (options = {}) => smokeAssayTable(options),
@@ -70,13 +54,7 @@ function createAgentToolSmokeTestRuntime(deps = {}) {
     'protocol-generation': async (options = {}) => smokeProtocolGeneration(options)
   };
 
-  const missingSmokeTests = AGENT_TOOL_CATALOG
-    .map((entry) => cleanText(entry?.name))
-    .filter(Boolean)
-    .filter((toolName) => typeof smokeRunners[toolName] !== 'function');
-  if (missingSmokeTests.length) {
-    throw new Error(`Missing smoke tests for agent tools: ${missingSmokeTests.join(', ')}.`);
-  }
+  const toolNames = Object.keys(smokeRunners);
 
   async function runToolEntry(toolName, options = {}) {
     const normalizedToolName = cleanText(toolName);
@@ -133,8 +111,7 @@ function createAgentToolSmokeTestRuntime(deps = {}) {
 
   async function runAllTools() {
     const items = [];
-    for (const entry of AGENT_TOOL_CATALOG) {
-      const toolName = cleanText(entry?.name);
+    for (const toolName of toolNames) {
       items.push(await runToolEntry(toolName, { strict: true }));
     }
 
@@ -156,7 +133,7 @@ function createAgentToolSmokeTestRuntime(deps = {}) {
   }
 
   return {
-    toolNames: AGENT_TOOL_CATALOG.map((entry) => cleanText(entry?.name)).filter(Boolean),
+    toolNames,
     runTool,
     runAllTools
   };

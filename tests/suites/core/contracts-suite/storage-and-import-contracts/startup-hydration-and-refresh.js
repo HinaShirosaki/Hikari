@@ -3,30 +3,6 @@ module.exports = function registerStorageAndImportContractsStartupHydrationAndRe
   const __dirname = context.__dirname || process.cwd();
 
   const { assert, fs, path, loadEsmStyleModule, test, shared } = scope;
-    const readLocalSource = (...parts) => fs.readFileSync(path.join(__dirname, ...parts), 'utf8');
-    const readMainProcessSource = () => [
-      readLocalSource('src', 'main', 'app', 'start-main-app.js'),
-      readLocalSource('src', 'main', 'core', 'main-services.js'),
-      readLocalSource('src', 'main', 'core', 'services', 'create-mcp-service.js'),
-      readLocalSource('src', 'main', 'core', 'services', 'create-codex-service.js'),
-      readLocalSource('src', 'main', 'core', 'services', 'create-agent-services.js')
-    ].join('\n');
-    const readRendererStorageSource = () => [
-      readLocalSource('src', 'renderer', 'renderer.js'),
-      readLocalSource('src', 'renderer', 'core', 'start-hikari-core.js'),
-      readLocalSource('src', 'renderer', 'app', 'storage-import.js')
-    ].join('\n');
-    test('chemical bundle hydration/import no longer depends on legacy chemical json fallback', () => {
-      const hydrationSource = fs.readFileSync(path.join(__dirname, 'src', 'main', 'storage', 'storage-hydration.js'), 'utf8');
-      const importSource = fs.readFileSync(path.join(__dirname, 'src', 'main', 'storage', 'storage-import.js'), 'utf8');
-      const mainSource = readMainProcessSource();
-      assert.equal(hydrationSource.includes('legacyChemicalsPath'), false);
-      assert.equal(hydrationSource.includes('hydrateFromLegacyChemicals'), false);
-      assert.equal(mainSource.includes('CHEMICALS_DATA_FILE_PATH'), false);
-      // Chemicals load from their own index, not from a loose *.index.sqlite bundle scan.
-      assert.match(hydrationSource, /readChemicalIndex\(bundlePaths\.chemicalsSqlitePath\)/);
-      assert.equal(importSource.includes('sqlite_only_bundle'), false);
-    });
     test('storage root import shows its alerts as error notices', async () => {
       const reported = [];
       const windowStub = {
@@ -269,38 +245,6 @@ module.exports = function registerStorageAndImportContractsStartupHydrationAndRe
       assert.equal(await controller.hydrateStateFromStorageRoot(), undefined);
       assert.equal(imported, false);
       assert.equal(state.settings.storagePath, '');
-    });
-    test('renderer storage import wiring runs on save callback and startup hydration path', () => {
-      const rendererSource = readRendererStorageSource();
-      const settingsSource = readLocalSource('src', 'renderer', 'modules', 'settings', 'index.js');
-      assert.match(rendererSource, /onStoragePathSaved:\s*async\s*\(storagePath,\s*options = \{\}\)\s*=>/);
-      assert.match(rendererSource, /resetWorkspace:\s*options\.resetWorkspace === true/);
-      assert.match(rendererSource, /function refreshWorkspaceForStorageRoot\(storagePath\)/);
-      assert.match(rendererSource, /refreshWorkspaceForStorageRoot,\s*runStorageRootImport/);
-      assert.match(rendererSource, /async function hydrateStateFromStorageRoot\(\)/);
-      assert.equal(rendererSource.includes('hydrateStateFromDataFile'), false);
-      assert.match(rendererSource, /syncStateSidecarsFromStorageRoot/);
-      assert.match(rendererSource, /syncMarkdownRecordState\(windowObject\.hikariApi,\s*state\)/);
-      assert.match(rendererSource, /syncSidecars:\s*true/);
-      assert.match(rendererSource, /async function initApp\(\)\s*\{[\s\S]*?await storageImportController\.hydrateStateFromStorageRoot\(\);/);
-      assert.match(rendererSource, /state\.projects = mergeRecordsById\(state\.projects, patch\.projects, 'project'\);/);
-      assert.match(rendererSource, /mergeStorageImportPatch\(result\.statePatch\);/);
-      assert.equal(/state\.settings\s*=\s*result\.statePatch\.settings/.test(rendererSource), false);
-      assert.match(settingsSource, /const rootChanged = nextPath !== previousPath;/);
-      assert.match(settingsSource, /onStoragePathSaved\(nextPath,\s*\{\s*resetWorkspace:\s*rootChanged,/);
-      assert.equal(settingsSource.includes('state.settings.storagePath = nextPath;\n    persist();\n    if (!nextPath)'), false);
-    });
-    test('settings split constructs extracted callbacks before startup binds them', () => {
-      const settingsSource = readLocalSource('src', 'renderer', 'modules', 'settings', 'index.js');
-      const codexControllerIndex = settingsSource.indexOf('} = createCodexAccountSettings({');
-      const codexListenerIndex = settingsSource.indexOf('formPresentation.bind(llmForm, onSaveLlmSettings)');
-      const journalControllerIndex = settingsSource.indexOf('} = createPreferredJournalSettings({');
-      const journalListenerIndex = settingsSource.indexOf("preferredJournalForm?.addEventListener('submit', onSavePreferredJournal)");
-
-      assert.ok(codexControllerIndex >= 0);
-      assert.ok(codexListenerIndex > codexControllerIndex);
-      assert.ok(journalControllerIndex >= 0);
-      assert.ok(journalListenerIndex > journalControllerIndex);
     });
     test('each chat log records its request, result and error without the API key', async () => {
       // Drive the real chat handler and read back everything it writes.

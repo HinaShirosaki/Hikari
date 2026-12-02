@@ -163,6 +163,7 @@ export const agentJapanese = Object.freeze({
   "message.assistantLabel": "Hikari の回答",
   "message.userLabel": "あなたのメッセージ",
   "message.copy": "回答をコピー",
+  'message.errorTitle': 'エージェントの実行に失敗しました',
   "message.copied": "回答をコピーしました",
   "empty.kicker": "エージェントワークスペース",
   "empty.title": "新しいラボスレッドを開始",

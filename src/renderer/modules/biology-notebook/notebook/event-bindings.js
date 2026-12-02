@@ -55,7 +55,6 @@ function bindNotesContextMenu(elements, sampleLinkMenu, showNotesEditor) {
 function bindNotebookEvents({
   elements,
   showNotesEditor = () => {},
-  state,
   sampleLinkMenu,
   protocolEditor,
   dropdownRenderer,
@@ -88,6 +87,7 @@ function bindNotebookEvents({
   queueNotebookResultFiles,
   onNotebookPlaceholderInput,
   onEntryListClick,
+  renderEntries,
   onProjectDashboardDescriptionInput,
   onExportButtonClick,
   onPrintButtonClick,
@@ -133,19 +133,6 @@ function bindNotebookEvents({
     }
   }
 
-  function onExperimentProtocolResultClick(event) {
-    const option = event?.target?.closest?.('[data-notebook-experiment-protocol-id]')
-      || (event?.target?.dataset?.notebookExperimentProtocolId ? event.target : null);
-    const protocolId = String(option?.dataset?.notebookExperimentProtocolId || '').trim();
-    if (!protocolId || !state.protocols.some((protocol) => protocol.id === protocolId)) {
-      return;
-    }
-    elements.notebookProtocolSelect.value = protocolId;
-    dropdownRenderer.renderProtocolOptions(protocolId, { triggerChange: false });
-    renderExperimentProtocolResults();
-    syncExperimentDialogControls();
-  }
-
   elements.notebookProjectSelect.addEventListener('change', () => {
     if (isExperimentDialogOpen()) {
       onExperimentProjectChange();
@@ -173,7 +160,6 @@ function bindNotebookEvents({
   elements.notebookExperimentDialogCloseBtn?.addEventListener('click', () => closeExperimentDialog());
   elements.notebookExperimentCancelBtn?.addEventListener('click', () => closeExperimentDialog());
   elements.notebookExperimentDialogOverlay?.addEventListener('click', onExperimentDialogOverlayClick);
-  elements.notebookExperimentProtocolResults?.addEventListener('click', onExperimentProtocolResultClick);
   elements.notebookEditProtocolBtn?.addEventListener('click', beginProtocolEdit);
   elements.notebookApplyProtocolEditBtn?.addEventListener('click', applyProtocolEdit);
   elements.notebookCancelProtocolEditBtn?.addEventListener('click', cancelProtocolEdit);
@@ -295,11 +281,23 @@ function bindNotebookEvents({
     toolSidebarController.clearSelection();
     void linkedWorkActions.onAddGelClick();
   });
+  elements.notebookAddFlowBtn?.addEventListener('click', () => {
+    toolSidebarController.clearSelection();
+    void linkedWorkActions.onAddFlowClick();
+  });
   elements.notebookAddSamplesBtn?.addEventListener('click', () => {
     toolSidebarController.clearSelection();
     quickSampleController.open();
   });
   elements.notebookEntryList?.addEventListener('click', onEntryListClick);
+  elements.notebookSearchInput?.addEventListener('input', renderEntries);
+  elements.notebookSearchInput?.addEventListener('search', renderEntries);
+  elements.notebookSearchInput?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !elements.notebookSearchInput.value) return;
+    event.preventDefault();
+    elements.notebookSearchInput.value = '';
+    renderEntries();
+  });
   elements.notebookProjectDashboard?.addEventListener('input', onProjectDashboardDescriptionInput);
   elements.notebookProjectDashboard?.addEventListener('change', onProjectDashboardDescriptionInput);
   // Table / Illustration switch on linked serial dilutions (re-rendered with the page).

@@ -82,9 +82,9 @@ function firstArgValue(args = {}, keys = []) {
 }
 
 const TOOL_DETAIL_KEYS = {
-  inventory_lookup: ['query'],
+  sample_lookup: ['query'],
   chemical_lookup: ['query', 'cas', 'supplier'],
-  notebook_lookup: ['query', 'entry_id', 'protocol_name', 'project_name', 'action'],
+  notebook_lookup: ['query', 'entry_id', 'protocol_name', 'project_name'],
   protocol_lookup: ['query', 'project_name'],
   notebook_draft: ['protocol_name', 'protocolName', 'project_name', 'project', 'message'],
   notebook_append: ['section_title', 'page_title', 'notebook_entry_id'],
@@ -175,14 +175,14 @@ module.exports = {
 if (require.main === module) {
   const assert = require('node:assert');
   const started = summarizeCodexToolCallForProgress({
-    toolName: 'inventory_lookup',
+    toolName: 'sample_lookup',
     status: 'started',
     argumentValue: { query: 'SUMO1', limit: 5 }
   });
   assert.equal(started, 'Searching for samples (“SUMO1”)…', started);
   assert.ok(!/[{}[\]"]/u.test(started), 'no JSON punctuation in started summary');
   const completed = summarizeCodexToolCallForProgress({
-    toolName: 'inventory_lookup',
+    toolName: 'sample_lookup',
     status: 'completed',
     argumentValue: { query: 'SUMO1' },
     outputText: 'Found 2 matching records.'

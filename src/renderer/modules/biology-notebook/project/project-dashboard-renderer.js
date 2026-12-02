@@ -6,6 +6,7 @@ import { getGelAnalyses } from '../../../lib/gel-records.js';
 import { summarizeNotebookResultTables } from '../../../lib/notebook-result-tables.js';
 import { createDashboardRecords } from './dashboard-records.js';
 import { createDashboardContributions } from './dashboard-contributions.js';
+import { renderMarkdown } from '../../../lib/markdown.js';
 import { notebookMessage } from '../localization.js';
 
 const CONTRIBUTION_WEEK_COUNT = 22;
@@ -135,7 +136,8 @@ export function createProjectDashboardRenderer({ state, safeText } = {}) {
     `;
   }
 
-  // Read mode shows the description as text; Edit swaps in the textarea, which saves as you type. An empty
+  // Read mode shows the description as text (same Markdown renderer as page
+  // notes); Edit swaps in the textarea, which saves as you type. An empty
   // description is one "Add a description" line instead of a blank box.
   function renderProjectDescriptionEditor(project) {
     const description = String(project?.description || '');
@@ -146,7 +148,7 @@ export function createProjectDashboardRenderer({ state, safeText } = {}) {
           <h3 id="project-description-heading">${i18nUi.html("Project Description")}</h3>
           <button type="button" class="ghost-btn project-description-mode" data-project-description-mode>${notebookMessage('project.descriptionEdit')}</button>
         </div>
-        <div class="project-description-preview" data-project-description-preview>${escapeText(description)}</div>
+        <div class="project-description-preview" data-project-description-preview>${hasText ? renderMarkdown(description, escapeText) : ''}</div>
         <button type="button" class="project-description-add" data-project-description-add>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
           <span class="project-description-add-label">${notebookMessage('project.descriptionAdd')}</span>

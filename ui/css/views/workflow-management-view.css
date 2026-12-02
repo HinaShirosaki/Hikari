@@ -93,11 +93,11 @@
   line-height: 1.5;
 }
 
-#workflow-management-view button[data-hover-caption] {
+#workflow-management-view :is(button, .module-content-identity)[data-hover-caption] {
   position: relative;
 }
 
-#workflow-management-view button[data-hover-caption]::after {
+#workflow-management-view :is(button, .module-content-identity)[data-hover-caption]::after {
   content: attr(data-hover-caption);
   position: absolute;
   z-index: 3200;
@@ -122,8 +122,8 @@
   transition: opacity 90ms ease, visibility 0s linear 90ms;
 }
 
-#workflow-management-view button[data-hover-caption]:hover::after,
-#workflow-management-view button[data-hover-caption]:focus-visible::after {
+#workflow-management-view :is(button, .module-content-identity)[data-hover-caption]:hover::after,
+#workflow-management-view :is(button, .module-content-identity)[data-hover-caption]:focus-visible::after {
   opacity: 1;
   visibility: visible;
   transition-delay: 180ms;
@@ -1116,8 +1116,8 @@
   background: var(--theme-success);
 }
 
-.workflow-stepper-node.is-finished::after,
-.workflow-step-dot.is-finished::after {
+.workflow-stepper-node.is-finished:not(.has-assignee)::after,
+.workflow-step-dot.is-finished:not(.has-assignee)::after {
   content: "";
   width: 5px;
   height: 3px;
@@ -1132,8 +1132,8 @@
   background: var(--theme-danger);
 }
 
-.workflow-stepper-node.is-failed::after,
-.workflow-step-dot.is-failed::after {
+.workflow-stepper-node.is-failed:not(.has-assignee)::after,
+.workflow-step-dot.is-failed:not(.has-assignee)::after {
   content: "\00d7";
   color: var(--theme-text-on-accent);
   font-size: var(--text-2xs);
@@ -1147,8 +1147,8 @@
   box-shadow: 0 0 0 3px var(--theme-accent-soft);
 }
 
-.workflow-stepper-node.is-pending::after,
-.workflow-step-dot.is-pending::after {
+.workflow-stepper-node.is-pending:not(.has-assignee)::after,
+.workflow-step-dot.is-pending:not(.has-assignee)::after {
   content: "";
   width: 6px;
   height: 6px;
@@ -1706,3 +1706,107 @@ body.workflow-dragging {
 }
 
 .workflow-project-heading button { margin-left: auto; }
+.workflow-server-assignment, .workflow-drawer-runs label {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  color: var(--theme-text-muted);
+  font-size: var(--text-xs);
+}
+.workflow-drawer-runs { display: flex; align-items: end; gap: var(--space-8); margin-top: var(--space-8); }
+.workflow-drawer-runs label { flex: 1; }
+.workflow-drawer-runs select, .workflow-server-assignment select {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: var(--space-6) var(--space-10);
+  border-radius: 6px;
+  color: var(--theme-text);
+  font-size: var(--text-sm);
+}
+.workflow-drawer-runs > button {
+  min-height: 32px;
+  padding: var(--space-6) var(--space-10);
+  font-size: var(--text-sm);
+}
+
+.workflow-execution-actions .module-content-identity { flex-shrink: 0; margin-inline-end: var(--space-8); }
+.workflow-execution-actions .module-content-identity:focus-visible { outline: 2px solid var(--theme-focus); outline-offset: 3px; border-radius: 50%; }
+#workflow-extension-header[hidden], #workflow-extension-panel[hidden] { display: none; }
+#workflow-extension-header:not([hidden]) { grid-column: 1 / -1; }
+#workflow-extension-panel:not([hidden]) { margin-block-end: var(--space-14); }
+.workflow-drawer-head [data-plugin-module-slot="workflow.details"] .module-content-identity { gap: var(--space-8); }
+.workflow-drawer-head [data-plugin-module-slot="workflow.details"] strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Assigned markers use the compact member size and the existing status colors. */
+.workflow-stepper-node.has-assignee,
+.workflow-step-dot.has-assignee {
+  width: var(--workflow-step-size, 26px);
+  height: var(--workflow-step-size, 26px);
+  overflow: visible;
+  border-width: 1px;
+  background: var(--theme-surface-muted);
+  box-shadow: none;
+}
+.workflow-stepper-node { justify-self: center; }
+.workflow-step-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  background: var(--theme-surface-muted);
+  color: var(--theme-text);
+  font-size: 10px;
+  font-weight: 600;
+}
+.workflow-step-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.workflow-stepper-node.has-assignee:not(.is-locked):hover {
+  border-color: var(--theme-accent);
+  transform: none;
+}
+.workflow-stepper-node.has-assignee.is-locked,
+.workflow-step-dot.has-assignee.is-locked {
+  border-style: solid;
+  opacity: 1;
+}
+.workflow-stepper-node.has-assignee:is(.is-finished, .is-failed)::before,
+.workflow-step-dot.has-assignee:is(.is-finished, .is-failed)::before {
+  content: '\2713';
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--theme-surface-elevated);
+  border-radius: 50%;
+  background: var(--theme-success);
+  color: var(--theme-text-on-accent);
+  font-size: 8px;
+  line-height: 1;
+}
+.workflow-stepper-node.has-assignee.is-failed::before,
+.workflow-step-dot.has-assignee.is-failed::before {
+  content: '\00d7';
+  background: var(--theme-danger);
+}
+.workflow-stepper-stem { margin-left: calc(var(--workflow-step-size, 14px) / 2 - 1px); }
+.workflow-drawer-spine:has(.has-assignee) { padding-top: var(--space-8); }
+
+/* Keep the native hover caption outside the horizontally scrolling stepper. */
+.workflow-stepper-node.has-assignee {
+  anchor-name: --workflow-assignee;
+  anchor-scope: --workflow-assignee;
+}
+#workflow-management-view .workflow-stepper-node.has-assignee[data-hover-caption]::after {
+  position: fixed;
+  position-anchor: --workflow-assignee;
+  top: calc(anchor(bottom) + 7px);
+  left: anchor(center);
+}

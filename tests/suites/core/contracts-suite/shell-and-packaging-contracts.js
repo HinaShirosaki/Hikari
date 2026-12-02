@@ -75,6 +75,8 @@ module.exports = function registerShellAndPackagingContracts(context = {}) {
       const unpackDir = forgeConfig.packagerConfig.asar?.unpackDir || '';
       [
         /src\/main\/agent/,
+        /src\/main\/papers/,
+        /vendor\/pdfjs/,
         /src\/main\/storage/,
         /src\/main\/lib/,
         /src\/renderer\/lib/,

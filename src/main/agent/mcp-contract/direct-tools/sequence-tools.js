@@ -1,6 +1,6 @@
 'use strict';
 const { SEQUENCE_MCP_TOOLS: domainTools } = require('../../../../renderer/modules/sequence-viewer/main-process/mcp/tools');
-const { validateValueAgainstSchema } = require('../../tools/tool-loading/schema-validation');
+const { validateValueAgainstSchema } = require('../schema-validation.js');
 const SEQUENCE_MCP_TOOLS = domainTools.map(({ definition, handler }) => ({
   definition,
   handler(args = {}, context = {}, deps = {}) {

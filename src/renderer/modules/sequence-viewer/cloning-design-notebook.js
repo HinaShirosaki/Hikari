@@ -4,7 +4,8 @@ import { appendGeneratedPcrReaction, buildPcrFixedReactionCalculation } from './
 import { cleanText } from './shared.js';
 import { asArray } from '../../lib/normalize.js';
 import { CLONING_NOTEBOOK_SOURCE, CLONING_REACTION_CALCULATION_ID } from './cloning-design-notebook/constants.js';
-import { cloneProtocolSnapshot, ensureProject, ensureProtocol } from './cloning-design-notebook/notebook-protocol.js';
+import { cloneProtocolSnapshot, ensureProtocol } from './cloning-design-notebook/notebook-protocol.js';
+import { buildCloningNotebookContext } from './cloning-notebook-context.js';
 import { buildNotebookSourceKey, buildSequenceViewerPcrPrograms, createStableId } from './cloning-design-notebook/pcr-programs.js';
 import { buildPrimerResultTable, formatNotebookResult } from './cloning-design-notebook/result-text.js';
 
@@ -12,7 +13,7 @@ export function createSequenceViewerCloningDesignNotebookPage({
   state,
   persist,
   createId,
-  ensureProjectRecord,
+  project,
   saveProtocolRecord,
   onNotebookEntriesChanged,
   entryId: requestedEntryId = '',
@@ -21,12 +22,12 @@ export function createSequenceViewerCloningDesignNotebookPage({
   displayPlan = {},
   allowReviewDraft = false
 } = {}) {
-  if (!state || typeof state !== 'object' || (!displayPlan?.feasible && !allowReviewDraft) || !asArray(displayPlan?.primers).length) {
+  if (!state || typeof state !== 'object' || !project?.id || !project?.name
+    || (!displayPlan?.feasible && !allowReviewDraft) || !asArray(displayPlan?.primers).length) {
     return null;
   }
   const nowIso = new Date().toISOString();
   const sourceKey = buildNotebookSourceKey(source, record);
-  const project = ensureProject(ensureProjectRecord, createId, nowIso);
   const pcrPrograms = buildSequenceViewerPcrPrograms({ displayPlan, source, record });
   if (!pcrPrograms.length) {
     return null;
@@ -36,11 +37,13 @@ export function createSequenceViewerCloningDesignNotebookPage({
   const matchingEntry = state.notebookEntries.find((candidate) => (
     cleanText(candidate?.sequenceViewerCloningDesign?.source, 80) === CLONING_NOTEBOOK_SOURCE
     && cleanText(candidate?.sequenceViewerCloningDesign?.sourceKey, 80) === sourceKey
+    && candidate?.projectId === project.id
     && !isExecutedNotebookEntry(candidate)
   ));
   const requestedId = cleanText(requestedEntryId, 160);
   const requestedEntry = requestedId
-    ? state.notebookEntries.find((candidate) => cleanText(candidate?.id, 160) === requestedId) || null
+    ? state.notebookEntries.find((candidate) => cleanText(candidate?.id, 160) === requestedId
+      && candidate?.projectId === project.id && candidate?.sequenceViewerCloningDesign?.source === CLONING_NOTEBOOK_SOURCE) || null
     : null;
   const existingEntry = (isExecutedNotebookEntry(requestedEntry) ? null : requestedEntry) || matchingEntry || null;
   const entryId = cleanText(existingEntry?.id, 160)
@@ -48,6 +51,10 @@ export function createSequenceViewerCloningDesignNotebookPage({
   const existingIndex = existingEntry ? state.notebookEntries.indexOf(existingEntry) : -1;
   const recordName = cleanText(source?.recordName || record?.name, 160) || 'Edited sequence';
   const resultTable = buildPrimerResultTable(displayPlan?.primers);
+  const generatedResult = formatNotebookResult({ source, record, displayPlan, pcrPrograms });
+  const cloningContext = buildCloningNotebookContext({ entryId, existingEntry,
+    sourceEntryId: source?.parentEntryId, donorEntryId: source?.donorEntryId,
+    templateEntryIds: asArray(displayPlan?.primers).map(primer => primer.templateEntryId), name: `${recordName} cloning` });
   const entry = {
     id: entryId,
     notebookType: 'biology',
@@ -57,8 +64,10 @@ export function createSequenceViewerCloningDesignNotebookPage({
     protocolName: protocol.name,
     experimentName: `${recordName} cloning primer design`,
     protocolSnapshot: cloneProtocolSnapshot(protocol),
-    values: {},
-    result: formatNotebookResult({ source, record, displayPlan, pcrPrograms }),
+    values: { ...existingEntry?.values },
+    result: existingEntry && existingEntry.result !== existingEntry.sequenceViewerCloningDesign?.generatedResult
+      ? existingEntry.result : generatedResult,
+    cloningContext,
     resultTable,
     resultTables: resultTable ? [resultTable] : [],
     // The thermocycle program says how to run the PCR; the reaction table says
@@ -84,6 +93,7 @@ export function createSequenceViewerCloningDesignNotebookPage({
     sequenceViewerCloningDesign: {
       source: CLONING_NOTEBOOK_SOURCE,
       sourceKey,
+      generatedResult,
       recordName,
       strategy: cleanText(displayPlan?.strategy, 80),
       editType: cleanText(source?.editRequest?.type, 80),
@@ -107,6 +117,7 @@ export function createSequenceViewerCloningDesignNotebookPage({
     createId,
     nowIso,
     project,
+    cloningContext,
     source: CLONING_NOTEBOOK_SOURCE,
     pageKey: sourceKey,
     subjectName: recordName,
