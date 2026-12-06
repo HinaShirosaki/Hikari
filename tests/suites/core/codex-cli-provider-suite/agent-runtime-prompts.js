@@ -41,7 +41,7 @@ module.exports = function registerCodexCliProviderSuiteAgentRuntimePrompts(conte
       assert.ok(fallback.length < 30000, 'Recovery history retains the existing bounded transcript budget');
     });
 
-    test('chat response guidance reaches fresh and resumed turns without constraining utility schemas', () => {
+    test('chat response guidance seeds fresh sessions without constraining utility schemas', () => {
       const { buildCodexAgentPrompt } = require(path.join(__dirname, 'src/main/agent/codex-agent/prompts.js'));
       const {
         buildHikariChatResponseInstructionLines,
@@ -49,12 +49,11 @@ module.exports = function registerCodexCliProviderSuiteAgentRuntimePrompts(conte
       } = require(path.join(__dirname, 'src/main/agent/codex-agent/agent-instructions.js'));
       const guidance = buildHikariChatResponseInstructionLines().join('\n');
       const request = 'Show the exact passages and explain why you chose each one.';
-      for (const codexSessionId of ['', 'existing-session']) {
-        const prompt = buildCodexAgentPrompt({ message: request, codexSessionId });
-        assert.equal(prompt.split(guidance).length - 1, 1);
-        assert.ok(prompt.indexOf(guidance) < prompt.indexOf('Current user request:'));
-        assert.ok(prompt.endsWith(`Current user request:\n${request}`));
-      }
+      const prompt = buildCodexAgentPrompt({ message: request });
+      assert.equal(prompt.split(guidance).length - 1, 1);
+      assert.ok(prompt.indexOf(guidance) < prompt.indexOf('Current user request:'));
+      assert.ok(prompt.endsWith(`Current user request:\n${request}`));
+      assert.equal(buildCodexAgentPrompt({ message: request, codexSessionId: 'existing-session' }), request);
       // Utilities share AGENTS.md, but receive their own caller schema instead
       // of buildCodexAgentPrompt. Chat presentation policy must stay scoped.
       const agentsText = buildHikariCodexAgentsInstructions();
@@ -62,16 +61,14 @@ module.exports = function registerCodexCliProviderSuiteAgentRuntimePrompts(conte
       assert.match(agentsText, /JSON-only prompts get JSON-only replies/);
     });
 
-    test('Codex sends full workflow routes on fresh turns and a compact refresh on resumed turns', () => {
+    test('Codex seeds workflow routes once and sends only user messages on resumed turns', () => {
       const { buildCodexAgentPrompt } = require(path.join(__dirname, 'src/main/agent/codex-agent/prompts.js'));
       const { buildHikariToolRoutingInstructionLines } = require(path.join(__dirname, 'src/main/agent/mcp-contract/tool-routing.js'));
       const { buildHikariAgentMcpInstructions } = require(path.join(__dirname, 'src/main/agent/mcp-contract/instructions.js'));
       const { getAvailableHikariMcpToolNames } = require(path.join(__dirname, 'src/main/agent/mcp-contract/tool-availability.js'));
       const enabledToolNames = getAvailableHikariMcpToolNames();
       const guidance = buildHikariToolRoutingInstructionLines({ enabledToolNames }).join('\n');
-      const compactGuidance = buildHikariToolRoutingInstructionLines({ enabledToolNames, compact: true }).join('\n');
       assert.ok(!buildHikariAgentMcpInstructions().includes('Hikari workflow routing'));
-      assert.ok(compactGuidance.length < guidance.length / 2);
 
       for (const message of [
         'How to make 1L 10x PBS',
@@ -91,10 +88,34 @@ module.exports = function registerCodexCliProviderSuiteAgentRuntimePrompts(conte
         const fresh = buildCodexAgentPrompt({ message });
         const resumed = buildCodexAgentPrompt({ message, codexSessionId: 'existing-session' });
         assert.ok(fresh.includes(guidance));
-        assert.equal(resumed, fresh.replace(guidance, compactGuidance));
+        assert.equal(resumed, message);
         assert.ok(fresh.endsWith(`Current user request:\n${message}`));
         assert.equal(fresh.split('Hikari workflow routing (apply before answering):').length - 1, 1);
-        assert.equal(resumed.split('Hikari workflow routing (apply before answering):').length - 1, 1);
+      }
+    });
+
+    test('resumed prompts omit automatic context across rails and both session ID spellings', () => {
+      const { buildCodexAgentPrompt } = require(path.join(__dirname, 'src/main/agent/codex-agent/prompts.js'));
+      const { loadEsmStyleModule } = require('../../../support/runtime.js');
+      const { createScopedAgentChatState } = loadEsmStyleModule(path.join(__dirname, 'src/renderer/modules/agent-chat/scoped-state.js'));
+      const userMessage = 'Continue with this change.\n\nKeep the labels as written.';
+      for (const scopeType of ['main', 'home', 'paper', 'notebook', 'assay', 'plugin']) {
+        const scoped = createScopedAgentChatState({}, { getScopeContext: () => ({
+          scopeType, paperId: 'paper-1', paperTitle: 'Example paper', notebookEntryId: 'note-1',
+          assayId: 'assay-1', pluginId: 'scientific-illustration'
+        }) });
+        for (const sessionKey of ['codexSessionId', 'codex_session_id']) {
+          const prompt = buildCodexAgentPrompt({
+            [sessionKey]: 'old-saved-session', userMessage,
+            message: `User question:\n${userMessage}\n\nHidden context: latest editor values.`,
+            projectId: 'project-1', projectName: 'Example project',
+            agent: { sessionPrompt: scoped.agentChatContext.sessionPrompt },
+            snapshot: { settings: { preferredJournals: ['Cell'] },
+              ...(scopeType === 'paper' ? { paper_agent: { active_paper_id: 'paper-1', session_prompt: 'Read this paper.' } } : {}) },
+            recoveryConversation: [{ role: 'user', text: 'Earlier request.' }, { role: 'assistant', text: 'Earlier answer.' }]
+          });
+          assert.equal(prompt, userMessage, `${scopeType} / ${sessionKey}`);
+        }
       }
     });
 
@@ -113,11 +134,10 @@ module.exports = function registerCodexCliProviderSuiteAgentRuntimePrompts(conte
       const message = 'Add preparation notes to this page.';
       const prompt = buildCodexAgentPrompt({
         message,
-        codexSessionId: 'existing-session',
         agent: { sessionPrompt },
         snapshot: { settings: { agent: { disabledMcpToolNames: HIKARI_MCP_TOOL_NAMES } } }
       });
-      assert.ok(prompt.includes(buildHikariToolRoutingInstructionLines({ enabledToolNames: [], compact: true }).join('\n')));
+      assert.ok(prompt.includes(buildHikariToolRoutingInstructionLines({ enabledToolNames: [] }).join('\n')));
       assert.ok(prompt.includes(`Active Hikari view instructions:\n${sessionPrompt}`));
       assert.ok(prompt.endsWith(`Current user request:\n${message}`));
       assert.ok(!prompt.includes('`protocol_generation`'));

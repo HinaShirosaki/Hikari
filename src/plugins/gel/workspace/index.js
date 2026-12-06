@@ -11,6 +11,7 @@ import { createImageController } from './images/image-controller.js';
 import { createLaneTableController } from './rendering/lane-table.js';
 import { createManualWorkflowController } from './manual/manual-workflow.js';
 import { createHistoryController } from './history.js';
+import { createAutomaticWorkflow } from './automatic-workflow.js';
 import { createRecordsManager } from './records-manager.js';
 import { createRenderingController, selectViewerBaseImageData } from './rendering/index.js';
 import { DEFAULT_LADDER_PRESET_ID, LADDER_PRESETS } from './constants.js';
@@ -326,6 +327,7 @@ export function initGelAnalysis({
         runtime.cropApplied = draft.cropApplied;
         runtime.viewerMode = draft.viewerMode;
         runtime.pendingNotebookLink = draft.pendingNotebookLink;
+        runtime.automaticTarget = draft.automaticTarget || draft.currentReport?.parameters?.automaticTarget || null;
         runtime.selectedViewerTool = '';
         runtime.selectedLaneProfileLane = null;
         runtime.laneProfileHoverY = null;
@@ -344,6 +346,16 @@ export function initGelAnalysis({
     documentObject: rootDocument,
     onProcess: () => blotFigure.processSelected(),
     onSelect: category => { if (category === 'results') { rendering.renderCellTable(); rendering.renderLaneProfile(); } }
+  });
+
+  const automaticWorkflow = createAutomaticWorkflow({
+    runtime, elements,
+    deps: {
+      setCurrentImage: imageController.setCurrentImage,
+      resetHistory: history.reset,
+      render: () => { cropController.setCropUiState(); manualWorkflow.renderOverrideStatus(); manualWorkflow.renderManualProgress(); rendering.renderCanvas(); },
+      onRunAnalysis
+    }
   });
 
   elements.gelImageFileInput?.addEventListener('change', (event) => {
@@ -422,6 +434,11 @@ export function initGelAnalysis({
       return `<optgroup label="${safeText(group)}">${options}</optgroup>`;
     }).join(''));
     elements.gelLadderPresetSelect.value = DEFAULT_LADDER_PRESET_ID;
+  }
+  const autoPreset = rootDocument.getElementById('gel-auto-preset');
+  if (autoPreset) {
+    autoPreset.replaceChildren(...[...elements.gelLadderPresetSelect.children].map(node => node.cloneNode(true)));
+    autoPreset.value = elements.gelLadderPresetSelect.value;
   }
   elements.gelToolLadderLaneBtn?.addEventListener('click', () => manualWorkflow.onViewerToolSelected('ladder'));
   elements.gelToolLaneVerticesBtn?.addEventListener('click', () => manualWorkflow.onViewerToolSelected('lane-vertices'));
@@ -543,6 +560,7 @@ export function initGelAnalysis({
     return task;
   }
   async function settleProcessing() {
+    if (runtime.automaticPromise) await runtime.automaticPromise;
     if (!runtime.currentImage) return;
     const result = await imageController.prepareCurrentImage();
     if (!result && runtime.currentImage) throw new Error('The gel changed while processing. Try saving again.');
@@ -558,6 +576,7 @@ export function initGelAnalysis({
     rendering.destroy?.();
     toolDock.destroy();
     imageController.destroy();
+    automaticWorkflow.destroy();
     blotFigure?.destroy();
     manualWorkflow.destroy();
     floatingWindows.destroy();

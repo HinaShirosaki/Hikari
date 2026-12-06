@@ -349,19 +349,25 @@ module.exports = function registerCodexCliProviderSuiteSessionResumeAndMcpServer
       });
 
       const result = await runtime.run({
-        message: 'Continue from there.',
+        message: 'User question:\nContinue from there.\n\nHidden context: unsaved notebook changes.',
+        userMessage: 'Continue from there.',
         model: 'gpt-5.4',
         cwd: '/tmp/hikari-workspace',
         chatSessionId: 'hikari-chat-1',
-        codexSessionId: 'codex-chat-session-1'
+        codexSessionId: 'codex-chat-session-1',
+        projectId: 'project-1',
+        snapshot: { settings: { preferredJournals: ['Cell'] } }
       });
 
       assert.equal(calls.length, 1);
       assert.equal(calls[0].resumeSessionId, 'codex-chat-session-1');
+      assert.equal(calls[0].prompt, 'Continue from there.');
       assert.equal(calls[0].returnMetadata, true);
       const mcpContext = JSON.parse(calls[0].envOverrides.HIKARI_CODEX_REQUEST_CONTEXT);
       assert.equal(mcpContext.chatSessionId, 'hikari-chat-1');
       assert.equal(mcpContext.codexSessionId, 'codex-chat-session-1');
+      assert.equal(mcpContext.projectId, 'project-1');
+      assert.deepEqual(mcpContext.snapshot.settings.preferredJournals, ['Cell']);
       assert.equal(result.codex_session_id, 'codex-chat-session-1');
       assert.equal(result.resumed_codex_session_id, 'codex-chat-session-1');
       assert.equal(result.codex_agent.answer, 'Continuing the same Codex chat.');
@@ -409,7 +415,8 @@ module.exports = function registerCodexCliProviderSuiteSessionResumeAndMcpServer
       });
 
       const result = await runtime.run({
-        message: 'Continue from there.',
+        message: 'User question:\nContinue from there.\n\nHidden context: current notebook editor values.',
+        userMessage: 'Continue from there.',
         recoveryConversation: [
           { role: 'user', text: 'Inspect the Atlas notebook.' },
           { role: 'assistant', text: `The notebook contains three completed assays.${'x'.repeat(50000)}` },
@@ -426,10 +433,14 @@ module.exports = function registerCodexCliProviderSuiteSessionResumeAndMcpServer
 
       assert.equal(calls.length, 2);
       assert.equal(calls[0].resumeSessionId, 'codex-missing-session');
+      assert.equal(calls[0].prompt, 'Continue from there.');
       assert.doesNotMatch(calls[0].prompt, /Codex session recovery:/);
       assert.doesNotMatch(calls[0].prompt, /Inspect the Atlas notebook/);
       assert.equal(calls[1].resumeSessionId, '');
       assert.match(calls[1].prompt, /Codex session recovery:/);
+      assert.match(calls[1].prompt, /Hikari workflow routing/);
+      assert.match(calls[1].prompt, /Chat response guidance:/);
+      assert.match(calls[1].prompt, /current notebook editor values/);
       assert.match(calls[1].prompt, /Inspect the Atlas notebook/);
       assert.match(calls[1].prompt, /The notebook contains three completed assays/);
       assert.equal(calls[1].prompt.split('Continue from there.').length - 1, 1);

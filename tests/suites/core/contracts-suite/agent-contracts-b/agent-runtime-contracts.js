@@ -111,7 +111,7 @@ module.exports = function registerAgentContractsBAgentRuntimeContracts(context =
           examples: assayPlotlyExamples
             .filter((example) => example.tool === 'plotly_graph')
             .map((example) => example.arguments),
-          expectedCount: 6
+          expectedCount: 3
         }
       ];
 
@@ -138,7 +138,6 @@ module.exports = function registerAgentContractsBAgentRuntimeContracts(context =
         groups[2].examples.some((example) => Object.prototype.hasOwnProperty.call(example, 'traces')),
         false
       );
-      assert.equal(groups[2].examples.some((example) => example.config?.responsive === false), true);
 
       const validCallCount = executedCalls.length;
       const deprecatedAssayAlias = await router.callTool('assay_table', {

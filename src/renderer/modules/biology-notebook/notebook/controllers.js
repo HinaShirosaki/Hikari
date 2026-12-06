@@ -56,7 +56,8 @@ function createNotebookControllers({
   });
   const resultFileAttachmentController = createResultFileAttachmentController({
     host: elements.notebookResultAttachments,
-    loader: resultFileAttachmentLoader
+    loader: resultFileAttachmentLoader,
+    getStoragePath: () => state.settings?.storagePath || ''
   });
 
   const resultTableController = createSpreadsheetTables({

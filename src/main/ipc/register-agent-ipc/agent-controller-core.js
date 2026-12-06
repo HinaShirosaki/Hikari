@@ -4,6 +4,11 @@ const { throwIfAgentRequestAborted } = require('../../lib/llm/request-context.js
 const { normalizeAssayContextTable } = require('../../../shared/assay-agent-context.mjs');
 const { stageAssayContextTables } = require('./assay-context-tables.js');
 
+// The notebook and assay views attach a snapshot of the open page to every
+// request (renderer agentChatContext.hiddenContext). Every other kind was
+// attached by the user for this one message.
+const AUTOMATIC_HIDDEN_CONTEXT_KINDS = new Set(['notebook-page', 'assay-page']);
+
 function createAgentControllerCore({
   deps,
   cleanText,
@@ -263,6 +268,13 @@ function createAgentControllerCore({
     });
     const hiddenContextText = buildHiddenContextPrompt(hiddenContexts);
     const effectiveMessage = composeAgentMessageWithHiddenContext(visibleEffectiveMessage, hiddenContextText) || message;
+    // A resumed Codex session can re-read page snapshots through its tools, but
+    // a selection the user attached exists only in this request.
+    const userSuppliedContextText = buildHiddenContextPrompt(
+      hiddenContexts.filter((context) => !AUTOMATIC_HIDDEN_CONTEXT_KINDS.has(context?.kind))
+    );
+    const resumedUserMessage = composeAgentMessageWithHiddenContext(visibleEffectiveMessage, userSuppliedContextText)
+      || visibleEffectiveMessage;
     const skillPromptPayload = typeof agentToolRuntime.buildSkillsPromptPayload === 'function'
       ? agentToolRuntime.buildSkillsPromptPayload({
         ...skillRuntimeInput,
@@ -327,6 +339,9 @@ function createAgentControllerCore({
         model,
         reasoningEffort,
         message: effectiveMessage,
+        // Resumed turns send the user's text and attached selections; keep the
+        // composed message for first-turn setup and recovery of a missing session.
+        userMessage: resumedUserMessage,
         // A resumed Codex session owns its own history, so Hikari's copy travels
         // under a name that says it is only there to rebuild a lost session.
         recoveryConversation: controllerUtils.extractConversation(payload?.conversation),

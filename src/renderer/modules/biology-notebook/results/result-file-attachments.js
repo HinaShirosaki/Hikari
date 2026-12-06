@@ -1,5 +1,5 @@
 import { createPresentation } from "../../../lib/i18n/presentation.js";
-import "../localization.js";
+import { notebookAttributes, notebookNotice } from "../localization.js";
 const i18nUi = createPresentation("notebook");
 import { joinStoragePath } from '../../../lib/storage-paths.js';
 import { escapeHtml } from '../../../lib/html.js';
@@ -175,9 +175,13 @@ function renderAttachmentItems(host, items = []) {
       ${items.map((item) => {
         const name = escapeHtml(item.name);
         const status = item.kind === 'pending' ? 'Ready to save' : 'Saved';
+        // Saved files open in the app the OS picks for them; pending drops are not on disk yet.
+        const openAttributes = item.path
+          ? ` data-open-path="${escapeHtml(item.path)}" role="button" tabindex="0" ${notebookAttributes({ title: 'notice.attachmentOpen' }, { name: item.name })}`
+          : '';
         if (item.imageMimeType && item.dataUrl) {
           return `
-            <figure class="biology-notebook-attachment biology-notebook-attachment-image">
+            <figure class="biology-notebook-attachment biology-notebook-attachment-image"${openAttributes}>
               <img src="${escapeHtml(item.dataUrl)}" ${i18nUi.attributeMessage("alt", i18nUi.message("Attached image: {p0}", { p0: name }))} loading="lazy" />
               <figcaption>
                 <span class="biology-notebook-attachment-name">${name}</span>
@@ -187,7 +191,7 @@ function renderAttachmentItems(host, items = []) {
           `;
         }
         return `
-          <div class="biology-notebook-attachment biology-notebook-attachment-file${item.imageMimeType ? ' is-image-loading' : ''}">
+          <div class="biology-notebook-attachment biology-notebook-attachment-file${item.imageMimeType ? ' is-image-loading' : ''}"${openAttributes}>
             <span class="biology-notebook-attachment-file-icon" aria-hidden="true">${item.imageMimeType ? '▧' : '↳'}</span>
             <span class="biology-notebook-attachment-name">${name}</span>
             <span class="small-note">${i18nUi.render((item.imageMimeType && !item.previewResolved ? i18nUi.message("Loading preview") : status))}</span>
@@ -198,12 +202,44 @@ function renderAttachmentItems(host, items = []) {
   `);
 }
 
-export function createResultFileAttachmentController({ host, loader } = {}) {
+export function createResultFileAttachmentController({
+  host,
+  loader,
+  getStoragePath = () => '',
+  openFilePath = window.hikariApi?.openFilePath?.bind(window.hikariApi)
+} = {}) {
   let renderToken = 0;
+
+  async function openAttachment(target) {
+    const path = target.dataset.openPath;
+    const name = target.querySelector('.biology-notebook-attachment-name')?.textContent || path;
+    const result = typeof openFilePath === 'function'
+      ? await openFilePath(path).catch((error) => ({ ok: false, error: String(error?.message || error) }))
+      : { ok: false, error: 'Opening files is unavailable.' };
+    if (!result?.ok) {
+      notebookNotice('notice.attachmentOpenError', { name, detail: result?.error || '' }, { type: 'error' });
+    }
+  }
+
+  host?.addEventListener('click', (event) => {
+    const target = event.target.closest?.('[data-open-path]');
+    if (target) void openAttachment(target);
+  });
+  host?.addEventListener('keydown', (event) => {
+    const target = event.target.closest?.('[data-open-path]');
+    if (target && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      void openAttachment(target);
+    }
+  });
 
   async function render({ entry = null, pendingFiles = [] } = {}) {
     const token = renderToken += 1;
-    const items = buildAttachmentDisplayItems(entry, pendingFiles);
+    const items = buildAttachmentDisplayItems(entry, pendingFiles).map((item) => (
+      item.kind === 'saved' && item.source
+        ? { ...item, path: resolveResultFileRecordPath(item.source, getStoragePath?.()) }
+        : item
+    ));
     renderAttachmentItems(host, items);
     if (!host || !items.some((item) => item.imageMimeType)) {
       return items;

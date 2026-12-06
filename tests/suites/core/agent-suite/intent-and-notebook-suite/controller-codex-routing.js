@@ -156,6 +156,11 @@ module.exports = function registerAgentIntentAndNotebookSuiteControllerCodexRout
         },
         agent: {
           hiddenContexts: [{
+            kind: 'notebook-page',
+            label: 'Open notebook page',
+            text: 'Automatic notebook editor snapshot.',
+            notebookEntryId: 'entry-1'
+          }, {
             kind: 'paper-selection',
             label: 'Selected paper text',
             text: 'SUMO1 signal is weak in the selected paragraph.',
@@ -191,6 +196,16 @@ module.exports = function registerAgentIntentAndNotebookSuiteControllerCodexRout
       assert.match(codexRunInput.message, /not visible in the user composer/);
       assert.match(codexRunInput.message, /SUMO1 signal is weak in the selected paragraph/);
       assert.match(codexRunInput.message, /User question:\nWhy was SUMO1 weak\?/);
+      assert.match(codexRunInput.message, /Automatic notebook editor snapshot/);
+      // A resumed session keeps the user's selection and this turn's attachments,
+      // but not the page snapshot its tools can read again.
+      const { buildCodexAgentPrompt } = require(path.join(__dirname, 'src/main/agent/codex-agent/prompts.js'));
+      const resumedPrompt = buildCodexAgentPrompt(codexRunInput);
+      assert.match(resumedPrompt, /^User question:\nWhy was SUMO1 weak\?/);
+      assert.match(resumedPrompt, /SUMO1 signal is weak in the selected paragraph/);
+      assert.match(resumedPrompt, /Attachments supplied by Hikari:\n- atlas\.pdf \(file\)/);
+      assert.doesNotMatch(resumedPrompt, /Automatic notebook editor snapshot|Hikari workflow routing/);
+      assert.match(buildCodexAgentPrompt({ ...codexRunInput, codexSessionId: '' }), /Automatic notebook editor snapshot/);
       assert.equal(codexRunInput.attachments[0].name, 'atlas.pdf');
       assert.deepEqual(codexRunInput.recoveryConversation, [
         { role: 'user', text: 'Open Atlas.' }

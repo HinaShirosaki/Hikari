@@ -2,9 +2,11 @@
 
 IPC registration lives in `src/main/ipc/`. The goal is to keep `ipcMain.handle(...)` calls out of the boot file and group them by capability family.
 
-There are eight registrar functions. `src/main/core/main-services.js` imports each one directly and calls it with only the dependencies it needs, so wiring stays explicit:
+There are ten registrar functions. `src/main/core/main-services.js` imports each one directly and calls it with only the dependencies it needs, so wiring stays explicit:
 
 ```js
+registerAgentFileIpc(agentFileDependencies);
+registerServerSyncIpc(serverSyncDependencies);
 registerPluginIpc(pluginDependencies);
 registerDataIpc(dataDependencies);
 registerAgentIpc(agentDependencies);
@@ -28,6 +30,8 @@ Channel strings are defined once in [`src/shared/ipc/channels.js`](../../../src/
 | `register-data-ipc.js` (+ `register-data-ipc/`) | `STORAGE`, `INVENTORY`, `ASSAY` (parse), `SEQUENCE_LIBRARY` | `storage-api`, `inventory-api`, `assay-api`, `sequence-library-api` | `data/`, `storage/`, `papers/parse`, `lib/chemical-import-parser.js`, sequence library |
 | `register-plugin-ipc.js` | `PLUGINS` | `plugin-api` | `lib/inspect-plugin-folder.js`, `lib/plugin-server.js`, `lib/plugin-files.js` |
 | `register-agent-ipc/` | `AGENT` (+ `agent-progress` broadcast) | `agent-api` | `src/main/agent/` |
+| `register-agent-file-ipc.js` | `FILE_ACCESS`, `AGENT.CODEX_PERMISSION_*` | `agent-api` | file-access service, `codex-permission-prompts.js` |
+| `register-server-sync-ipc.js` | `PLUGINS.SERVER_SYNC` (+ chemical/project sync handshakes) | `plugin-api` | `server-sync/` |
 | `register-genome-ipc.js` | `GENOME` | `genome-api` | `genome/` |
 | `register-bioinformatics-ipc.js` | `BIOINFORMATICS` | `bioinformatics-api` | `bioinformatics/` |
 | `register-scheduled-task-ipc.js` | `SCHEDULED_TASK`, `PAPER_FINDING` | `scheduled-task-api` | `scheduled-tasks/`, `papers/finding/` |
@@ -72,6 +76,8 @@ The sequence endpoint group has its own registrar file so the top-level data reg
 
 Plugin folder inspection, serving, and file access (`PLUGINS.*`):
 
+- `plugins:install-github` — installs a plugin from a GitHub URL (see [github-installation.md](../../plugins/github-installation.md))
+- `plugins:discover-gels` — lists stored gel records for the gel plugin
 - `plugins:inspect-folder` — validates a folder against the manifest contract (`lib/inspect-plugin-folder.js`)
 - `plugins:serve-folder` — serves a plugin folder on its own loopback origin (`lib/plugin-server.js`)
 - `plugins:read-file`, `plugins:write-file` — read and write files confined to `Plugins/<plugin-id>/` under the storage root; `..`, absolute paths, and symlinks are rejected (`lib/plugin-files.js`)
@@ -90,6 +96,23 @@ A folder (`src/main/ipc/register-agent-ipc/`), not a single file. Its internal l
 
 `index.js` composes the handlers from `agent-lifecycle-service.js`, `agent-controller-core.js`, `agent-chat-handler.js`, and `agent-log-handlers.js`. Use the dedicated walkthrough at [agent/architecture/request-lifecycle.md](../../agent/architecture/request-lifecycle.md) for the request flow.
 
+## `register-agent-file-ipc.js`
+
+The agent's file-access settings and the Codex permission preset. Channels:
+
+- `agent:codex-permission:get`, `agent:codex-permission:set` (`AGENT.CODEX_PERMISSION_*`; the prompts live in `codex-permission-prompts.js`)
+- `agent-files:status`, `:settings` (`mode` or `revoke` only), `:review`, `:undo`
+- `agent-files:add-location` — opens a native folder dialog in main, so the granted path never comes from the renderer
+- plus the `agent-files:changed` one-way broadcast (main → renderer), sent from `main-services.js` when the file-access state changes
+
+Every handler first checks that the sender is the main window's main frame. Plugin frames and MCP cannot change permissions or approvals; other senders get `{ ok: false, status: 'unauthorized' }`.
+
+## `register-server-sync-ipc.js`
+
+One handler, `plugins:server-sync`, exposed as `hikariApi.serverSync({ pluginId, action, params })`. It forwards to the server-sync service (`server-sync/service.js`), whose state lives in `server-sync/` under the app's user-data folder; credentials go through `safeStorage`.
+
+The handler only accepts calls from the trusted main document (main frame, `index.html` URL), because plugin frames must not supply a filesystem grant themselves; they go through the permission-gated plugin bridge. Two main → renderer handshakes let the service ask the UI for data: `plugins:server-chemical-sync-request` / `-response` and `plugins:server-project-sync-request` / `-response` (`server-sync/chemical-renderer-bridge.js`).
+
 ## `register-genome-ipc.js`
 
 `genome:list`, `:get`, `:add`, `:remove`, `:read-region` (`GENOME.*`). `genome:add` opens a native file dialog in main, so a genome path never comes from the renderer. The registry is `Config/genome-library.json` in the storage root, and `genome/fasta-index.js` builds the index used for region reads. No renderer feature calls these channels today.
@@ -106,7 +129,9 @@ Generic scheduled Codex tasks (`SCHEDULED_TASK.*`: `scheduled-task:list`, `:get`
 
 One channel, `python:run` (`PYTHON.*`), exposed to the renderer as `hikariApi.runPython({ code, files, readback_paths, timeout_ms })`.
 
-It hands the payload to the internal Python runner used by Assay table transforms (`agent/src/main/assay/python/runner.js`), so a run gets its own throwaway directory under the sandbox root and that directory is deleted when the run ends. `files` and `readback_paths` are resolved inside that directory — the channel never accepts a filesystem path, and plugins do not reach it, since the plugin bridge exposes its own verb table rather than the preload surface. Covered by `tests/selfchecks/python-ipc-selfcheck.mjs`.
+It hands the payload to the internal Python runner used by Assay table transforms (`src/main/assay/python/runner.js`), so a run gets its own throwaway directory under the sandbox root and that directory is deleted when the run ends. `files` and `readback_paths` are resolved inside that directory — the channel never accepts a filesystem path. That is the only confinement: `code` runs in a child process that inherits the full parent environment (including `HIKARI_LLM_API_KEY` and `HIKARI_CODEX_ACCESS_TOKEN`) with no filesystem or network restriction. Covered by `tests/selfchecks/python-ipc-selfcheck.mjs`.
+
+Plugins **do** reach this channel: the plugin bridge's `python.run` verb (`src/renderer/app/plugin-bridge/verbs.js`) forwards to `hikariApi.runPython`, gated only by the self-declared `python` plugin permission. Treat granting that permission as granting arbitrary local code execution.
 
 ## `register-system-ipc.js`
 
@@ -126,6 +151,7 @@ The Codex endpoints wrap the Codex CLI provider helpers. The direct endpoints ex
 - `system:open-external-url`
 - `system:report-error` (one-way; appends renderer errors to `Logs/errors.log` through `lib/error-reporting.js`)
 - `system:open-logs-folder`, `system:open-third-party-notices`
+- `system:check-tutorial-update`, `system:install-tutorial` — **Settings > Tutorial** download
 - `system:update-status`, `system:check-for-updates`, `system:install-update` — **Settings > Updates**, backed by the npm updater (`updater/create-npm-updater-service.js`). A manual check never shows the update dialog; install builds what the last check found and restarts the app, so it only resolves if the build fails
 - `system:app-close-requested` / `system:app-close-response` — the unsaved-changes quit handshake, driven from `app/start-main-app.js`
 
@@ -135,7 +161,8 @@ When adding a renderer-facing capability, the first question is “which registr
 
 - data / storage / import parsers → `register-data-ipc.js`; sequence endpoints → its `register-data-ipc/` child package
 - plugin folders and plugin file access → `register-plugin-ipc.js`
-- chat / assistant → `register-agent-ipc/`
+- chat / assistant → `register-agent-ipc/`; agent file access or Codex permission preset → `register-agent-file-ipc.js`
+- server sync → `register-server-sync-ipc.js`
 - scheduled Codex tasks or paper finding → `register-scheduled-task-ipc.js`
 - reference genomes → `register-genome-ipc.js`; remote BLAST/UniProt → `register-bioinformatics-ipc.js`
 - Codex CLI, direct LLM, error reporting, or OS integrations → `register-system-ipc.js`

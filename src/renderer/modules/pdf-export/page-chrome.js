@@ -110,16 +110,16 @@ function drawBadge(ctx, text, rightEdge, baselineY) {
   }
   font(ctx, 'normal');
   ctx.doc.setFontSize(8);
-  const width = estimateTextWidth(ctx, label, 8) + 14;
-  const height = 15;
-  const x = rightEdge - width;
   if (ctx.visualStyle === 'editorial') {
     font(ctx, 'bold');
     setTextColor(ctx, EDITORIAL_INK);
-    ctx.doc.text(label.toUpperCase(), x + 7, baselineY);
+    ctx.doc.text(label.toUpperCase(), rightEdge, baselineY, { align: 'right' });
     setTextColor(ctx, [0, 0, 0]);
     return;
   }
+  const width = estimateTextWidth(ctx, label, 8) + 14;
+  const height = 15;
+  const x = rightEdge - width;
   ctx.doc.setFillColor(ACCENT_TINT[0], ACCENT_TINT[1], ACCENT_TINT[2]);
   ctx.doc.roundedRect(x, baselineY - 11, width, height, 3, 3, 'F');
   setTextColor(ctx, ACCENT);
@@ -173,14 +173,12 @@ function writeMetaGrid(ctx, meta) {
 function writeDocumentHeader(ctx, { title, eyebrow = '', badge = '', meta = [] }) {
   if (ctx.visualStyle === 'editorial') {
     ctx.y = ctx.marginTop;
-    ctx.doc.setFillColor(...EDITORIAL_INK);
-    ctx.doc.rect(ctx.margin, ctx.y + 3, 19, 2.5, 'F');
     const eyebrowText = String(eyebrow || '').trim();
     if (eyebrowText) {
       font(ctx, 'bold');
       ctx.doc.setFontSize(8);
       setTextColor(ctx, EDITORIAL_INK);
-      ctx.doc.text(`HIKARI  /  ${eyebrowText.toUpperCase()}`, ctx.margin + 28, ctx.y);
+      ctx.doc.text(`HIKARI  /  ${eyebrowText.toUpperCase()}`, ctx.margin, ctx.y);
       drawBadge(ctx, badge, ctx.margin + ctx.maxWidth, ctx.y);
       ctx.y += ctx.compact ? 18 : 30;
     }

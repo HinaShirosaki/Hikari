@@ -12,8 +12,6 @@ module.exports = function registerToolRoutingSuite(context = {}) {
     snapshot: { scheduled_task: { id: 'run-1', task_type: 'notebook_suggestion', deny_paper_download: true } }
   };
   const routeNames = (text) => [...text.matchAll(/^- `([a-z_]+)`: /gm)].map((match) => match[1]).sort();
-  const compactNames = (text) => [...(text.match(/^- Available workflows this turn: (.*)$/m)?.[1] || '').matchAll(/`([a-z_]+)`/g)]
-    .map((match) => match[1]).sort();
 
   test('workflow routing covers every registered MCP tool exactly once', () => {
     assert.deepEqual(Object.keys(HIKARI_MCP_TOOL_ROUTES).sort(), [...HIKARI_MCP_TOOL_NAMES].sort());
@@ -79,8 +77,7 @@ module.exports = function registerToolRoutingSuite(context = {}) {
         assert.deepEqual(getAvailableHikariMcpToolNames(input).sort(), expected);
         assert.deepEqual(routeNames(buildCodexAgentPrompt({ ...input, message: 'Continue.' })), expected);
         const resumed = buildCodexAgentPrompt({ ...input, message: 'Continue.', codexSessionId: 'existing-session' });
-        assert.deepEqual(routeNames(resumed), []);
-        assert.deepEqual(compactNames(resumed), expected);
+        assert.equal(resumed, 'Continue.');
       } finally {
         await client.close();
         await server.close();

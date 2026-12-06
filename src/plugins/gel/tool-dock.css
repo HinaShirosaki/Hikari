@@ -147,3 +147,10 @@
   #gel-view .has-gel-tool-dock #gel-form,
   #gel-view .has-gel-tool-dock #gel-figure-inspector { max-height: none; }
 }
+#gel-view .gel-auto-panel { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--theme-border); }
+#gel-view .gel-auto-panel h4, #gel-view .gel-auto-panel p { margin: 0; }
+#gel-view .gel-auto-panel label { min-width: 0; gap: 6px; font-size: .8125rem; }
+#gel-view .gel-auto-panel input, #gel-view .gel-auto-panel select { width: 100%; min-width: 0; padding: 8px 10px; font-size: .8125rem; }
+#gel-view .gel-auto-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+#gel-view .gel-auto-actions button { min-width: 0; padding: 8px; font-size: .8125rem; }
+#gel-view #gel-auto-status { overflow-wrap: anywhere; }

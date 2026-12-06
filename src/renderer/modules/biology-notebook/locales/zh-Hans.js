@@ -127,6 +127,8 @@ export const notebookSimplifiedChinese = Object.freeze({
   "notice.unableSave": "无法保存整理后的实验记录条目。",
   "notice.clarifyError": "整理实验记录条目失败。",
   "notice.storeError": "存储实验记录文件失败。",
+  "notice.attachmentOpen": "用默认应用打开 {name}",
+  "notice.attachmentOpenError": "无法打开 {name}：{detail}",
   "full.7e694527": "正在预览前",
   "full.bbeea570": "行 ×",
   "full.9df0ae8b": "列，适用于",

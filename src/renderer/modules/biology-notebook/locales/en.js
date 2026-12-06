@@ -126,6 +126,8 @@ export const notebookEnglish = Object.freeze({
   "notice.unableSave": "Unable to save the clarified notebook entry.",
   "notice.clarifyError": "Failed to clarify the notebook entry.",
   "notice.storeError": "Failed to store notebook files.",
+  "notice.attachmentOpen": "Open {name} in its default app",
+  "notice.attachmentOpenError": "Could not open {name}: {detail}",
   "full.7e694527": "Previewing first",
   "full.bbeea570": "rows x",
   "full.9df0ae8b": "columns for",

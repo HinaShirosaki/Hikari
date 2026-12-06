@@ -157,6 +157,7 @@ export function createImageController({ runtime, elements, deps }) {
       runtime.originalFile = file;
       runtime.cropApplied = false;
       runtime.currentReport = null;
+      runtime.automaticTarget = null;
       runtime.manualOverrides = createEmptyManualOverrides();
       runtime.selectedViewerTool = '';
       deps.leaveCropMode();

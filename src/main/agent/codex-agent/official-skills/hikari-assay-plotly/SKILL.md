@@ -5,19 +5,17 @@ description: "Calculate, summarize, normalize and plot assay data with Hikari MC
 
 <!-- HIKARI_OFFICIAL_MCP_SKILL:assay-plotly -->
 
-# Hikari Assay Table and Plotly MCP
+# Hikari Assay Analysis
 
 Turn the user's assay data into traceable calculations and an inspectable Plotly figure. Use the connected Hikari server's `assay_table` and `plotly_graph` tools, with the namespace exposed by the client. These tools manage scratch objects; their IDs do not identify saved Assay records.
 
 Use `assay_plot` to style the native plot in Analyze or add labels, reference lines and shaded bands within that plot. It saves formatting on the active assay and returns live rendering acknowledgements. It does not calculate values or change plate measurements.
 
-Fix a new custom figure's dimensions at creation: use `layout.width: 700`, `layout.height: 500`, `layout.autosize: false` and `config.responsive: false` by default. Honor user dimensions or choose appropriate fixed proportions for heatmaps and multiple panels. Keep the dimensions stable when the canvas changes and during formatting-only updates. Avoid a long, shallow plot. Resolve crowded axes through tick labels, hover detail, horizontal categorical comparisons or meaningful panels while preserving all observations and numeric spacing. See [plotly-recipes.md](references/plotly-recipes.md) for the layout and visual-review rules.
-
 ## Choose the relevant reference
 
 - Read [tool-reference.md](references/tool-reference.md) for action arguments, returned objects, update semantics, and limits. The connected tool schemas are authoritative.
 - Read [table-workflows.md](references/table-workflows.md) for active-context TSV intake, replicate summaries, blank correction, and control normalization.
-- Read [plotly-recipes.md](references/plotly-recipes.md) when building dose/time plots, comparisons, distributions, plate heatmaps, or changing chart formatting.
+- Read [Hikari graph behavior](references/plotly-recipes.md) for scratch-figure sizing, display, and export boundaries.
 - Read [python-transforms.md](references/python-transforms.md) when built-in calculations cannot express the requested transform, or when preparing a fit.
 - Read [inspection-and-errors.md](references/inspection-and-errors.md) for the review loop, incomplete data, failed calls, or compatibility problems.
 - Read [live-plot.md](references/live-plot.md) to style or annotate the native analysis plot.

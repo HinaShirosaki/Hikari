@@ -44,6 +44,25 @@ function createClient(options = {}) {
   };
 }
 
+function createSummaryGraph(client, rows) {
+  return client.success('plotly_graph', {
+    action: 'create',
+    name: 'Derived dose summary',
+    data: [{
+      type: 'scatter', mode: 'lines+markers', name: 'Mean ± SD',
+      x: rows.map(row => row.concentration),
+      y: rows.map(row => row.mean),
+      error_y: { type: 'data', array: rows.map(row => row.sd), visible: true },
+      customdata: rows.map(row => [row.n])
+    }],
+    layout: {
+      title: { text: 'Derived dose summary' },
+      xaxis: { title: { text: 'Concentration (nM)' }, type: 'log' },
+      yaxis: { title: { text: 'Response (RFU)' } }
+    }
+  });
+}
+
 test('Assay skill reference links resolve and executable examples validate against public schemas', () => {
   const schemas = new Map([ASSAY_TABLE_MCP_TOOL, PLOTLY_GRAPH_MCP_TOOL].map(tool => [tool.name, tool.inputSchema]));
   const reachable = new Set(['SKILL.md']);
@@ -115,7 +134,7 @@ test('documented table calculations preserve original rows and feed the plotted 
   assert.deepEqual(corrected.table.rows, [{ well: 'A1', result: 1, blank_mean: 3, corrected: -2 }]);
   assert.deepEqual(client.tables.getTable({ table_id: joined.table.id }).rows, joined.table.rows);
   assert.deepEqual(client.tables.getTable({ table_id: raw.table.id }).rows, raw.table.rows);
-  const graph = await client.example('Example dose response');
+  const graph = await createSummaryGraph(client, summary.table.rows);
   const trace = graph.graph.figure.data[0];
   assert.deepEqual(trace.x, summary.table.rows.map(row => row.concentration));
   assert.deepEqual(trace.y, summary.table.rows.map(row => row.mean));
@@ -126,17 +145,29 @@ test('documented table calculations preserve original rows and feed the plotted 
   assert.equal(inspected.graph.figure, undefined);
 });
 
-test('documented Plotly updates preserve data and heatmap recipe preserves zeroes and gaps', async () => {
+test('scratch graph updates preserve derived data and plate heatmaps preserve zeroes and gaps', async () => {
   const client = createClient();
-  const created = await client.example('Example dose response');
-  const update = examples.find(item => item.tool === 'plotly_graph' && item.arguments.action === 'update');
-  const updated = await client.success(update.tool, { ...update.arguments, graph_id: created.graph.id });
+  const raw = await client.example('Example raw wells');
+  const summary = await client.example('Example dose summary', { table_id: raw.table.id });
+  const created = await createSummaryGraph(client, summary.table.rows);
+  const updated = await client.success('plotly_graph', {
+    action: 'update', graph_id: created.graph.id,
+    layout: { yaxis: { title: { text: 'Measured response (RFU)' }, tickformat: '.1f', automargin: true } }
+  });
   assert.deepEqual(updated.graph.figure.data, created.graph.figure.data);
   assert.deepEqual(updated.graph.figure.layout.xaxis, created.graph.figure.layout.xaxis);
   assert.equal(updated.graph.figure.layout.yaxis.tickformat, '.1f');
   const inspected = await client.success('plotly_graph', { action: 'inspect', graph_id: created.graph.id });
   assert.deepEqual(inspected.inspection.issues, []);
-  const heatmap = await client.example('Example plate crop');
+  const heatmap = await client.success('plotly_graph', {
+    action: 'create', name: 'Plate crop',
+    data: [{ type: 'heatmap', x: ['1', '2', '3'], y: ['A', 'B'], z: [[10, 0, null], [14, 20, 22]] }],
+    layout: {
+      title: { text: 'Plate response' },
+      xaxis: { title: { text: 'Plate column' }, type: 'category' },
+      yaxis: { title: { text: 'Plate row' }, type: 'category', autorange: 'reversed' }
+    }
+  });
   const trace = heatmap.graph.figure.data[0];
   assert.deepEqual(trace.x, ['1', '2', '3']);
   assert.deepEqual(trace.y, ['A', 'B']);

@@ -10,7 +10,6 @@ import { colonySummaryMarkup } from './colony-counter/summary.js';
 // - support crop, mask, zoom, and pan interactions before counting
 // - run the trained colony heatmap model and allow marker adjustments
 // - present the annotated plate and count summary in a two-column workspace
-import { clampNumber } from './common.js';
 import { bindFileDropTarget } from '../../lib/file-drop.js';
 import { EMPTY_MASK, getCanvasPointerPosition } from './colony-counter/canvas-utils.js';
 import { createColonyViewport } from './colony-counter/viewport.js';
@@ -30,11 +29,9 @@ export function initColonyCounterTool() {
 
   const colonyCounterShell = document.querySelector('#tool-colony-counter-view .colony-counter-shell');
   const colonyImageInput = document.getElementById('colony-image-file');
-  const colonyMaxSizeInput = document.getElementById('colony-max-size');
-  const colonyModelThresholdInput = document.getElementById('colony-model-threshold');
-  const colonyModelMinDistanceInput = document.getElementById('colony-model-min-distance');
   const colonyAutoCountBtn = document.getElementById('colony-auto-count-btn');
   const colonyStartMaskBtn = document.getElementById('colony-start-mask-btn');
+  const colonyMaskShapeButtons = document.querySelectorAll('[data-colony-mask-shape]');
   const colonyClearMaskBtn = document.getElementById('colony-clear-mask-btn');
   const colonyRunBtn = document.getElementById('colony-run-btn');
   const colonyResetBtn = document.getElementById('colony-reset-btn');
@@ -67,11 +64,15 @@ export function initColonyCounterTool() {
     markers: [],
     mask: { ...EMPTY_MASK },
     maskDraft: null,
+    maskShape: 'rectangle',
     isDrawingMask: false,
     maskStartPoint: null,
     lastCountSource: 'manual',
     lastModelStats: null,
     isModelRunning: false,
+    imageRevision: 0,
+    isImageLoading: false,
+    isCropLoading: false,
     zoom: 1,
     viewX: 0,
     viewY: 0,
@@ -117,7 +118,7 @@ export function initColonyCounterTool() {
   } = createColonyViewport({
     state: colonyState,
     getPreviewCanvas: () => colonyPreviewCanvas,
-    getMaskMode: () => document.querySelector('input[name="colony-mask-mode"]:checked')?.value
+    getMaskMode: () => colonyState.maskShape
   });
 
   function getCountedMarkers() {
@@ -137,22 +138,11 @@ export function initColonyCounterTool() {
 
   // Check whether CropperJS is currently active on the loaded image.
   function isCropModeActive() {
-    return Boolean(colonyState.cropper);
+    return Boolean(colonyState.cropper || colonyState.isCropLoading);
   }
 
-  // Read and clamp display-related settings from the form inputs.
-  function getDisplaySettings() {
-    return {
-      maxProcessSize: Math.round(clampNumber(colonyMaxSizeInput?.value, 300, 5000, 1600))
-    };
-  }
-
-  function getModelSettings() {
-    return {
-      threshold: clampNumber(colonyModelThresholdInput?.value, 0.01, 0.99, 0.5),
-      minDistance: Math.round(clampNumber(colonyModelMinDistanceInput?.value, 1, 50, 3))
-    };
-  }
+  const getDisplaySettings = () => ({ maxProcessSize: 1600 });
+  const getModelSettings = () => ({ threshold: 0.5, minDistance: 3 });
 
   const { renderPreviewCanvas } = createColonyPreviewRendering({
     state: colonyState,
@@ -180,7 +170,8 @@ export function initColonyCounterTool() {
       colonyCancelCropBtn,
       colonyResetCropBtn,
       colonyCropMenuBtn,
-      colonyPreviewCanvas
+      colonyPreviewCanvas,
+      colonyMaskShapeButtons
     },
     isCropModeActive: () => isCropModeActive(),
     hasActiveMask,
@@ -270,41 +261,6 @@ export function initColonyCounterTool() {
     updateControlState: () => updateControlState()
   });
 
-  // Clamp the max-size display input so preview rendering stays within supported bounds.
-  function syncDisplayInput() {
-    if (!colonyMaxSizeInput) {
-      return;
-    }
-    const value = Math.round(clampNumber(colonyMaxSizeInput.value, 300, 5000, 1600));
-    colonyMaxSizeInput.value = String(value);
-  }
-
-  function syncModelInputs() {
-    const settings = getModelSettings();
-    if (colonyModelThresholdInput) {
-      colonyModelThresholdInput.value = settings.threshold.toFixed(2);
-    }
-    if (colonyModelMinDistanceInput) {
-      colonyModelMinDistanceInput.value = String(settings.minDistance);
-    }
-  }
-
-  // Re-render the preview when the configured display size changes.
-  colonyMaxSizeInput?.addEventListener('change', () => {
-    syncDisplayInput();
-    if (colonyState.hasImage) {
-      renderPreviewCanvas();
-    }
-  });
-
-  colonyModelThresholdInput?.addEventListener('change', () => {
-    syncModelInputs();
-  });
-
-  colonyModelMinDistanceInput?.addEventListener('change', () => {
-    syncModelInputs();
-  });
-
   // Load a newly selected image file into the tool.
   colonyImageInput?.addEventListener('change', async () => {
     const file = colonyImageInput.files?.[0];
@@ -352,6 +308,13 @@ export function initColonyCounterTool() {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       closeColonyCropMenu();
+      if (!colonyCounterForm.getClientRects().length) return;
+      if (colonyState.isDrawingMask) {
+        startMaskDrawing();
+      } else if (isCropModeActive()) {
+        destroyCropper();
+        setColonyStatus(toolUi('colony.cropCancelled'));
+      }
     }
   });
 
@@ -389,6 +352,12 @@ export function initColonyCounterTool() {
     startMaskDrawing();
   });
 
+  colonyMaskShapeButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      startMaskDrawing({ shape: button.dataset.colonyMaskShape });
+    });
+  });
+
   colonyClearMaskBtn?.addEventListener('click', () => {
     clearMask();
   });
@@ -403,24 +372,9 @@ export function initColonyCounterTool() {
     handlePreviewMouseDown(event);
   });
 
-  // Continue panning while the pointer moves.
-  colonyPreviewCanvas?.addEventListener('mousemove', (event) => {
+  // Track active gestures outside the canvas until the mouse is released.
+  window.addEventListener('mousemove', (event) => {
     handlePreviewMouseMove(event);
-  });
-
-  // Finish panning when the mouse button is released over the preview.
-  colonyPreviewCanvas?.addEventListener('mouseup', (event) => {
-    if (colonyState.isDrawingMask) {
-      const point = getCanvasPointerPosition(colonyPreviewCanvas, event);
-      finishMaskDrawingFromCanvasPoint(point);
-      return;
-    }
-    finishPanning();
-  });
-
-  // Finish panning when the pointer leaves the preview canvas.
-  colonyPreviewCanvas?.addEventListener('mouseleave', () => {
-    finishPanning();
   });
 
   // Zoom with the mouse wheel.
@@ -434,12 +388,19 @@ export function initColonyCounterTool() {
   });
 
   // Ensure pan state is cleared even if the mouse is released outside the canvas.
-  window.addEventListener('mouseup', () => {
-    if (colonyState.isDrawingMask && colonyState.maskDraft) {
-      finishMaskDrawingFromCanvasPoint(null);
+  window.addEventListener('mouseup', (event) => {
+    if (event.button !== 0) return;
+    if (colonyState.isDrawingMask && colonyState.maskStartPoint) {
+      const point = getCanvasPointerPosition(colonyPreviewCanvas, event, { clampToImage: true });
+      finishMaskDrawingFromCanvasPoint(point);
       return;
     }
     finishPanning();
+  });
+
+  window.addEventListener('blur', () => {
+    finishPanning();
+    if (colonyState.isDrawingMask) startMaskDrawing();
   });
 
   // Treat form submission as confirmation of the current count.
@@ -458,8 +419,6 @@ export function initColonyCounterTool() {
     resetColonyCounter();
   });
 
-  syncDisplayInput();
-  syncModelInputs();
   resetColonySummary();
   setColonyStatus(toolUi('colony.initial'));
   updateControlState();

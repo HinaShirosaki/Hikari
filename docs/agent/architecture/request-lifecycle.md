@@ -41,6 +41,8 @@ The controller validates the message, resolves Codex model settings, normalizes 
 
 Codex uses the MCP server for local lookups and structured app actions. The allow-list lives in `src/main/agent/mcp-contract/direct-tools/index.js`.
 
+New sessions receive the Hikari setup prompt. Once a Codex session ID exists, each chat turn sends only the user's message, without repeating routing, response guidance, project/settings blocks, rail instructions, or hidden UI context. Reopening an older saved session follows this same path. Explicit attachments are still staged by the provider, and MCP tools still receive current request context. If resume fails because the saved session is unavailable, the runtime starts a new session with the setup prompt, current UI context, and bounded recovery transcript.
+
 ## Direct tools
 
 The direct MCP surface currently includes inventory and chemical lookup, notebook and protocol lookup, notebook drafts and append proposals (plus background notebook suggestions), protocol generation, literature search, paper download/analysis, intake search and the experiments SQL query, purchase recommendation, long-term memory, scratch containers, assay tables, live Plate chart styling, Plotly graphs, image and interactive-HTML output, the Sequence Viewer plasmid and primer tools, and user clarification. Tools switched off in **Settings > Tool access** are removed from the list Codex sees. The full list is in [mcp-contract.md](../mcp-contract/mcp-contract.md#mcp-tools).

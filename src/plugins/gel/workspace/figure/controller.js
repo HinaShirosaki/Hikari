@@ -113,6 +113,7 @@ export function createBlotFigureController({ runtime, elements, documentObject, 
       token: runtime.createId(), currentImage: runtime.currentImage,
       originalImage: runtime.originalImage || runtime.currentImage, originalFile: runtime.originalFile,
       controls: controls(), manualOverrides: clone(runtime.manualOverrides),
+      automaticTarget: runtime.automaticTarget ? clone(runtime.automaticTarget) : null,
       currentReport: runtime.currentReport ? clone(runtime.currentReport) : null,
       cropApplied: runtime.cropApplied, viewerMode: runtime.viewerMode,
       pendingNotebookLink: runtime.pendingNotebookLink ? clone(runtime.pendingNotebookLink) : null

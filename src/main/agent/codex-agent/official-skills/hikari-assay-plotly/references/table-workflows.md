@@ -113,6 +113,6 @@ Require a valid nonzero denominator. Do not clip to 0–100, delete outliers, im
 
 ## Hand the actual output to Plotly
 
-Read returned rows and counts before constructing traces. A graph takes explicit arrays, not `table_id` or column-binding expressions. Group traces by sample/condition and align means, errors, n, and hover values from the same rows. See [plotly-recipes.md](plotly-recipes.md).
+Read returned rows and counts before constructing traces. A graph takes explicit arrays, not `table_id` or column-binding expressions. Group traces by sample/condition and align means, errors, n, and hover values from the same rows. See [tool-reference.md](tool-reference.md) for graph update and normalization behavior.
 
 When the summary has more than 50 rows, read its remaining pages using `offset=table.next_offset` until null before building complete traces. Built-in grouping and Python use all stored source rows; never plot just the first response page as the entire result.

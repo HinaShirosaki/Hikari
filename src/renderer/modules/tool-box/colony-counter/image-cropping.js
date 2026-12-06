@@ -1,9 +1,7 @@
-import { createPresentation } from "../../../lib/i18n/presentation.js";
-import "../localization.js";
-const i18nUi = createPresentation("tools");
-import { toolFailure, toolStatusMarkup, toolUi } from '../localization.js';
+import { toolFailure, toolUi } from '../localization.js';
 import { mergeFilesIntoInput } from '../../../lib/file-drop.js';
 import { EMPTY_MASK, loadImageElementFromFile, loadImageElementFromSrc } from './canvas-utils.js';
+import { invalidateColonyImage, isColonyBusy } from './operation-state.js';
 
 // Image intake and the CropperJS session: load a plate photo, crop it, and
 // restore the original. Owns the offscreen canvases holding source pixels.
@@ -15,7 +13,9 @@ function createColonyImageCropping({
   renderPreviewCanvas,
   renderColonySummary,
   setColonyStatus,
-  updateControlState
+  updateControlState,
+  loadImageFile = loadImageElementFromFile,
+  loadCropImage = loadImageElementFromSrc
 } = {}) {
   const colonyState = state;
   const {
@@ -23,8 +23,7 @@ function createColonyImageCropping({
     colonyCropMenu,
     colonyCropMenuBtn,
     colonyCropperImage,
-    colonyCropperShell,
-    colonySummary
+    colonyCropperShell
   } = elements;
   const {
     colonySourceCanvas,
@@ -50,6 +49,9 @@ function createColonyImageCropping({
 
   // Tear down any active CropperJS instance and hide the crop UI.
   function destroyCropper() {
+    colonyState.cropRequest?.abort();
+    colonyState.cropRequest = null;
+    colonyState.isCropLoading = false;
     if (colonyState.cropper) {
       colonyState.cropper.destroy();
       colonyState.cropper = null;
@@ -63,6 +65,7 @@ function createColonyImageCropping({
 
   // Remove all colony markers from the current image.
   function clearMarkers() {
+    if (isColonyBusy(colonyState) || colonyState.cropper || colonyState.isDrawingMask) return;
     if (!colonyState.markers.length) {
       return;
     }
@@ -88,13 +91,13 @@ function createColonyImageCropping({
   }
 
   // Load a selected image file into both the original backing canvas and the editable source canvas.
-  async function loadColonyImage(file) {
+  async function loadColonyImage(file, revision) {
     if (!colonySourceCanvas || !colonySourceCtx || !colonyOriginalCtx) {
       return;
     }
 
-    destroyCropper();
-    const image = await loadImageElementFromFile(file);
+    const image = await loadImageFile(file);
+    if (revision !== colonyState.imageRevision) return false;
     const width = Math.max(1, image.naturalWidth || image.width || 1);
     const height = Math.max(1, image.naturalHeight || image.height || 1);
 
@@ -112,12 +115,12 @@ function createColonyImageCropping({
     colonyState.sourceWidth = width;
     colonyState.sourceHeight = height;
     colonyState.hasImage = true;
+    colonyState.isImageLoading = false;
 
     clearMarkersForImageChange();
     resetViewport();
-    renderPreviewCanvas();
     setColonyStatus('');
-    updateControlState();
+    return true;
   }
 
   // Load an image from either the picker or a drop gesture through the same pipeline.
@@ -126,23 +129,36 @@ function createColonyImageCropping({
       return;
     }
 
+    const revision = invalidateColonyImage(colonyState);
+    destroyCropper();
+    resetViewport();
+    colonyState.isDrawingMask = false;
+    colonyState.maskDraft = null;
+    colonyState.maskStartPoint = null;
+    colonyState.isImageLoading = true;
+    updateControlState();
     setColonyStatus(toolUi('colony.imageLoading'));
     try {
-      await loadColonyImage(file);
-      if (syncFileInput) {
+      const loaded = await loadColonyImage(file, revision);
+      if (loaded && syncFileInput) {
         mergeFilesIntoInput(colonyImageInput, [file], { append: false });
       }
     } catch (error) {
+      if (revision !== colonyState.imageRevision) return;
       const message = toolFailure(error, 'colony.imageFailed');
       setColonyStatus(message, true);
-      if (colonySummary) {
-        i18nUi.setHtml(colonySummary, `<p class="small-note">${toolStatusMarkup(message)}</p>`);
+    } finally {
+      if (revision === colonyState.imageRevision) {
+        colonyState.isImageLoading = false;
+        renderPreviewCanvas();
+        updateControlState();
       }
     }
   }
 
   // Enter crop mode by copying the current source canvas into the CropperJS host image.
   async function startCropMode() {
+    if (isColonyBusy(colonyState) || colonyState.cropper || colonyState.isDrawingMask) return;
     if (!colonyState.hasImage || !colonySourceCanvas) {
       setColonyStatus(toolUi('colony.loadBeforeCrop'), true);
       return;
@@ -159,8 +175,21 @@ function createColonyImageCropping({
     }
 
     destroyCropper();
+    const request = new AbortController();
+    colonyState.cropRequest = request;
+    colonyState.isCropLoading = true;
+    updateControlState();
     colonyCropperShell.hidden = false;
-    await loadImageElementFromSrc(colonyCropperImage, colonySourceCanvas.toDataURL('image/png'));
+    try {
+      await loadCropImage(colonyCropperImage, colonySourceCanvas.toDataURL('image/png'), { signal: request.signal });
+    } catch (error) {
+      if (colonyState.cropRequest !== request) return;
+      destroyCropper();
+      throw error;
+    }
+    if (colonyState.cropRequest !== request) return;
+    colonyState.cropRequest = null;
+    colonyState.isCropLoading = false;
     colonyState.cropper = new window.Cropper(colonyCropperImage, {
       viewMode: 1,
       dragMode: 'move',
@@ -175,6 +204,7 @@ function createColonyImageCropping({
 
   // Replace the current source image with the cropper's selected region.
   function applyCrop() {
+    if (isColonyBusy(colonyState)) return;
     if (!colonyState.cropper || !colonySourceCanvas || !colonySourceCtx) {
       return;
     }
@@ -189,6 +219,7 @@ function createColonyImageCropping({
       return;
     }
 
+    invalidateColonyImage(colonyState);
     colonySourceCanvas.width = croppedCanvas.width;
     colonySourceCanvas.height = croppedCanvas.height;
     colonySourceCtx.clearRect(0, 0, croppedCanvas.width, croppedCanvas.height);
@@ -207,6 +238,7 @@ function createColonyImageCropping({
 
   // Restore the uncropped original image back into the active source canvas.
   function resetToOriginalImage() {
+    if (isColonyBusy(colonyState) || colonyState.isDrawingMask) return;
     if (!colonyState.hasImage || !colonyOriginalCanvas || !colonySourceCanvas || !colonySourceCtx) {
       return;
     }
@@ -217,6 +249,7 @@ function createColonyImageCropping({
       return;
     }
 
+    invalidateColonyImage(colonyState);
     destroyCropper();
     colonySourceCanvas.width = width;
     colonySourceCanvas.height = height;
@@ -239,7 +272,6 @@ function createColonyImageCropping({
     destroyCropper,
     clearMarkers,
     clearMarkersForImageChange,
-    loadColonyImage,
     handleColonyImageFile,
     startCropMode,
     applyCrop,
