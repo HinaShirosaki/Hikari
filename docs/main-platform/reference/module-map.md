@@ -12,7 +12,7 @@ This is a quick lookup map for the `src/main/` platform layer (`storage/`, `data
 
 | File | Status | Notes |
 | --- | --- | --- |
-| `main.js` | Main path | entry; runs the MCP stdio server when launched with `--hikari-mcp-stdio`, otherwise starts the app |
+| `main.js` | Main path | entry; runs the MCP stdio server (Codex Desktop) when launched with `--hikari-mcp-stdio`, otherwise starts the app |
 | `app/start-main-app.js` | Main path | Electron lifecycle: Squirrel hooks, crash reporting, window creation, `start()` / `shutdown()`, the unsaved-changes close handshake |
 | `core/main-services.js` | Main path | the only composition root: constructs services in dependency order and registers all IPC |
 | `core/services/` | Main path | agent, MCP, Codex, Codex-workspace, agent-log, and notebook-suggestion service factories, plus the assay plot and plugin canvas bridges |

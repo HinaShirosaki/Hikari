@@ -3,6 +3,8 @@ module.exports = function registerCodexCliProviderSuiteSessionResumeAndMcpServer
   const __dirname = context.__dirname || process.cwd();
   const { assert, fs, path, test } = scope;
     const os = require('node:os');
+    // In-app Codex config carries the tool server's env values base64-encoded in a header.
+    const withHikariMcpValues = (text) => `${text}\n${Buffer.from(text.match(/"x-hikari-mcp-env" = "([^"]*)"/)?.[1] || '', 'base64').toString('utf8')}`;
     const providerPath = path.join(__dirname, 'src', 'main', 'lib', 'codex-cli-provider.js');
     const loadProvider = () => {
       delete require.cache[require.resolve(providerPath)];
@@ -1252,13 +1254,13 @@ module.exports = function registerCodexCliProviderSuiteSessionResumeAndMcpServer
       try {
         const provider = loadProvider();
         const runtimeHome = await provider.ensureCodexCliRuntimeHome(workspaceDir);
-        const configText = fs.readFileSync(path.join(runtimeHome, 'config.toml'), 'utf8');
+        const configText = withHikariMcpValues(fs.readFileSync(path.join(runtimeHome, 'config.toml'), 'utf8'));
         assert.match(configText, /\[mcp_servers\.hikari\]/);
         assert.match(configText, /HIKARI_AGENT_MCP_HOST/);
         assert.match(configText, /HIKARI_AGENT_MCP_HOST/);
         assert.match(configText, /HIKARI_CODEX_MCP_HOST/);
         assert.match(configText, /HIKARI_CODEX_MCP_HOST/);
-        assert.match(configText, /http:\/\/127\.0\.0\.1:43123/);
+        assert.match(configText, /^url = "http:\/\/127\.0\.0\.1:43123\/agent"$/m);
         assert.match(configText, /HIKARI_AGENT_MCP_TOKEN/);
         assert.match(configText, /HIKARI_AGENT_MCP_TOKEN/);
         assert.match(configText, /HIKARI_CODEX_MCP_TOKEN/);
@@ -1287,7 +1289,7 @@ module.exports = function registerCodexCliProviderSuiteSessionResumeAndMcpServer
         fs.rmSync(workspaceDir, { recursive: true, force: true });
       }
     });
-    test('codex agent MCP config carries per-request context into the stdio server env', async () => {
+    test('codex agent MCP config carries per-request context to the tool server', async () => {
       const workspaceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hikari-codex-mcp-request-env-'));
       try {
         const provider = loadProvider();
@@ -1304,7 +1306,7 @@ module.exports = function registerCodexCliProviderSuiteSessionResumeAndMcpServer
             HIKARI_CODEX_REQUEST_CONTEXT: requestContext
           }
         });
-        const configText = fs.readFileSync(path.join(runtimeHome, 'config.toml'), 'utf8');
+        const configText = withHikariMcpValues(fs.readFileSync(path.join(runtimeHome, 'config.toml'), 'utf8'));
         assert.match(configText, /\[mcp_servers\.hikari\]/);
         assert.match(configText, /required = true/);
         assert.match(configText, /enabled_tools = \["sample_lookup", "chemical_lookup", "notebook_lookup", "notebook_list", "protocol_lookup", "protocol_generation"/);

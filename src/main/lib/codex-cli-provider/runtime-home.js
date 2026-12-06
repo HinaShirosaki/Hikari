@@ -5,6 +5,8 @@ const { constants } = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const {
+  CODEX_DESKTOP_MCP_FILE,
+  buildHikariCodexDesktopMcpConfigBlock,
   ensureHikariCodexAgentsFile,
   ensureHikariCodexMcpConfig
 } = require('../../agent/codex-agent/runtime-files.js');
@@ -80,14 +82,17 @@ async function syncCodexCliRuntimePluginCache(sourceHome = '', runtimeHome = '')
 }
 
 async function writeRuntimeGuidance(runtimeHome = '', cwd = '', options = {}) {
-  await ensureHikariCodexMcpConfig(path.join(runtimeHome, CODEX_CONFIG_FILE), {
+  const mcpOptions = {
     workspace: resolveWorkingDirectory(cwd),
     envOverrides: { ...options.env, ...options.envOverrides, HIKARI_CODEX_HOME: runtimeHome },
     dataFilePath: options.dataFilePath,
     storagePath: options.storagePath,
     mcpHostUrl: options.mcpHostUrl,
     mcpToken: options.mcpToken
-  });
+  };
+  await ensureHikariCodexMcpConfig(path.join(runtimeHome, CODEX_CONFIG_FILE), mcpOptions);
+  await ensureHikariCodexMcpConfig(path.join(runtimeHome, CODEX_DESKTOP_MCP_FILE), mcpOptions,
+    buildHikariCodexDesktopMcpConfigBlock);
   await ensureHikariCodexAgentsFile(runtimeHome).catch(() => '');
 }
 

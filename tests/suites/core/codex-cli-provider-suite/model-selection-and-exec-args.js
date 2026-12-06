@@ -3,6 +3,8 @@ module.exports = function registerCodexCliProviderSuiteModelSelectionAndExecArgs
   const __dirname = context.__dirname || process.cwd();
   const { assert, fs, path, test } = scope;
     const os = require('node:os');
+    // In-app Codex config carries the tool server's env values base64-encoded in a header.
+    const withHikariMcpValues = (text) => `${text}\n${Buffer.from(text.match(/"x-hikari-mcp-env" = "([^"]*)"/)?.[1] || '', 'base64').toString('utf8')}`;
     const providerPath = path.join(__dirname, 'src', 'main', 'lib', 'codex-cli-provider.js');
     const loadProvider = () => {
       delete require.cache[require.resolve(providerPath)];
@@ -325,7 +327,7 @@ process.stdin.on('data', (chunk) => {
           true
         );
         assert.equal(fs.existsSync(path.join(runtimeHome, 'AGENTS.md')), true);
-        const runtimeConfig = fs.readFileSync(path.join(runtimeHome, 'config.toml'), 'utf8');
+        const runtimeConfig = withHikariMcpValues(fs.readFileSync(path.join(runtimeHome, 'config.toml'), 'utf8'));
         assert.match(runtimeConfig, /\[mcp_servers\.hikari\]/);
         assert.match(runtimeConfig, /required = true/);
         assert.match(runtimeConfig, /enabled_tools = \["sample_lookup", "chemical_lookup", "notebook_lookup", "notebook_list", "protocol_lookup", "protocol_generation"/);
@@ -403,11 +405,11 @@ process.stdin.on('data', (chunk) => {
         fs.rmSync(workspaceDir, { recursive: true, force: true });
       }
     });
-    test('codex MCP config points packaged app paths at app.asar.unpacked', () => {
+    test('Codex Desktop MCP config points packaged app paths at app.asar.unpacked', () => {
       const {
         resolveUnpackedAsarPath,
         resolveHikariCodexMcpCommandPath,
-        buildHikariCodexMcpConfigBlock
+        buildHikariCodexDesktopMcpConfigBlock: buildHikariCodexMcpConfigBlock
       } = require(path.join(
         __dirname,
         'src',
