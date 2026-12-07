@@ -23,9 +23,7 @@ const {
 const {
   buildHikariCodexDesktopMcpSetupPrompt
 } = require('../../agent/codex-agent/desktop-mcp-prompt.js');
-const {
-  CODEX_CONFIG_FILE
-} = require('../../lib/codex-cli-provider/constants.js');
+const { CODEX_DESKTOP_MCP_FILE } = require('../../agent/codex-agent/runtime-files.js');
 
 function ensurePlainObject(value) {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -246,7 +244,7 @@ function createMainCodexService({
       initialization.runtime_home,
       2400
     );
-    const managedConfigPath = runtimeHome ? path.join(runtimeHome, CODEX_CONFIG_FILE) : '';
+    const managedConfigPath = runtimeHome ? path.join(runtimeHome, CODEX_DESKTOP_MCP_FILE) : '';
     const prompt = buildHikariCodexDesktopMcpSetupPrompt({ managedConfigPath });
     if (!prompt) {
       return {

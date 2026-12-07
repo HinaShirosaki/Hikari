@@ -98,7 +98,7 @@ flowchart TB
 
   DISK[("Storage root<br/>snapshot .json · record folders · SQLite indexes · attachments")]
   CODEX["codex CLI<br/>child process"]
-  STDIO["hikari-agent-mcp<br/>mcp-contract/stdio-server.js"]
+  STDIO["hikari-agent-mcp (Codex Desktop)<br/>mcp-contract/stdio-server.js"]
   NET[("NCBI · UniProt · web")]
 
   storage --> DISK
@@ -106,7 +106,7 @@ flowchart TB
   seqlib --> DISK
   genome --> DISK
   cprov -- "spawn" --> CODEX
-  CODEX <-- "MCP stdio" --> STDIO
+  CODEX <-- "MCP over loopback HTTP (/agent)" --> mcphost
   mcphost <-- "loopback HTTP" --> STDIO
   bio --> NET
   papersS --> NET
@@ -208,8 +208,7 @@ flowchart TD
 flowchart LR
   IPC["ipc/register-agent-ipc<br/>chat handler · controller core<br/>lifecycle · session"] --> Runtime["codex-agent/<br/>prompt · workspace · turn · stream projection"]
   Runtime --> CLI["codex CLI"]
-  CLI --> Stdio["mcp-contract/stdio-server.js"]
-  Stdio --> Host["mcp-contract/host.js<br/>loopback HTTP + token"]
+  CLI -- "MCP over loopback HTTP" --> Host["mcp-contract/host.js<br/>/agent tool server + token"]
   Host --> Tools["tools/<br/>executor catalog"]
   Tools --> Domain["runtime/ · context/ · skills/<br/>+ main/papers, main/storage"]
 ```

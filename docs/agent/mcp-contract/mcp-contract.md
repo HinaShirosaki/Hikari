@@ -44,7 +44,7 @@ Before starting a transfer, Hikari checks its paper index and saved download rec
 
 ## Workspace file access
 
-`workspace_files` executes in Hikari's main process against the current storage root. A Hikari chat turn receives a short-lived capability; raw paths, snapshots and tool arguments cannot grant access. The CLI provider supplies this capability with a per-invocation `mcp_servers.hikari.env.HIKARI_FILE_ACCESS_TOKEN` override (empty for ungranted helpers), not shared configuration. Background runs receive read-only capabilities; external clients without a Hikari-issued turn capability cannot use this tool. Other existing MCP tools are unchanged.
+`workspace_files` executes in Hikari's main process against the current storage root. A Hikari chat turn receives a short-lived capability; raw paths, snapshots and tool arguments cannot grant access. The CLI provider supplies this capability with a per-invocation `mcp_servers.hikari.http_headers.X-Hikari-File-Access-Token` override (empty for ungranted runs), not shared configuration. Background runs receive read-only capabilities; external clients without a Hikari-issued turn capability cannot use this tool. Other existing MCP tools are unchanged.
 
 Settings → Codex → Agent file access selects **Read only · review changes** or **Workspace access**. Permissions are stored in application data, outside the selected root. Workspace access permits ordinary creates, edits and moves. Trash requires review unless the user remembers that operation for a particular folder. Additional folders are explicitly selected using Hikari's folder picker and use the same mode. Revoke grants returns to read-only and clears folder exceptions and additional locations. Changes invalidate existing turn capabilities and pending proposals; start a new turn afterwards.
 
@@ -70,7 +70,21 @@ plugin's `read` reports `inspection.required`, the run cannot complete until its
 `inspect` succeeds for the latest revision. Plugins
 keep scene logic, saved scene size validation and rendering inside their own installable folders.
 
-Any agent provider that supports MCP can launch the shared stdio server. The Codex CLI integration writes the following provider-specific block into Codex's runtime `config.toml`:
+In-app Codex reaches Hikari's tools on the app's own loopback host (`POST /agent`, below), so no extra process starts. Its runtime `config.toml` gets:
+
+```toml
+# HIKARI_MCP_CONFIG_START
+[mcp_servers.hikari]
+enabled = true
+url = "http://127.0.0.1:<port>/agent"
+http_headers = { Authorization = "Bearer <opaque bearer token>", "x-hikari-mcp-env" = "<base64 JSON of the env values below>" }
+required = true
+enabled_tools = [ ... ]
+# ...the same tool settings as the block below
+# HIKARI_MCP_CONFIG_END
+```
+
+Any other agent provider that supports MCP can launch the shared stdio server. Codex Desktop setup copies this stdio block, which Hikari keeps in `codex-desktop-mcp.toml` beside the runtime `config.toml`; it keeps the storage-reading tools working while Hikari is closed:
 
 ```toml
 # HIKARI_MCP_CONFIG_START
@@ -140,13 +154,13 @@ approval_mode = "approve"
 # HIKARI_MCP_CONFIG_END
 ```
 
-`HIKARI_AGENT_MCP_HOST` and `HIKARI_AGENT_MCP_TOKEN` are present when the app-side callback host is running. The `HIKARI_CODEX_*` values are compatibility aliases for the Codex CLI integration. The stdio MCP server uses these values to relay direct tool execution requests into the live Hikari process. In packaged Electron builds, `command` is Hikari's own executable with `--hikari-mcp-stdio`: `src/main/main.js` then starts only the MCP stdio server on Electron's embedded Node (no window, app services, or single-instance lock), so Codex needs no separate Node install and does not depend on a Finder-launched app inheriting a shell `PATH`. In a development checkout (`npm start`), `command` is an absolute Node executable (found from `HIKARI_NODE_PATH`, the Codex install, or `PATH`) and `args` is the path to `src/main/agent/mcp-contract/stdio-server.js`.
+For in-app Codex the same values travel base64-encoded in the `x-hikari-mcp-env` header; `enabled = false` until the host is running. `HIKARI_AGENT_MCP_HOST` and `HIKARI_AGENT_MCP_TOKEN` are present when the app-side callback host is running. The `HIKARI_CODEX_*` values are compatibility aliases for the Codex CLI integration. The stdio MCP server uses these values to relay direct tool execution requests into the live Hikari process. In packaged Electron builds, `command` is Hikari's own executable with `--hikari-mcp-stdio`: `src/main/main.js` then starts only the MCP stdio server on Electron's embedded Node (no window, app services, or single-instance lock), so Codex needs no separate Node install and does not depend on a Finder-launched app inheriting a shell `PATH`. In a development checkout (`npm start`), `command` is an absolute Node executable (found from `HIKARI_NODE_PATH`, the Codex install, or `PATH`) and `args` is the path to `src/main/agent/mcp-contract/stdio-server.js`.
 
 `enabled_tools` is the full tool list minus anything switched off in **Settings > Tool access** (`settings.agent.disabledMcpToolNames`), so a disabled tool is invisible to Codex rather than failing when called. `notebook_suggest` is listed but only callable in background suggestion runs.
 
 ## Per-request context
 
-Each provider run can receive `HIKARI_AGENT_MCP_REQUEST_CONTEXT` as JSON. Codex runs also receive `HIKARI_CODEX_REQUEST_CONTEXT`. The stdio server merges this object into every gateway call context.
+Each provider run can receive `HIKARI_AGENT_MCP_REQUEST_CONTEXT` as JSON. Codex runs also receive `HIKARI_CODEX_REQUEST_CONTEXT`. The tool server (stdio, or built per request on `/agent`) merges this object into every gateway call context.
 
 ```json
 {
@@ -584,7 +598,9 @@ Authorization: Bearer <HIKARI_AGENT_MCP_TOKEN>
 Content-Type: application/json
 ```
 
-The private app host exposes one SDK tool, `hikari_app_tool_call`, for relay into the live Hikari tool runtime. Its `tools/call` arguments are:
+`POST /agent` (same bearer token) serves the full Hikari tool server for in-app Codex: one stateless server per request, built from the `x-hikari-mcp-env` and `x-hikari-file-access-token` headers, running app tools in-process.
+
+`POST /mcp` is the stdio server's relay: one SDK tool, `hikari_app_tool_call`, into the live Hikari tool runtime. Its `tools/call` arguments are:
 
 ```json
 {

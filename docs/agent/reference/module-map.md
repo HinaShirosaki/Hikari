@@ -22,9 +22,9 @@ This map covers the live files under `src/main/agent`. Main composition is under
 
 | Path | Role |
 | --- | --- |
-| `mcp-contract/stdio-server.js` | stdio MCP entrypoint used by Codex (Node) |
+| `mcp-contract/stdio-server.js` | Hikari's MCP tool server: stdio entrypoint for Codex Desktop (Node), and built per request by `host.js` `/agent` for in-app Codex |
 | `mcp-contract/electron-stdio-entry.js` | the same server started by `main.js --hikari-mcp-stdio` inside a packaged app |
-| `mcp-contract/host.js`, `mcp-contract/host-client.js` | in-process loopback MCP host and the stdio server's client for it |
+| `mcp-contract/host.js`, `mcp-contract/host-client.js` | in-process loopback MCP host (`/agent` tool server for in-app Codex, `/mcp` relay) and the stdio server's client for the relay |
 | `mcp-contract/gateway.js` | normalized tool routing |
 | `mcp-contract/instructions.js` | source of Hikari MCP instructions and the canonical tool-name list |
 | `mcp-contract/tool-availability.js` | applies **Settings > Tool access** (`disabledMcpToolNames`) |

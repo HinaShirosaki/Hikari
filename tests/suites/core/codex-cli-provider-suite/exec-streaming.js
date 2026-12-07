@@ -3,6 +3,8 @@ module.exports = function registerCodexCliProviderSuiteExecStreaming(context = {
   const __dirname = context.__dirname || process.cwd();
   const { assert, fs, path, test } = scope;
     const os = require('node:os');
+    // In-app Codex config carries the tool server's env values base64-encoded in a header.
+    const withHikariMcpValues = (text) => `${text}\n${Buffer.from(text.match(/"x-hikari-mcp-env" = "([^"]*)"/)?.[1] || '', 'base64').toString('utf8')}`;
     const providerPath = path.join(__dirname, 'src', 'main', 'lib', 'codex-cli-provider.js');
     const loadProvider = () => {
       delete require.cache[require.resolve(providerPath)];
@@ -218,7 +220,7 @@ module.exports = function registerCodexCliProviderSuiteExecStreaming(context = {
             }
           });
           const captured = JSON.parse(fs.readFileSync(fakeCodex.capturePath, 'utf8'));
-          const runtimeConfig = fs.readFileSync(path.join(captured.codexHome, 'config.toml'), 'utf8');
+          const runtimeConfig = withHikariMcpValues(fs.readFileSync(path.join(captured.codexHome, 'config.toml'), 'utf8'));
           assert.equal(result, 'OK from fake codex');
           assert.equal(fs.realpathSync(captured.cwd), fs.realpathSync(workspaceDir));
           assert.equal(captured.args.includes('exec'), true);
@@ -240,7 +242,9 @@ module.exports = function registerCodexCliProviderSuiteExecStreaming(context = {
           assert.equal(fs.existsSync(path.join(workspaceDir, 'AGENTS.md')), false);
           assert.equal(fs.existsSync(path.join(captured.codexHome, 'AGENTS.md')), true);
           assert.match(runtimeConfig, /\[mcp_servers\.hikari\]/);
-          assert.match(runtimeConfig, /mcp-contract\/stdio-server\.js/);
+          assert.match(runtimeConfig, /^url = ".*\/agent"$/m);
+          assert.doesNotMatch(runtimeConfig, /stdio-server\.js/);
+          assert.match(fs.readFileSync(path.join(captured.codexHome, 'codex-desktop-mcp.toml'), 'utf8'), /mcp-contract\/stdio-server\.js/);
           assert.match(runtimeConfig, /required = true/);
           assert.match(runtimeConfig, /enabled_tools = \["sample_lookup", "chemical_lookup", "notebook_lookup", "notebook_list", "protocol_lookup", "protocol_generation"/);
           assert.match(runtimeConfig, /"container"/);

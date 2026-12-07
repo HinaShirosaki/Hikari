@@ -14,9 +14,12 @@ const {
   getEnabledHikariMcpToolNames
 } = require('../mcp-contract/tool-availability.js');
 const { resolveCodexMcpNodeBinary } = require('../../lib/codex-cli-provider/runtime-gateway.js');
+const { HIKARI_AGENT_MCP_ENDPOINT_PATH, HIKARI_MCP_ENV_HEADER } = require('../mcp-contract/host.js');
 const { isFilesystemRoot } = require('../../lib/path-safety.js');
 
 const CODEX_AGENTS_FILE = 'AGENTS.md';
+// Beside the runtime config.toml: the block Codex Desktop setup copies.
+const CODEX_DESKTOP_MCP_FILE = 'codex-desktop-mcp.toml';
 const HIKARI_MCP_CONFIG_START = '# HIKARI_MCP_CONFIG_START';
 const HIKARI_MCP_CONFIG_END = '# HIKARI_MCP_CONFIG_END';
 
@@ -153,10 +156,11 @@ function withoutFileCapability(value) {
   return JSON.stringify(context);
 }
 
-function buildHikariCodexMcpConfigBlock(options = {}) {
+// The values Hikari's tool server reads from env (the helper's real env, or the
+// in-app server's request header), plus the managed block around a server entry.
+function buildHikariMcpServerValues(options = {}) {
   const envEntries = {};
   const envSource = getMcpConfigEnvSource(options);
-  const invocation = resolveHikariCodexMcpInvocation(options);
   addEnvEntry(envEntries, 'HIKARI_AGENT_MCP', '1');
   addEnvEntry(envEntries, 'HIKARI_CODEX_MCP', '1');
   addEnvEntry(envEntries, 'HIKARI_AGENT_MCP_WORKSPACE', options.workspace);
@@ -182,33 +186,63 @@ function buildHikariCodexMcpConfigBlock(options = {}) {
     'HIKARI_CODEX_REQUEST_CONTEXT'
   ]) || agentRequestContext;
   const requestContext = parseRequestContext(codexRequestContext || agentRequestContext);
-  const enabledToolNames = getEnabledHikariMcpToolNames(requestContext);
   addEnvEntry(envEntries, 'HIKARI_AGENT_MCP_HOST', mcpHostUrl);
   addEnvEntry(envEntries, 'HIKARI_AGENT_MCP_TOKEN', mcpToken);
   addEnvEntry(envEntries, 'HIKARI_CODEX_MCP_HOST', mcpHostUrl);
   addEnvEntry(envEntries, 'HIKARI_CODEX_MCP_TOKEN', mcpToken);
   addEnvEntry(envEntries, 'HIKARI_AGENT_MCP_REQUEST_CONTEXT', withoutFileCapability(agentRequestContext || codexRequestContext));
   addEnvEntry(envEntries, 'HIKARI_CODEX_REQUEST_CONTEXT', withoutFileCapability(codexRequestContext || agentRequestContext));
-  const envText = Object.entries(envEntries)
-    .map(([key, value]) => `${key} = ${tomlString(value)}`)
-    .join(', ');
+  return { envEntries, mcpHostUrl, mcpToken, enabledToolNames: getEnabledHikariMcpToolNames(requestContext) };
+}
+
+function hikariMcpManagedBlock(serverLines = [], enabledToolNames = []) {
   return [
     HIKARI_MCP_CONFIG_START,
     '[mcp_servers.hikari]',
-    'enabled = true',
+    ...serverLines,
     'required = true',
-    `command = ${tomlString(invocation.command)}`,
-    `args = ${tomlStringArray(invocation.args)}`,
     `enabled_tools = ${tomlStringArray(enabledToolNames)}`,
     'default_tools_approval_mode = "approve"',
     'startup_timeout_sec = 30',
     `tool_timeout_sec = ${HIKARI_MCP_TOOL_TIMEOUT_SEC}`,
-    `env = { ${envText} }`,
     '',
     '[mcp_servers.hikari.tools.protocol_generation]',
     'approval_mode = "approve"',
     HIKARI_MCP_CONFIG_END
   ].join('\n');
+}
+
+// In-app Codex reaches Hikari's tools on the app's own local HTTP server, so no
+// helper process starts (it showed in the macOS Dock). Codex cannot give an
+// HTTP server env, so the helper's env values travel in one header.
+function buildHikariCodexMcpConfigBlock(options = {}) {
+  const { envEntries, mcpHostUrl, mcpToken, enabledToolNames } = buildHikariMcpServerValues(options);
+  // Before the app's MCP host starts there is no server; Codex still needs a
+  // url to parse the disabled entry.
+  const hostReady = Boolean(mcpHostUrl && mcpToken);
+  const url = hostReady ? new URL(HIKARI_AGENT_MCP_ENDPOINT_PATH, mcpHostUrl).href : 'http://127.0.0.1/agent';
+  const envHeader = Buffer.from(JSON.stringify(envEntries), 'utf8').toString('base64');
+  return hikariMcpManagedBlock([
+    `enabled = ${hostReady}`,
+    `url = ${tomlString(url)}`,
+    `http_headers = { Authorization = ${tomlString(`Bearer ${mcpToken}`)}, ${tomlString(HIKARI_MCP_ENV_HEADER)} = ${tomlString(envHeader)} }`
+  ], enabledToolNames);
+}
+
+// Codex Desktop runs the helper itself, so its tools that read storage keep
+// working while Hikari is closed or after Hikari restarts on a new port.
+function buildHikariCodexDesktopMcpConfigBlock(options = {}) {
+  const { envEntries, enabledToolNames } = buildHikariMcpServerValues(options);
+  const invocation = resolveHikariCodexMcpInvocation(options);
+  const envText = Object.entries(envEntries)
+    .map(([key, value]) => `${key} = ${tomlString(value)}`)
+    .join(', ');
+  return hikariMcpManagedBlock([
+    'enabled = true',
+    `command = ${tomlString(invocation.command)}`,
+    `args = ${tomlStringArray(invocation.args)}`,
+    `env = { ${envText} }`
+  ], enabledToolNames);
 }
 
 async function ensureHikariCodexAgentsFile(cwd = '') {
@@ -269,13 +303,13 @@ async function removeHikariCodexAgentsFileIfOnlyManaged(cwd = '') {
   return true;
 }
 
-async function ensureHikariCodexMcpConfig(configPath = '', options = {}) {
+async function ensureHikariCodexMcpConfig(configPath = '', options = {}, buildBlock = buildHikariCodexMcpConfigBlock) {
   const targetPath = String(configPath || '');
   if (!targetPath) {
     return '';
   }
   await fs.mkdir(path.dirname(targetPath), { recursive: true });
-  const block = buildHikariCodexMcpConfigBlock(options);
+  const block = buildBlock(options);
   let existing = '';
   try {
     existing = await fs.readFile(targetPath, 'utf8');
@@ -301,6 +335,7 @@ async function ensureHikariCodexMcpConfig(configPath = '', options = {}) {
 
 module.exports = {
   CODEX_AGENTS_FILE,
+  CODEX_DESKTOP_MCP_FILE,
   HIKARI_MCP_CONFIG_START,
   HIKARI_MCP_CONFIG_END,
   resolveUnpackedAsarPath,
@@ -309,6 +344,7 @@ module.exports = {
   resolveHikariCodexMcpInvocation,
   resolveHikariCodexMcpServerPath,
   buildHikariCodexMcpConfigBlock,
+  buildHikariCodexDesktopMcpConfigBlock,
   ensureHikariCodexAgentsFile,
   removeHikariCodexAgentsFileIfOnlyManaged,
   ensureHikariCodexMcpConfig

@@ -4,7 +4,7 @@ The `src/main/` platform layer (`storage/`, `data/`, `lib/`) is the persistence,
 
 ## Assembly pattern
 
-`main.js` is a short entry with one branch: launched with `--hikari-mcp-stdio`, it runs the Hikari MCP stdio server inside Electron (`agent/mcp-contract/electron-stdio-entry.js`) — this is how Codex reaches Hikari's tools from a packaged app. Otherwise it calls `app/start-main-app.js`, which owns the Electron lifecycle and calls `src/main/core/main-services.js`. That constructs every service in dependency order and registers all IPC. It:
+`main.js` is a short entry with one branch: launched with `--hikari-mcp-stdio`, it runs the Hikari MCP stdio server inside Electron (`agent/mcp-contract/electron-stdio-entry.js`) — this is how Codex Desktop reaches Hikari's tools from a packaged app (in-app Codex uses the app's loopback host instead). Otherwise it calls `app/start-main-app.js`, which owns the Electron lifecycle and calls `src/main/core/main-services.js`. That constructs every service in dependency order and registers all IPC. It:
 
 - creates paths with `createMainAppPaths(...)`, error reporting, and the data persistence facade with `createMainDataHelpers(...)`
 - imports concrete storage and LLM operations plus the feature-owned Sequence Viewer library API

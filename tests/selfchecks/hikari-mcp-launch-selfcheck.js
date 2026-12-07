@@ -1,5 +1,6 @@
 'use strict';
 
+// The Codex Desktop helper (in-app Codex uses the app's HTTP host instead).
 // node tests/selfchecks/hikari-mcp-launch-selfcheck.js [runtime-root] [electron-executable] [developer-app-root]
 // Omit Electron to test external Node; supply the packaged executable to test
 // the no-Node fallback. All workspace data and credentials are synthetic.
@@ -15,7 +16,7 @@ async function main() {
   const electron = process.argv[3] ? path.resolve(process.argv[3]) : undefined;
   const appPath = process.argv[4] ? path.resolve(process.argv[4]) : undefined;
   const { createAgentMcpHost } = require(path.join(runtimeRoot, 'src/main/agent/mcp-contract/host'));
-  const { buildHikariCodexMcpConfigBlock } = require(path.join(runtimeRoot, 'src/main/agent/codex-agent/runtime-files'));
+  const { buildHikariCodexDesktopMcpConfigBlock: buildHikariCodexMcpConfigBlock } = require(path.join(runtimeRoot, 'src/main/agent/codex-agent/runtime-files'));
   const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'hikari mcp connection-'));
   const calls = [];
   const hostEnv = {};

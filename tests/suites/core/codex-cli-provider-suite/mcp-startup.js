@@ -5,8 +5,9 @@ module.exports = function registerMcpStartup(context = {}) {
   const fs = require('node:fs');
   const os = require('node:os');
   const {
-    resolveHikariCodexMcpInvocation, resolveUnpackedAsarPath, buildHikariCodexMcpConfigBlock
+    resolveHikariCodexMcpInvocation, resolveUnpackedAsarPath, buildHikariCodexMcpConfigBlock, buildHikariCodexDesktopMcpConfigBlock
   } = require('../../../../src/main/agent/codex-agent/runtime-files');
+  const { createAgentMcpHost } = require('../../../../src/main/agent/mcp-contract/host');
   const { createCodexWorkspaceInitializer } = require('../../../../src/main/core/services/create-codex-workspace-initializer');
 
   function options(platform, files = []) {
@@ -35,7 +36,7 @@ module.exports = function registerMcpStartup(context = {}) {
       const fixture = options(platform);
       const invocation = resolveHikariCodexMcpInvocation(fixture);
       assert.deepEqual(invocation, { command: fixture.processExecPath, args: ['--hikari-mcp-stdio'] });
-      const config = buildHikariCodexMcpConfigBlock(fixture);
+      const config = buildHikariCodexDesktopMcpConfigBlock(fixture);
       assert.ok(config.includes(`command = ${JSON.stringify(fixture.processExecPath)}`));
       assert.match(config, /args = \["--hikari-mcp-stdio"\]/);
       assert.doesNotMatch(config, /ELECTRON_RUN_AS_NODE/);
@@ -106,12 +107,66 @@ module.exports = function registerMcpStartup(context = {}) {
     assert.deepEqual(context.snapshot.settings, settings);
   });
 
-  test('generated MCP command completes a real stdio handshake and tool call', async () => {
+  test('in-app MCP config points Codex at the app host, so no helper process starts', () => {
+    const config = buildHikariCodexMcpConfigBlock({ mcpHostUrl: 'http://127.0.0.1:43123/mcp', mcpToken: 'fixture', workspace: '/w' });
+    assert.match(config, /^enabled = true$/m);
+    assert.match(config, /^url = "http:\/\/127\.0\.0\.1:43123\/agent"$/m);
+    assert.match(config, /Authorization = "Bearer fixture"/);
+    assert.doesNotMatch(config, /^(command|args|env) =/m);
+    // Before the host starts there is nothing to reach.
+    assert.match(buildHikariCodexMcpConfigBlock({ env: {}, workspace: '/w' }), /^enabled = false$/m);
+  });
+
+  test('in-app MCP config completes a real HTTP handshake and tool call on the app host', async () => {
+    const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
+    const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+    const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'hikari mcp http-'));
+    const appCalls = [];
+    const host = createAgentMcpHost({ env: {}, runTool: async (toolId, args, snapshot, toolContext) => {
+      appCalls.push({ toolId, toolContext });
+      return { ok: true, status: 'completed' };
+    } });
+    const { url, token } = await host.ensureStarted();
+    const config = buildHikariCodexMcpConfigBlock({ mcpHostUrl: url, mcpToken: token, workspace, envOverrides: {
+      HIKARI_AGENT_MCP_REQUEST_CONTEXT: JSON.stringify({ snapshot: { settings: { agent: { disabledMcpToolNames: ['memory'] } } } })
+    } });
+    const headers = Object.fromEntries([...config.match(/^http_headers = \{ (.+) \}$/m)[1]
+      .matchAll(/"?([\w-]+)"? = ("(?:[^"\\]|\\.)*")/g)].map(([, key, value]) => [key, JSON.parse(value)]));
+    // What the CLI provider adds per invocation.
+    const fileToken = '11111111-1111-4111-8111-111111111111';
+    const client = new Client({ name: 'hikari-http-test', version: '1.0.0' });
+    const transport = new StreamableHTTPClientTransport(new URL(JSON.parse(config.match(/^url = (.+)$/m)[1])), {
+      requestInit: { headers: { ...headers, 'X-Hikari-File-Access-Token': fileToken } }
+    });
+    try {
+      await client.connect(transport);
+      const result = await client.listTools();
+      assert.ok(result.tools.some((tool) => tool.name === 'sample_lookup'));
+      assert.ok(!result.tools.some((tool) => tool.name === 'memory'));
+      const response = await client.callTool({ name: 'ask_user', arguments: { question: 'Fixture question?', options: ['Yes'] } });
+      assert.equal(response.isError, false);
+      assert.match(JSON.stringify(response), /Fixture question/);
+      await client.callTool({ name: 'workspace_files', arguments: { action: 'list', path: '.' } });
+      const fileCall = appCalls.find((call) => call.toolId === 'workspace-files');
+      assert.ok(fileCall, 'app-runtime tools run in the app process');
+      assert.equal(fileCall.toolContext.fileAccessToken, fileToken);
+      assert.equal(fileCall.toolContext.agentMcp, true);
+      const agentUrl = JSON.parse(config.match(/^url = (.+)$/m)[1]);
+      const denied = await fetch(agentUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      assert.equal(denied.status, 401);
+    } finally {
+      await client.close();
+      await host.close();
+      fs.rmSync(workspace, { recursive: true, force: true });
+    }
+  });
+
+  test('Codex Desktop MCP command completes a real stdio handshake and tool call', async () => {
     const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
     const { StdioClientTransport } = require('@modelcontextprotocol/sdk/client/stdio.js');
     const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'hikari mcp stdio-'));
     const client = new Client({ name: 'hikari-stdio-test', version: '1.0.0' });
-    const config = buildHikariCodexMcpConfigBlock({ mcpCommandPath: process.execPath, workspace });
+    const config = buildHikariCodexDesktopMcpConfigBlock({ mcpCommandPath: process.execPath, workspace });
     const command = JSON.parse(config.match(/^command = (.+)$/m)[1]);
     const args = JSON.parse(config.match(/^args = (.+)$/m)[1]);
     const transport = new StdioClientTransport({ command, args, cwd: workspace, env: {

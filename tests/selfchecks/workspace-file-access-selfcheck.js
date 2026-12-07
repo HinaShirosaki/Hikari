@@ -189,8 +189,8 @@ async function main() {
         assert.equal(context.fileAccessToken, undefined);
         assert.equal(envOverrides.HIKARI_FILE_ACCESS_TOKEN, capturedToken);
         for (const build of [buildCodexCliExecArgs, buildCodexCliExecResumeArgs]) {
-          assert.ok(build({ fileAccessToken: capturedToken }).includes(`mcp_servers.hikari.env.HIKARI_FILE_ACCESS_TOKEN="${capturedToken}"`));
-          assert.ok(build().includes('mcp_servers.hikari.env.HIKARI_FILE_ACCESS_TOKEN=""'));
+          assert.ok(build({ fileAccessToken: capturedToken }).includes(`mcp_servers.hikari.http_headers.X-Hikari-File-Access-Token="${capturedToken}"`));
+          assert.ok(build().includes('mcp_servers.hikari.http_headers.X-Hikari-File-Access-Token=""'));
         }
         const status = await service.execute({ action: 'status' }, capturedToken);
         if (expectedEnabled) assert.equal(status.can_write, false);

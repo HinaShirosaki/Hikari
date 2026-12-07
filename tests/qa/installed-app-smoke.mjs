@@ -3,7 +3,7 @@
 //   node tests/qa/installed-app-smoke.mjs opening        first launch shows the storage setup page
 //   node tests/qa/installed-app-smoke.mjs codex-missing  Settings reports no Codex CLI + install command
 //   node tests/qa/installed-app-smoke.mjs codex-found    Codex CLI discovered after install, no restart
-//   node tests/qa/installed-app-smoke.mjs mcp <storage>  live Codex MCP config reaches the running app
+//   node tests/qa/installed-app-smoke.mjs mcp <storage>  live Codex MCP configs (Desktop stdio, in-app HTTP) reach the running app
 // Screenshots go to $SMOKE_SHOT_DIR (default: cwd).
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -109,6 +109,25 @@ async function callHikariMcp(configPath, tool, args, { token } = {}) {
   }
 }
 
+// Talk to the in-app [mcp_servers.hikari] entry as Codex does: JSON-RPC POSTs to its url with its headers.
+async function callHikariMcpHttp(configPath, tool, args, { token } = {}) {
+  const block = fs.readFileSync(configPath, 'utf8').split('[mcp_servers.hikari]')[1];
+  const url = JSON.parse(block.match(/^url = (.+)$/m)[1]);
+  const headers = Object.fromEntries([...block.match(/^http_headers = \{ (.+) \}$/m)[1]
+    .matchAll(/"?([\w-]+)"? = ("(?:[^"\\]|\\.)*")/g)].map(([, key, value]) => [key, JSON.parse(value)]));
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let id = 0;
+  const rpc = async (method, params) => {
+    const response = await fetch(url, { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }),
+      headers: { ...headers, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' } });
+    return response.ok ? response.json() : { error: { ok: false, status: response.status } };
+  };
+  const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'smoke', version: '0' } });
+  const tools = (await rpc('tools/list', {})).result?.tools?.map((t) => t.name) || [];
+  const call = await rpc('tools/call', { name: tool, arguments: args });
+  return { url, server: init.result?.serverInfo?.name, tools, result: call.result?.structuredContent || call.result || call.error };
+}
+
 const settingsCodex = `document.querySelector('[data-app-id=settings]').click();
   await new Promise((r) => setTimeout(r, 500));
   document.querySelector('[data-settings-target=llm]').click();`;
@@ -166,6 +185,16 @@ if (step === 'opening') {
   const denied = await callHikariMcp(setup.managedConfigPath, 'protocol_lookup', { query: 'PCR' }, { token: 'wrong' });
   assert.equal(denied.result.ok, false, 'a wrong MCP token must be rejected by the host');
   console.log('wrong token rejected:', String(denied.result.summary).slice(0, 120));
+  // In-app Codex uses config.toml beside it: the app's own HTTP host, so no helper process starts.
+  const inAppConfig = path.join(path.dirname(setup.managedConfigPath), 'config.toml');
+  assert.doesNotMatch(fs.readFileSync(inAppConfig, 'utf8').split('[mcp_servers.hikari]')[1], /^command = /m);
+  const inApp = await callHikariMcpHttp(inAppConfig, 'protocol_lookup', { query: 'PCR' });
+  console.log('in-app url:', inApp.url.replace(/:\d+\//, ':<port>/'), '| server:', inApp.server, '| tools:', inApp.tools.length, '| protocol_lookup:', inApp.result.status);
+  assert.equal(inApp.server, 'hikari-agent-mcp');
+  assert.ok(inApp.tools.includes('protocol_lookup'));
+  assert.equal(inApp.result.ok, true, JSON.stringify(inApp.result));
+  const inAppDenied = await callHikariMcpHttp(inAppConfig, 'protocol_lookup', { query: 'PCR' }, { token: 'wrong' });
+  assert.equal(inAppDenied.result.status, 401, 'a wrong token must be rejected by the in-app host');
 } else {
   throw new Error(`Unknown step: ${step}`);
 }

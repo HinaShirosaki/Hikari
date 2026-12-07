@@ -59,10 +59,11 @@ test('fresh and resumed canvas requests enable native image generation without r
 });
 
 test('MCP configuration binds native output imports to the actual managed Codex home', () => {
-  const config = buildHikariCodexMcpConfigBlock({ mcpCommandPath: '/node', envOverrides: {
+  const config = buildHikariCodexMcpConfigBlock({ mcpHostUrl: 'http://127.0.0.1:1/mcp', mcpToken: 't', envOverrides: {
     HIKARI_CODEX_HOME: '/managed/home', HIKARI_CODEX_REQUEST_CONTEXT: JSON.stringify({ codexHomePath: '/forged' })
   } });
-  assert.ok(config.includes('HIKARI_CODEX_HOME = "/managed/home"'));
+  const values = JSON.parse(Buffer.from(config.match(/"x-hikari-mcp-env" = "([^"]+)"/)[1], 'base64').toString('utf8'));
+  assert.equal(values.HIKARI_CODEX_HOME, '/managed/home');
 });
 
 test('native outputs outside Hikari storage import as embedded bytes using exact or relative paths', async t => {

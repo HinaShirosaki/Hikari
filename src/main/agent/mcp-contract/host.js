@@ -21,6 +21,9 @@ const SERVER_NAME = 'hikari-agent-mcp-app-host';
 const SERVER_VERSION = '0.1.0';
 const HIKARI_APP_MCP_ENDPOINT_PATH = '/mcp';
 const HIKARI_APP_TOOL_CALL_TOOL_NAME = 'hikari_app_tool_call';
+const HIKARI_AGENT_MCP_ENDPOINT_PATH = '/agent';
+const HIKARI_MCP_ENV_HEADER = 'x-hikari-mcp-env';
+const HIKARI_MCP_FILE_ACCESS_HEADER = 'x-hikari-file-access-token';
 const LITERATURE_SEARCH_REQUEST_TTL_MS = HIKARI_MCP_TOOL_TIMEOUT_MS;
 
 function cleanText(value, maxLength = 2000) {
@@ -122,6 +125,77 @@ function createAgentMcpHost(deps = {}) {
     ].some((value) => cleanText(value, 5000) === token);
   }
 
+  // Runs one app-runtime tool in this process and returns the relay payload:
+  // for the Codex Desktop helper's relay tool, and for the in-app tool server.
+  async function callAppTool(toolId, args = {}, snapshot = {}, context = {}) {
+    if (!runTool) {
+      return {
+        ok: false,
+        status: 'executor_unavailable',
+        error: 'Hikari MCP tool execution is not connected to the app runtime.'
+      };
+    }
+    const mergedContext = {
+      ...ensureObject(getContextDefaults()),
+      ...ensureObject(context),
+      agentMcp: true
+    };
+    const providedSnapshot = ensureObject(snapshot);
+    const liveSnapshot = Object.keys(providedSnapshot).length
+      ? providedSnapshot
+      : ensureObject(getSnapshot());
+    const normalizedToolId = cleanText(toolId, 160);
+    const startsLiteratureSearch = normalizedToolId === 'literature-search'
+      && !hasLiteratureResearchJob(args.research_id)
+      && !getLiteratureResearchSession(liveSnapshot);
+    if (startsLiteratureSearch && !claimLiteratureSearchRequest(mergedContext)) {
+      return {
+        ok: false,
+        status: 'rejected',
+        tool_id: normalizedToolId,
+        error: 'This Codex turn already completed one literature_search request. Use its structured result to answer, or ask the user to start a refinement turn.'
+      };
+    }
+    try {
+      const output = await runTool(normalizedToolId, ensureObject(args), liveSnapshot, mergedContext);
+      publishPaperEvidence(mergedContext.traceRequestId,
+        extractPaperEvidenceFromToolOutput(normalizedToolId, output));
+      if (startsLiteratureSearch && isInvalidProjectResult({ output })) {
+        literatureSearchRequestIds.delete(literatureSearchRequestId(mergedContext));
+      }
+      return {
+        ok: output?.ok !== false,
+        status: output?.ok === false ? 'failed' : 'completed',
+        tool_id: normalizedToolId,
+        output
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        status: 'failed',
+        tool_id: normalizedToolId,
+        error: cleanText(error?.message || error, 1200) || 'Hikari MCP tool execution failed.'
+      };
+    }
+  }
+
+  // The in-app tool server gets what the helper's relay client would return.
+  async function runAppToolInProcess(...args) {
+    const payload = await callAppTool(...args);
+    return payload.output !== undefined ? payload.output : payload;
+  }
+
+  // Codex has no env to give an HTTP server, so in-app Codex config sends the
+  // values the helper reads from env in one header, and each invocation's file
+  // grant in another.
+  function requestEnv(request) {
+    let values = {};
+    try {
+      values = ensureObject(JSON.parse(Buffer.from(String(request.headers[HIKARI_MCP_ENV_HEADER] || ''), 'base64').toString('utf8')));
+    } catch { /* no request values */ }
+    return { ...values, HIKARI_FILE_ACCESS_TOKEN: cleanText(request.headers[HIKARI_MCP_FILE_ACCESS_HEADER], 200) };
+  }
+
   function createMcpServer() {
     const mcpServer = new McpServer(
       { name: SERVER_NAME, version: SERVER_VERSION },
@@ -144,61 +218,12 @@ function createAgentMcpHost(deps = {}) {
         idempotentHint: false,
         openWorldHint: false
       }
-    }, async ({ tool_id: toolId, args = {}, snapshot = {}, context = {} }) => {
-      if (!runTool) {
-        return toolResult({
-          ok: false,
-          status: 'executor_unavailable',
-          error: 'Hikari MCP tool execution is not connected to the app runtime.'
-        });
-      }
-      const mergedContext = {
-        ...ensureObject(getContextDefaults()),
-        ...ensureObject(context),
-        agentMcp: true
-      };
-      const providedSnapshot = ensureObject(snapshot);
-      const liveSnapshot = Object.keys(providedSnapshot).length
-        ? providedSnapshot
-        : ensureObject(getSnapshot());
-      const normalizedToolId = cleanText(toolId, 160);
-      const startsLiteratureSearch = normalizedToolId === 'literature-search'
-        && !hasLiteratureResearchJob(args.research_id)
-        && !getLiteratureResearchSession(liveSnapshot);
-      if (startsLiteratureSearch && !claimLiteratureSearchRequest(mergedContext)) {
-        return toolResult({
-          ok: false,
-          status: 'rejected',
-          tool_id: normalizedToolId,
-          error: 'This Codex turn already completed one literature_search request. Use its structured result to answer, or ask the user to start a refinement turn.'
-        });
-      }
-      try {
-        const output = await runTool(normalizedToolId, ensureObject(args), liveSnapshot, mergedContext);
-        publishPaperEvidence(mergedContext.traceRequestId,
-          extractPaperEvidenceFromToolOutput(normalizedToolId, output));
-        if (startsLiteratureSearch && isInvalidProjectResult({ output })) {
-          literatureSearchRequestIds.delete(literatureSearchRequestId(mergedContext));
-        }
-        return toolResult({
-          ok: output?.ok !== false,
-          status: output?.ok === false ? 'failed' : 'completed',
-          tool_id: normalizedToolId,
-          output
-        });
-      } catch (error) {
-        return toolResult({
-          ok: false,
-          status: 'failed',
-          tool_id: normalizedToolId,
-          error: cleanText(error?.message || error, 1200) || 'Hikari MCP tool execution failed.'
-        });
-      }
-    });
+    }, async ({ tool_id: toolId, args = {}, snapshot = {}, context = {} }) => toolResult(
+      await callAppTool(toolId, args, snapshot, context)));
     return mcpServer;
   }
 
-  async function handleMcpRequest(request, response) {
+  async function handleMcpRequest(request, response, { agent = false } = {}) {
     if (!isAuthorized(request)) {
       writeJson(response, 401, {
         ok: false,
@@ -214,7 +239,12 @@ function createAgentMcpHost(deps = {}) {
       response.end();
       return;
     }
-    const mcpServer = createMcpServer();
+    // Stateless: one server per POST. /agent is Hikari's full tool server, built
+    // for that request's values; /mcp is the Codex Desktop helper's relay.
+    // Required here: stdio-server -> host-client -> host.js would be a cycle.
+    const mcpServer = agent
+      ? require('./stdio-server.js').createAgentMcpStdioServer({ env: requestEnv(request), runTool: runAppToolInProcess })
+      : createMcpServer();
     const transport = new StreamableHTTPServerTransport({
       enableJsonResponse: true,
       sessionIdGenerator: undefined
@@ -239,6 +269,8 @@ function createAgentMcpHost(deps = {}) {
         });
       } else if (requestUrl.pathname === HIKARI_APP_MCP_ENDPOINT_PATH) {
         await handleMcpRequest(request, response);
+      } else if (requestUrl.pathname === HIKARI_AGENT_MCP_ENDPOINT_PATH) {
+        await handleMcpRequest(request, response, { agent: true });
       } else {
         writeJson(response, 404, { ok: false, error: 'Unknown Hikari MCP host route.' });
       }
@@ -257,7 +289,9 @@ function createAgentMcpHost(deps = {}) {
     if (started) {
       return started;
     }
-    const localServer = http.createServer((request, response) => {
+    // /agent's request-values header carries the request context (a few KB,
+    // bounded by what fits in the helper's env), above Node's 16 KB default.
+    const localServer = http.createServer({ maxHeaderSize: 4 * 1024 * 1024 }, (request, response) => {
       void handleRequest(request, response);
     });
     localServer.headersTimeout = HIKARI_MCP_HEADERS_TIMEOUT_MS;
@@ -319,8 +353,11 @@ function createAgentMcpHost(deps = {}) {
 const createCodexAgentMcpHost = createAgentMcpHost;
 
 module.exports = {
+  HIKARI_AGENT_MCP_ENDPOINT_PATH,
   HIKARI_APP_MCP_ENDPOINT_PATH,
   HIKARI_APP_TOOL_CALL_TOOL_NAME,
+  HIKARI_MCP_ENV_HEADER,
+  HIKARI_MCP_FILE_ACCESS_HEADER,
   createAgentMcpHost,
   createCodexAgentMcpHost
 };

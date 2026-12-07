@@ -34,7 +34,7 @@ function appendFileAccessToken(args, token = '') {
   // Always override, including for helpers with no grant. A concurrent turn may
   // rewrite config.toml, but it cannot grant its capability to this invocation.
   const value = /^[a-f0-9-]{36}$/u.test(token) ? token : '';
-  args.push('-c', `mcp_servers.hikari.env.HIKARI_FILE_ACCESS_TOKEN=${JSON.stringify(value)}`);
+  args.push('-c', `mcp_servers.hikari.http_headers.X-Hikari-File-Access-Token=${JSON.stringify(value)}`);
 }
 
 function buildCodexCliExecArgs({
