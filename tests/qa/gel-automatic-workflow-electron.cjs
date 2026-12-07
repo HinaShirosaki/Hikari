@@ -84,7 +84,7 @@ async function main() {
     assert.match(await exec("el('gel-override-status').textContent"), /ladderMW/);
     // Real DOM interaction with an injected provider exercises ambiguity and
     // lookup failure without relying on an external service during UI QA.
-    await exec("window.fetch=async()=>({ok:true,json:async()=>({results:[{primaryAccession:'P04637',sequence:{molWeight:50000},proteinDescription:{recommendedName:{fullName:{value:'p53'}}},organism:{scientificName:'Homo sapiens'}}]})});el('gel-auto-mw').value='';el('gel-auto-target').value='TP53';el('gel-auto-species').value='9606'");
+    await exec("window.fetch=async()=>({ok:true,json:async()=>({results:[{primaryAccession:'P04637',sequence:{molWeight:50000},proteinDescription:{recommendedName:{fullName:{value:'p53'}}},organism:{scientificName:'Homo sapiens'}}]})});el('gel-auto-mw').value='';el('gel-auto-target').value='TP53'");
     assert.match(await exec('runAuto()'), /UniProt P04637/);
     assert.equal(await exec("el('gel-auto-protein').value"), 'P04637');
     // An in-flight lookup must never apply to a replacement image.

@@ -99,14 +99,10 @@
                             </label>
                             <section id="gel-auto-panel" class="gel-auto-panel" aria-labelledby="gel-auto-title" aria-busy="false">
                               <h4 id="gel-auto-title" data-i18n="gel.auto.title">Automatic setup</h4>
-                              <p class="small-note" data-i18n="gel.auto.description">Rotate → crop → lanes → ladder → target boundaries.</p>
                               <label><span data-i18n="gel.full.5070ceec">Ladder Preset</span><select id="gel-auto-preset"></select></label>
-                              <label><span data-i18n="gel.auto.ladder">Ladder lane (optional)</span><input id="gel-auto-ladder" type="number" min="1" max="40" step="1" placeholder="Auto" data-i18n-placeholder="gel.full.923fa396" /></label>
                               <label><span data-i18n="gel.auto.target">Antibody target / UniProt ID (optional)</span><input id="gel-auto-target" type="text" placeholder="TP53, P04637, anti-p53 (53 kDa)" data-i18n-placeholder="gel.auto.targetExample" /></label>
-                              <label><span data-i18n="gel.auto.species">Sample species</span><select id="gel-auto-species"><option value="" data-i18n="gel.auto.chooseSpecies">Choose for protein lookup</option><option value="9606" data-i18n="gel.auto.human">Human</option><option value="10090" data-i18n="gel.auto.mouse">Mouse</option><option value="10116" data-i18n="gel.auto.rat">Rat</option></select></label>
                               <label hidden><span data-i18n="gel.auto.match">Protein match</span><select id="gel-auto-protein"></select></label>
                               <label><span data-i18n="gel.auto.mw">Expected band MW / size (optional)</span><input id="gel-auto-mw" type="number" min="0.001" step="any" placeholder="kDa (protein), bp/nt (DNA/RNA)" data-i18n-placeholder="gel.auto.units" /></label>
-                              <p class="small-note" data-i18n="gel.auto.lookup">Antibody-target lookup uses UniProt sequence mass. Enter expected band MW to override it.</p>
                               <div class="gel-auto-actions"><button id="gel-auto-run" type="button" class="primary-btn" data-i18n="gel.auto.run">Run automatic setup</button><button id="gel-auto-undo" type="button" class="ghost-btn" disabled data-i18n="gel.auto.undo">Undo setup</button></div>
                               <p id="gel-auto-status" class="small-note" role="status" aria-live="polite"></p>
                             </section>

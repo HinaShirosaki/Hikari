@@ -52,6 +52,7 @@ assert.match(new URL(calls[0].url).searchParams.get('query'), /gene_exact:"TP53"
 assert.equal(calls[0].options.credentials, 'omit');
 await lookupTargetProteins('P04637', '', { fetchImpl });
 assert.equal(new URL(calls.at(-1).url).searchParams.get('query'), 'accession:P04637');
-await assert.rejects(lookupTargetProteins('TP53', '', { fetchImpl }), /species/);
+await lookupTargetProteins('TP53', '', { fetchImpl });
+assert.equal(new URL(calls.at(-1).url).searchParams.get('query'), '(gene_exact:"TP53" OR protein_name:"TP53") AND reviewed:true');
 await assert.rejects(lookupTargetProteins('TP53', '9606', { fetchImpl: async () => ({ ok: false }) }), /unavailable/);
 console.log('gel-automatic-workflow-selfcheck: passed (14 polarity/rotation cases, crop, measured ladder identities, float precision, absent targets, absent/ambiguous ladders, override, calibration range, antibody MW parsing and protein lookup)');

@@ -10,12 +10,11 @@ export function molecularWeightFromInfo(info) {
 export async function lookupTargetProteins(info, taxon, { fetchImpl = globalThis.fetch, signal } = {}) {
   const text = String(info || '').trim();
   const accession = text.match(/\b(?:[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})\b/i)?.[0]?.toUpperCase();
-  if (!accession && !/^\d+$/.test(String(taxon || ''))) throw new Error('Choose the sample species for target lookup, or enter an expected MW.');
   const target = text.replace(/^anti[-\s]+/i, '').replace(/\b(?:antibody|polyclonal|monoclonal)\b/gi, '').trim().slice(0, 180);
   if (!target) throw new Error('Enter a protein target or UniProt accession.');
   const literal = target.replace(/[\\"]/g, ' ').trim();
   const query = accession ? `accession:${accession}`
-    : `(gene_exact:"${literal}" OR protein_name:"${literal}") AND organism_id:${taxon} AND reviewed:true`;
+    : `(gene_exact:"${literal}" OR protein_name:"${literal}")${/^\d+$/.test(String(taxon || '')) ? ` AND organism_id:${taxon}` : ''} AND reviewed:true`;
   const params = new URLSearchParams({ query, format: 'json', size: '6', fields: 'accession,protein_name,gene_names,organism_name,mass' });
   const response = await fetchImpl(`https://rest.uniprot.org/uniprotkb/search?${params}`, { signal, credentials: 'omit' });
   if (!response.ok) throw new Error('Protein lookup is unavailable. Enter an expected MW to continue.');

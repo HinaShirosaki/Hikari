@@ -331,7 +331,7 @@ export function createRecordsManager({ runtime, elements, deps }) {
 
     const parameters = record.parameters || {};
     runtime.automaticTarget = parameters.automaticTarget || null;
-    for (const [suffix, value] of Object.entries({ target: runtime.automaticTarget?.info || '', mw: runtime.automaticTarget?.mw ?? '', species: runtime.automaticTarget?.species || '' })) {
+    for (const [suffix, value] of Object.entries({ target: runtime.automaticTarget?.info || '', mw: runtime.automaticTarget?.mw ?? '' })) {
       const input = elements.gelForm?.ownerDocument?.getElementById(`gel-auto-${suffix}`);
       if (input) input.value = String(value);
     }

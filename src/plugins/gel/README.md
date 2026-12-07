@@ -34,9 +34,10 @@ unmarked. All resulting geometry remains editable with the existing Gel tools.
 
 For proteins, antibody notes containing one explicit mass (for example,
 `anti-p53, 53 kDa`) can supply the expected MW. Otherwise enter the antibody's
-protein target or UniProt accession; target-name lookup needs the sample species.
+protein target or UniProt accession; target-name lookup searches reviewed entries in every species.
 Lookup uses the public [UniProt REST API](https://www.uniprot.org/help/api_queries)
-and offers a choice when multiple proteins match. Its mass is the protein sequence
+and offers a choice when multiple proteins match, for example the human and mouse
+ortholog. Its mass is the protein sequence
 mass, which can differ from the observed Western band due to processing, tags,
 or modifications; an entered expected MW takes priority. A vendor catalog number
 alone is insufficient. DNA/RNA target sizes use bp/nt and do not use protein lookup.

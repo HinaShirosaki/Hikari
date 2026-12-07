@@ -69,8 +69,7 @@ for (const truth of manifest.cases) {
   const start = performance.now();
   let result = null, analysis = null, error = null;
   try {
-    result = prepareAutomaticGel(image, { standards: getLadderPresetBands(truth.inputPreset), targetMw: truth.targetMw,
-      ...(truth.explicitLadderLane ? { ladderLane: truth.explicitLadderLane } : {}) });
+    result = prepareAutomaticGel(image, { standards: getLadderPresetBands(truth.inputPreset), targetMw: truth.targetMw });
     analysis = analyzeGelImage({ gray: result.image.gray, imageName: image.name, width: result.image.width, height: result.image.height,
       params: { analysisType: 'western', ladderPreset: truth.inputPreset, ladderStandards: getLadderPresetBands(truth.inputPreset),
         manualOverrides: result.overrides, ladderLane: result.ladderLane || 1, normalization: 'none', cropApplied: true,

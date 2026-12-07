@@ -32,7 +32,6 @@ export function createSavedGelNavigation({ getRecords, getRows, restoreImage, cr
       automaticTarget,
       controls: {
         'gel-auto-target': automaticTarget?.info || '', 'gel-auto-mw': String(automaticTarget?.mw ?? ''),
-        'gel-auto-species': automaticTarget?.species || '', 'gel-auto-ladder': '',
         'gel-auto-preset': parameters.ladderPreset || DEFAULT_LADDER_PRESET_ID,
         'gel-id': record.id, 'gel-name': entry.label,
         'gel-type': ['western', 'agarose'].includes(record.analysisType) ? record.analysisType : 'sds-page',

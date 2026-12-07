@@ -39,7 +39,7 @@ async function main() {
       window.controller=initGelAnalysis({state:gelState,persist:async()=>{},createId:()=>crypto.randomUUID(),safeText:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),onNotify:text=>notifications.push(text),document});controller.render();await controller.ready;};
     window.runCase=async payload=>{await mount();const bytes=Uint8Array.from(atob(payload.png),c=>c.charCodeAt(0)),transfer=new DataTransfer();transfer.items.add(new File([bytes],payload.id+'.png',{type:'image/png'}));
       el('gel-image-file').files=transfer.files;el('gel-image-file').dispatchEvent(new Event('change'));await wait(()=>!el('gel-crop-mode-btn').disabled&&el('gel-canvas').width>1);await delay(40);
-      el('gel-type').value='western';el('gel-auto-preset').value=payload.preset;el('gel-auto-mw').value=String(payload.mw);el('gel-auto-ladder').value=payload.ladder||'';
+      el('gel-type').value='western';el('gel-auto-preset').value=payload.preset;el('gel-auto-mw').value=String(payload.mw);
       const original=[el('gel-canvas').width,el('gel-canvas').height],started=performance.now();el('gel-auto-run').click();await wait(()=>el('gel-auto-panel').getAttribute('aria-busy')==='false');await controller.waitForProcessing();
       const status=el('gel-auto-status').textContent,dimensions=[el('gel-canvas').width,el('gel-canvas').height],declined=el('gel-auto-undo').disabled;
       let saved=null;if(!declined){el('gel-form').requestSubmit();await wait(()=>el('gel-form').getAttribute('aria-busy')!=='true');saved=gelState.gelAnalyses.find(row=>row.id===el('gel-id').value);}
@@ -74,7 +74,7 @@ async function main() {
       let actual = null;
       try {
         const payload = { id: truth.id, png: fs.readFileSync(path.join(output, 'cases', truth.id, 'input.png')).toString('base64'),
-          preset: truth.inputPreset, mw: truth.targetMw, ladder: truth.explicitLadderLane };
+          preset: truth.inputPreset, mw: truth.targetMw };
         actual = await exec(`runCase(${JSON.stringify(payload)})`);
         if (Boolean(expected.error) !== actual.declined) differences.push('Core/UI disagree on declining setup');
         if (!expected.error && actual.saved && expected.automatic) {

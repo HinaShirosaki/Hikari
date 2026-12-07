@@ -17,7 +17,7 @@ export function createAutomaticWorkflow({ runtime, elements, deps }) {
   }
   function say(message) { ui.setOwnedText(status, message); }
   function signature() {
-    return JSON.stringify([runtime.manualOverrides, ...['target', 'mw', 'species', 'ladder', 'preset', 'protein'].map(id => get(id)?.value), elements.gelExpectedLaneCountInput?.value]);
+    return JSON.stringify([runtime.manualOverrides, ...['target', 'mw', 'preset', 'protein'].map(id => get(id)?.value), elements.gelExpectedLaneCountInput?.value]);
   }
   async function resolveTarget() {
     const info = get('target').value.trim(), explicit = get('mw').value;
@@ -27,11 +27,11 @@ export function createAutomaticWorkflow({ runtime, elements, deps }) {
     if (embedded) return { mw: embedded, note: '' };
     if (!info) return { mw: null, note: '' };
     if (elements.gelTypeInput.value === 'agarose') return { mw: null, note: 'For DNA/RNA, enter the expected size in bp/nt.' };
-    const key = JSON.stringify([info, get('species').value]);
+    const key = info;
     if (lookupKey !== key) {
       candidates = []; matches.replaceChildren(); matches.closest('label').hidden = true;
       say(ui.text('Looking up the antibody target…'));
-      candidates = await lookupTargetProteins(info, get('species').value, { signal: abort.signal });
+      candidates = await lookupTargetProteins(info, '', { signal: abort.signal });
       lookupKey = key; matches.replaceChildren();
       const placeholder = doc.createElement('option'); placeholder.value = ''; ui.setOwnedText(placeholder, 'Choose a protein match'); matches.append(placeholder);
       for (const row of candidates) {
@@ -62,24 +62,23 @@ export function createAutomaticWorkflow({ runtime, elements, deps }) {
       // this run before it can replace the image or the user's manual geometry.
       const afterLookup = signature();
       const before = JSON.parse(expectedSignature), after = JSON.parse(afterLookup);
-      before[6] = after[6];
+      before[4] = after[4];
       if (JSON.stringify(before) === afterLookup) expectedSignature = afterLookup;
       if (!current()) { if (!disposed) say(ui.text('The gel or settings changed. Run automatic setup again.')); return null; }
       say(ui.text('Orienting, cropping, and detecting lanes…'));
       await new Promise(resolve => setTimeout(resolve, 0));
       if (!current()) { if (!disposed) say(ui.text('The gel or settings changed. Run automatic setup again.')); return null; }
       const preset = get('preset').value, standards = getLadderPresetBands(preset);
-      const ladderInput = get('ladder').value, countInput = elements.gelExpectedLaneCountInput?.value;
-      if (ladderInput && (!Number.isInteger(Number(ladderInput)) || Number(ladderInput) < 1 || Number(ladderInput) > 40)) throw new Error('Enter a ladder lane number from 1 to 40.');
+      const countInput = elements.gelExpectedLaneCountInput?.value;
       if (countInput && (!Number.isInteger(Number(countInput)) || Number(countInput) < 2 || Number(countInput) > 40)) throw new Error('Enter an expected lane count from 2 to 40.');
-      const result = prepareAutomaticGel(source, { standards, expectedLaneCount: Number(countInput) || null, ladderLane: Number(ladderInput) || null, targetMw: target.mw });
+      const result = prepareAutomaticGel(source, { standards, expectedLaneCount: Number(countInput) || null, targetMw: target.mw });
       if (!current()) return null;
       previous = { image: source, original: runtime.originalImage, report: runtime.currentReport, overrides: runtime.manualOverrides, cropApplied: runtime.cropApplied,
         preset: elements.gelLadderPresetSelect.value, target: runtime.automaticTarget || null };
       result.image.imageData = new ImageData(result.image.imageData.data, result.image.width, result.image.height);
       deps.setCurrentImage(result.image); previous.afterImage = result.image;
       runtime.manualOverrides = result.overrides; runtime.currentReport = null; runtime.cropApplied = true; runtime.selectedViewerTool = '';
-      runtime.automaticTarget = { info: get('target').value.trim(), mw: target.mw, species: get('species').value, protein: target.protein || null };
+      runtime.automaticTarget = { info: get('target').value.trim(), mw: target.mw, protein: target.protein || null };
       elements.gelLadderPresetSelect.value = preset;
       deps.resetHistory(); deps.render();
       await deps.onRunAnalysis();

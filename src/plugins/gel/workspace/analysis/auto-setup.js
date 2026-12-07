@@ -83,7 +83,7 @@ export function prepareAutomaticGel(image, { standards, expectedLaneCount = null
   const ambiguous = !ladderLane && setup.ladders.length > 1 && setup.ladders[0].score - setup.ladders[1].score < 1.5;
   let target = null;
   if (!selected || ambiguous) {
-    warnings.push(ambiguous ? 'Several lanes match the ladder. Enter its lane number and run again.' : 'No reliable ladder match. Choose the correct preset or mark the ladder manually.');
+    warnings.push(ambiguous ? 'Several lanes match the ladder. Mark the ladder lane manually.' : 'No reliable ladder match. Choose the correct preset or mark the ladder manually.');
   } else {
     setup.overrides.ladderLane = selected.laneIndex;
     setup.overrides.ladderBands = selected.bands;

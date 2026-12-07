@@ -5,7 +5,7 @@ import { MAX_BLOTS, validatePlacement } from './model.js';
 import { normalizeStackTrim } from './trim.js';
 
 export const DRAFT_CONTROL_IDS = [
-  'gel-auto-target', 'gel-auto-mw', 'gel-auto-species', 'gel-auto-ladder', 'gel-auto-preset',
+  'gel-auto-target', 'gel-auto-mw', 'gel-auto-preset',
   'gel-id', 'gel-name', 'gel-type', 'gel-ladder-preset', 'gel-denoise-strength',
   'gel-contrast-strength', 'gel-expected-lane-count'
 ];
