@@ -37,7 +37,7 @@ async function writeJson(file, payload) {
 }
 async function fixture(work) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hikari-record-markdown-'));
-  try { await work(root); } finally { await fs.rm(root, { recursive: true, force: true }); }
+  try { await work(root); } finally { await fs.rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); }
 }
 
 function richSnapshot(root) {
