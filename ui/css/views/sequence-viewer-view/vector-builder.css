@@ -404,15 +404,22 @@
 
 .sequence-viewer-primer-hover-card {
   display: grid;
-  gap: var(--space-8);
+  gap: var(--space-6);
   min-width: 0;
 }
 
 .sequence-viewer-primer-hover-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: var(--space-12);
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.sequence-viewer-primer-hover-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
 }
 
 .sequence-viewer-primer-hover-title {
@@ -425,21 +432,24 @@
 
 .sequence-viewer-primer-hover-buttons {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 
 .sequence-viewer-primer-hover {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   min-width: 0;
   gap: var(--space-6);
-  padding: var(--space-8);
 }
 
 .sequence-viewer-primer-hover-seq {
   font-family: var(--font-mono, "SFMono-Regular", "Consolas", monospace);
   font-size: var(--text-xs);
   display: block;
+  min-width: 0;
   max-height: 160px;
   overflow: auto;
   line-height: 1.55;
@@ -453,6 +463,28 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-8);
+}
+
+.sequence-viewer-primer-hover-actions .ghost-btn {
+  min-height: 28px;
+  padding: var(--space-4) var(--space-8);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.sequence-viewer-primer-hover-card .sequence-viewer-primer-copy-btn,
+.sequence-viewer-primer-hover-card .sequence-viewer-primer-library-save-btn {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+}
+
+.sequence-viewer-primer-hover-card .sequence-viewer-primer-copy-btn:hover,
+.sequence-viewer-primer-hover-card .sequence-viewer-primer-copy-btn:focus-visible,
+.sequence-viewer-primer-hover-card .sequence-viewer-primer-library-save-btn:hover,
+.sequence-viewer-primer-hover-card .sequence-viewer-primer-library-save-btn:focus-visible {
+  background: var(--theme-highlight);
 }
 
 .sequence-viewer-primer-hover-meta {

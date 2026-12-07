@@ -114,20 +114,24 @@ export function renderPrimerHoverSection(feature, recordSequence = '', { allowLi
   return `
     <div class="sequence-viewer-primer-hover-card">
       <div class="sequence-viewer-primer-hover-head">
-        <div class="sequence-viewer-primer-hover-title">${i18nUi.render((feature?.name || i18nUi.message("Primer")))}</div>
-        <div class="sequence-viewer-primer-hover-buttons">
+        <div class="sequence-viewer-primer-hover-name">
+          <div class="sequence-viewer-primer-hover-title">${i18nUi.render((feature?.name || i18nUi.message("Primer")))}</div>
           ${renderPrimerNameCopyButton(feature)}
+        </div>
+        <div class="sequence-viewer-primer-hover-buttons">
           ${allowLibrarySave ? renderLibrarySaveButton(feature, sequence) : ''}
-          ${allowPcr ? renderPrimerPcrButton(feature) : ''}
-          ${allowPcr ? renderPrimerAdjustButton(feature) : ''}
         </div>
       </div>
       <div class="sequence-viewer-primer-hover">
-        <div class="sequence-viewer-primer-hover-actions">
-          <span class="sequence-viewer-primer-hover-meta">${sequence.length.toLocaleString()} nt</span>
-          ${renderPrimerCopyButton(sequence, 'sequence', 'primer sequence')}
-        </div>
         <code class="sequence-viewer-primer-hover-seq">${escapeHtml(sequence)}</code>
+        ${renderPrimerCopyButton(sequence, 'sequence', 'primer sequence')}
+      </div>
+      <div class="sequence-viewer-primer-hover-actions">
+        <span class="sequence-viewer-primer-hover-meta">${sequence.length.toLocaleString()} nt · 5′ → 3′</span>
+        ${allowPcr ? `<div class="sequence-viewer-primer-hover-buttons">
+          ${renderPrimerPcrButton(feature)}
+          ${renderPrimerAdjustButton(feature)}
+        </div>` : ''}
       </div>
     </div>
   `;
