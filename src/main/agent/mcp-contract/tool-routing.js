@@ -42,17 +42,21 @@ const HIKARI_MCP_TOOL_ROUTES = Object.freeze({
   ask_user: 'One genuinely blocking choice cannot be inferred: ask a focused question with options. Return its final_response and end the turn; the next message resumes the task. Do not use this for routine defaults or repeat an answered clarification.'
 });
 
-// Sent with each chat turn, never in the MCP server instructions (Codex shows
-// those only as tool-description data). Resumed turns pass compact: their
-// session already holds the full routes, so only names are refreshed.
+// Sent at chat session setup/recovery, never in the MCP server instructions
+// (Codex shows those only as tool-description data). Resumed turns send only
+// the user's message; current tool availability still comes from tools/list.
 function buildHikariToolRoutingInstructionLines({ enabledToolNames, compact = false } = {}) {
   const enabled = Array.isArray(enabledToolNames) ? new Set(enabledToolNames) : null;
   const routes = Object.entries(HIKARI_MCP_TOOL_ROUTES).filter(([name]) => !enabled || enabled.has(name));
-  const routeLines = !compact
-    ? routes.map(([name, instruction]) => `- \`${name}\`: ${instruction}`)
-    : routes.length
-      ? [`- Available workflows this turn: ${routes.map(([name]) => `\`${name}\``).join(', ')}. Their full routes were given earlier in this session.`]
-      : [];
+  let routeLines = [];
+  if (!compact) {
+    routeLines = routes.map(([name, instruction]) => `- \`${name}\`: ${instruction}`);
+  } else if (routes.length) {
+    const toolNames = routes.map(([name]) => `\`${name}\``).join(', ');
+    routeLines = [
+      `- Available workflows this turn: ${toolNames}. Their full routes were given earlier in this session.`
+    ];
+  }
   return [
     'Hikari workflow routing (apply before answering):',
     '- For interactive Hikari chat, infer the intended outcome from the latest request, ongoing conversation, and active view, including informal wording and the user\'s language. A question can request an action. Users do not need to name tools or app modules. Follow-ups such as "a cheaper one", "only in stock", or "make it 500 mL" retain the relevant prior workflow and constraints. Direct JSON-only utility calls follow their caller schema.',

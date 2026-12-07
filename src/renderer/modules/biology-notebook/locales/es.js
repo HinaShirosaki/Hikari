@@ -126,6 +126,8 @@ export const notebookSpanish = Object.freeze({
   "notice.unableSave": "No se pudo guardar la entrada aclarada del cuaderno.",
   "notice.clarifyError": "No se pudo aclarar la entrada del cuaderno.",
   "notice.storeError": "No se pudieron guardar los archivos del cuaderno.",
+  "notice.attachmentOpen": "Abrir {name} con su aplicación predeterminada",
+  "notice.attachmentOpenError": "No se pudo abrir {name}: {detail}",
   "viewer.filesDrop": "Suelta aquí los archivos de resultados o",
   "viewer.filesBrowse": "explora",
   "action.markExecuted": "Marcar como ejecutado",

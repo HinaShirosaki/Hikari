@@ -65,6 +65,7 @@ export function createRecordsManager({ runtime, elements, deps }) {
       tiffPage: Number.isFinite(source.currentImage?.tiffPageIndex) ? source.currentImage.tiffPageIndex : null,
       tiffPageCount: Number.isFinite(source.currentImage?.tiffPageCount) ? source.currentImage.tiffPageCount : null,
       enhancement,
+      automaticTarget: source.automaticTarget || null,
       manualOverrides: normalizeManualOverrides(source.manualOverrides)
     };
   }
@@ -295,6 +296,7 @@ export function createRecordsManager({ runtime, elements, deps }) {
     runtime.manualOverrides = createEmptyManualOverrides();
     runtime.cropApplied = false;
     runtime.pendingNotebookLink = null;
+    runtime.automaticTarget = null;
     deps.leaveCropMode();
     runtime.selectedViewerTool = '';
 
@@ -328,6 +330,11 @@ export function createRecordsManager({ runtime, elements, deps }) {
     };
 
     const parameters = record.parameters || {};
+    runtime.automaticTarget = parameters.automaticTarget || null;
+    for (const [suffix, value] of Object.entries({ target: runtime.automaticTarget?.info || '', mw: runtime.automaticTarget?.mw ?? '' })) {
+      const input = elements.gelForm?.ownerDocument?.getElementById(`gel-auto-${suffix}`);
+      if (input) input.value = String(value);
+    }
     elements.gelTypeInput.value = record.analysisType === 'western' || record.analysisType === 'agarose'
       ? record.analysisType
       : 'sds-page';

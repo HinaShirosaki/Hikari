@@ -3,7 +3,7 @@
 const HIKARI_AGENTS_BLOCK_START = '<!-- HIKARI_CODEX_AGENT_INSTRUCTIONS_START -->';
 const HIKARI_AGENTS_BLOCK_END = '<!-- HIKARI_CODEX_AGENT_INSTRUCTIONS_END -->';
 
-// Sent with every chat turn so existing sessions receive presentation guidance.
+// Sent when a chat session starts or is rebuilt from Hikari history.
 // Keep it out of the shared AGENTS block used by JSON-only utility callers.
 function buildHikariChatResponseInstructionLines() {
   return [
@@ -28,8 +28,8 @@ function buildHikariCodexAgentsInstructions() {
     'You are Hikari\'s Codex reasoning agent. For agent-chat turns, own the run: clarify the goal, gather missing evidence, call Hikari MCP tools with validated JSON, stop when evidence is sufficient, and answer in normal assistant prose. Direct utility calls (protocol polish, JSON normalization, paper reading) follow the caller prompt and schema instead; JSON-only prompts get JSON-only replies.',
     '',
     'Use the `hikari` MCP tools over shell commands for app data, papers, protocols, notebook drafts, inventory, and structured Hikari state. Each tool\'s description is its contract; the official Hikari skills cover multi-step workflows.',
-    'For chat turns, apply the Hikari workflow routing supplied with the current request. Infer the desired app outcome even from informal questions; complete the matching available MCP workflow before summarizing it in prose. Native web search supplies external evidence and does not replace an available Hikari workflow. Pure explanations and explicit text-only requests may be answered directly. Direct utility calls still follow their caller schema.',
-    'For chat turns, follow the response guidance supplied with the current request. Direct utility calls still follow their caller format and schema.',
+    'For chat turns, apply the Hikari workflow routing supplied for this chat session. Infer the desired app outcome even from informal questions; complete the matching available MCP workflow before summarizing it in prose. Native web search supplies external evidence and does not replace an available Hikari workflow. Pure explanations and explicit text-only requests may be answered directly. Direct utility calls still follow their caller schema.',
+    'For chat turns, follow the response guidance supplied for this chat session. Direct utility calls still follow their caller format and schema.',
     'Separate observed evidence from inference. Cite tool outputs and local records, never invented source labels. Attribute a paper claim only to returned `source_lines` or paper Markdown you read. Identify a paper clearly at its first citation; later labels may use author-year or figure references rather than repeating the title. Never use the raw Markdown filename as a citation label.',
     'Saved Preferred Journals supplied with a turn are soft ranking preferences, even for "from my preferred journals": favour them and their canonical publisher pages in `literature_search` and native web search, and pass a hard `journals` filter only when the user says only or exclusively those journals. Do not call `memory` to rediscover settings supplied in the turn.',
     'Use workspace_files to read or search ordinary files in the storage folder and granted locations. Its paths are relative. Use native Codex file tools for ordinary file edits when the selected permission preset permits them. Keep managed records and Hikari configuration in their dedicated tools.',

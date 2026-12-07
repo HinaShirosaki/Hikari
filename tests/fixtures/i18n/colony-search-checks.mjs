@@ -79,17 +79,17 @@ export async function checkLocalizedColonyAndSearch({ core, i18n, check }) {
       clientX: box.left + x / canvas.width * box.width, clientY: box.top + y / canvas.height * box.height, button: 0, ...extra }));
   };
   pointer('click', 40, 40); pointer('click', 180, 130);
-  check(byId('colony-status').textContent === 'Count: 2' && byId('colony-summary').textContent.trim() === 'Colonies counted: 2', 'Real image clicks retain the English manual count and summary');
-  byId('colony-model-threshold').value = '0.65'; byId('colony-model-threshold').focus();
+  check(byId('colony-status').textContent === '' && byId('colony-summary').textContent.trim() === 'Colonies counted: 2', 'Real image clicks show the English manual count only in the summary');
+  byId('colony-image-file').focus();
   const summaryNode = byId('colony-summary').firstElementChild; const canvasPixels = canvas.toDataURL();
   const draftState = JSON.stringify(core.state); i18n.setLocale('es');
-  check(root.querySelector('h3').textContent === 'Contador de colonias' && byId('colony-status').textContent === 'Recuento: 2'
-    && byId('colony-summary').textContent.trim() === 'Colonias contadas: 2', 'Colony heading, live count and summary translate');
-  check(document.activeElement === byId('colony-model-threshold') && byId('colony-model-threshold').value === '0.65'
+  check(root.querySelector('h3').textContent === 'Contador de colonias'
+    && byId('colony-summary').textContent.trim() === 'Colonias contadas: 2', 'Colony heading and summary translate');
+  check(document.activeElement === byId('colony-image-file')
     && byId('colony-image-file').files[0] === file && canvas.toDataURL() === canvasPixels && source.toDataURL() === imagePixels
     && summaryNode.isConnected && JSON.stringify(core.state) === draftState, 'Language switching preserves the chosen file, input draft/focus, image pixels, markers, nodes and workspace data');
   pointer('click', 40, 40); check(byId('colony-status').textContent.startsWith('Ya existe un marcador'), 'Nearby-marker hint translates without adding a duplicate');
-  byId('colony-start-mask-btn').click();
+  byId('colony-mask-rectangle-btn').click();
   check(byId('colony-start-mask-btn').textContent === 'Cancelar máscara', 'Active mask drawing control translates');
   const drawingPixels = canvas.toDataURL(); i18n.setLocale('en');
   check(byId('colony-start-mask-btn').textContent === 'Cancel Mask' && canvas.toDataURL() === drawingPixels, 'Language switch preserves an active mask drawing session');
@@ -99,7 +99,7 @@ export async function checkLocalizedColonyAndSearch({ core, i18n, check }) {
   i18n.setLocale('es'); pointer('click', 180, 130); pointer('click', 180, 130);
   check(byId('colony-status').textContent.startsWith('Ese punto está fuera'), 'Outside-mask hint translates');
   byId('colony-clear-mask-btn').click(); pointer('contextmenu', 180, 130, { button: 2 });
-  check(byId('colony-status').textContent === 'Recuento: 1', 'Right-click marker removal retains count behavior');
+  check(byId('colony-summary').textContent.trim() === 'Colonias contadas: 1', 'Right-click marker removal updates the count');
   byId('colony-counter-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   check(byId('colony-status').textContent === 'Recuento de colonias guardado: 1', 'Manual confirmation status translates');
 

@@ -17,6 +17,38 @@ row uses its own marked positions and image scale. Labels and ticks remain
 editable in PowerPoint. Units follow the selected protein, DNA or RNA ladder.
 This export option does not change measurements or mark the gel as unsaved.
 
+## Automatic setup
+
+Open **Image → Automatic setup**, choose the ladder preset, optionally enter an
+expected band MW/size, and click **Run automatic setup**. The workflow straightens
+the bands, crops the band-containing gel region, detects and finishes lane
+dividers, identifies a ladder lane against the selected preset, and labels only
+measured ladder peaks. An optional ladder lane number resolves multiple matches;
+the lane count in **Lanes** also applies to automatic setup.
+
+With an expected MW, it searches within 20% of that size using interpolation
+between measured ladder markers, then places a separate top/bottom window at
+each clear sample band. Missing, ambiguous, and out-of-range targets stay
+unmarked. All resulting geometry remains editable with the existing Gel tools.
+**Undo setup** restores the complete image and analysis from before the last run.
+
+For proteins, antibody notes containing one explicit mass (for example,
+`anti-p53, 53 kDa`) can supply the expected MW. Otherwise enter the antibody's
+protein target or UniProt accession; target-name lookup searches reviewed entries in every species.
+Lookup uses the public [UniProt REST API](https://www.uniprot.org/help/api_queries)
+and offers a choice when multiple proteins match, for example the human and mouse
+ortholog. Its mass is the protein sequence
+mass, which can differ from the observed Western band due to processing, tags,
+or modifications; an entered expected MW takes priority. A vendor catalog number
+alone is insufficient. DNA/RNA target sizes use bp/nt and do not use protein lookup.
+
+Review the crop and ladder labels before using measurements, especially for
+photographed gels, image annotations, irregular backgrounds, and uncertain
+top/bottom direction. Save/reopen and figure workspace backups retain the target
+information and detected boundaries. Detection is tested on synthetic gels in
+both polarities and multiple orientations; representative experimental images
+are still needed to assess accuracy on real gels.
+
 ## Gel layers and Stack
 
 The left rail lists each gel once, either outside the stacks or nested inside one.

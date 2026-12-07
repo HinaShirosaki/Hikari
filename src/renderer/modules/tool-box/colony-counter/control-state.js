@@ -1,4 +1,5 @@
 import { setToolText } from '../localization.js';
+import { isColonyBusy } from './operation-state.js';
 // Enables/disables the toolbar buttons and switches the preview cursor based on
 // whether an image is loaded, a crop or mask is in progress, and markers exist.
 function createColonyControlState({
@@ -20,15 +21,21 @@ function createColonyControlState({
     colonyCancelCropBtn,
     colonyResetCropBtn,
     colonyCropMenuBtn,
-    colonyPreviewCanvas
+    colonyPreviewCanvas,
+    colonyMaskShapeButtons = []
   } = elements;
 
   // Enable or disable buttons and cursors based on image availability, crop mode, and marker state.
   function updateControlState() {
     const hasImage = colonyState.hasImage;
     const cropActive = isCropModeActive();
-    const busy = colonyState.isModelRunning;
+    const busy = isColonyBusy(colonyState);
     const drawingMask = colonyState.isDrawingMask;
+
+    colonyMaskShapeButtons.forEach((button) => {
+      button.disabled = !hasImage || busy || cropActive;
+      button.setAttribute('aria-pressed', String(Boolean(drawingMask && button.dataset.colonyMaskShape === colonyState.maskShape)));
+    });
 
     if (colonyCropMenuBtn) {
       colonyCropMenuBtn.disabled = !hasImage || busy || drawingMask;
@@ -54,6 +61,7 @@ function createColonyControlState({
     }
     if (colonyStartMaskBtn) {
       colonyStartMaskBtn.disabled = !hasImage || cropActive || busy;
+      colonyStartMaskBtn.hidden = !drawingMask;
       setToolText(colonyStartMaskBtn, drawingMask ? 'colony.cancelMask' : 'colony.drawMask');
     }
     if (colonyClearMaskBtn) {
@@ -66,8 +74,11 @@ function createColonyControlState({
       colonyRunBtn.disabled = !hasImage || cropActive || busy || drawingMask;
     }
     if (colonyPreviewCanvas) {
+      colonyPreviewCanvas.ariaBusy = String(busy);
       if (!hasImage || cropActive) {
         colonyPreviewCanvas.style.cursor = 'default';
+      } else if (busy) {
+        colonyPreviewCanvas.style.cursor = 'wait';
       } else if (drawingMask) {
         colonyPreviewCanvas.style.cursor = 'crosshair';
       } else if (colonyState.isPanning) {

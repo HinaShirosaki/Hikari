@@ -1047,3 +1047,6 @@
 }
 .biology-notebook-linked-assay-serial-dilution-head > h5 { margin-right: auto; }
 .biology-notebook-linked-assay-serial-dilution-tables { display: grid; gap: var(--space-10); }
+.biology-notebook-attachment[data-open-path] { cursor: pointer; }
+.biology-notebook-attachment-file[data-open-path]:hover { background: var(--theme-highlight); }
+.biology-notebook-attachment[data-open-path]:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 2px; }

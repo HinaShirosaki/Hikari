@@ -1,5 +1,22 @@
 // Simplified Chinese preview; other messages fall back to English.
 (function(root){const all=root.HikariUiTranslations=root.HikariUiTranslations||{};all["zh-Hans"]={...(all["zh-Hans"]||{}),gel:{
+  "auto.title": "自动设置",
+  "auto.target": "抗体靶标 / UniProt ID（可选）",
+  "auto.match": "匹配蛋白",
+  "auto.mw": "预期条带分子量 / 大小（可选）",
+  "auto.targetExample": "TP53, P04637, anti-p53 (53 kDa)",
+  "auto.units": "kDa（蛋白），bp/nt（DNA/RNA）",
+  "auto.run": "运行自动设置",
+  "auto.undo": "撤销设置",
+  "auto.loading": "正在查询抗体靶标…",
+  "auto.loadFirst": "请先加载凝胶图像。",
+  "auto.cropFirst": "请先完成或取消裁剪。",
+  "auto.working": "正在校正方向、裁剪并检测泳道…",
+  "auto.result": "自动设置：{p0} 条泳道；标准泳道 {p1}；{p2} 个分子量标记；{p3} 个目标窗口。",
+  "auto.review": "请检查裁剪、标准条带标签和目标边界。",
+  "auto.restored": "已恢复自动设置前的凝胶。",
+  "auto.chooseMatch": "选择匹配蛋白",
+
   "full.c646a2c9": "搜索",
   "full.170a7403": "拖动以移动。聚焦此标题栏时可使用方向键。",
   "full.aad2bee1": "移除已保存的 Gel 记录“{p0}”？其文件仍会保留在插件存储中。",

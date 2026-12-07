@@ -5,6 +5,7 @@ import { MAX_BLOTS, validatePlacement } from './model.js';
 import { normalizeStackTrim } from './trim.js';
 
 export const DRAFT_CONTROL_IDS = [
+  'gel-auto-target', 'gel-auto-mw', 'gel-auto-preset',
   'gel-id', 'gel-name', 'gel-type', 'gel-ladder-preset', 'gel-denoise-strength',
   'gel-contrast-strength', 'gel-expected-lane-count'
 ];
@@ -38,6 +39,7 @@ export function serializeBlotProject(rows, title, imageDataToDataUrl, {
     draft: {
       controls: { ...row.draft.controls, 'gel-id': '' }, manualOverrides: row.draft.manualOverrides,
       viewerMode: row.draft.viewerMode, cropApplied: row.draft.cropApplied,
+      automaticTarget: row.draft.automaticTarget || null,
       currentReport: row.draft.analysisPending ? null : row.draft.currentReport, pendingNotebookLink: row.draft.pendingNotebookLink,
       analysisPending: Boolean(row.draft.analysisPending),
       currentImage: packImage(row.draft.currentImage),
@@ -115,6 +117,7 @@ export async function parseBlotProject(content, createId, { local = false } = {}
     rows.push({ id: identity(row.id, fileKey ? `project:${fileKey}:${rows.length}` : createId()), recordId: typeof row.recordId === 'string' ? row.recordId : '', label: String(row.label || '').slice(0, 120),
       placement: validatePlacement(row.placement),
       draft: { currentImage, originalImage, originalFile: null, controls,
+        automaticTarget: draft.automaticTarget || draft.currentReport?.parameters?.automaticTarget || null,
         manualOverrides: normalizeManualOverrides(draft.manualOverrides), currentReport: draft.currentReport && typeof draft.currentReport === 'object' ? draft.currentReport : null,
         analysisPending: Boolean(draft.analysisPending),
         viewerMode: draft.viewerMode === 'processed' ? 'processed' : 'original',

@@ -336,18 +336,12 @@ module.exports = function registerCodexCliProviderSuiteExecStreaming(context = {
           assert.match(assayPlotlySkillText, /`assay_table`/);
           assert.match(assayPlotlySkillText, /`plotly_graph`/);
           assert.match(assayPlotlySkillText, /references\/plotly-recipes\.md/);
-          const plotlyRecipesText = fs.readFileSync(path.join(
-            path.dirname(assayPlotlySkillPath),
-            'references',
-            'plotly-recipes.md'
-          ), 'utf8');
-          const plotlyInspectionText = fs.readFileSync(path.join(
-            path.dirname(assayPlotlySkillPath),
-            'references',
-            'inspection-and-errors.md'
-          ), 'utf8');
-          assert.match(plotlyRecipesText, /Dose-response means with SD/);
-          assert.match(plotlyInspectionText, /official Plotly\.js reference/);
+          const { OFFICIAL_MCP_SKILLS } = require(path.join(__dirname, 'src/main/agent/codex-agent/official-mcp-skills.js'));
+          const assaySkill = OFFICIAL_MCP_SKILLS.find(skill => skill.id === 'assay-plotly');
+          assert.equal(assayPlotlySkillText, assaySkill.content);
+          for (const [relativePath, content] of Object.entries(assaySkill.files)) {
+            assert.equal(fs.readFileSync(path.join(path.dirname(assayPlotlySkillPath), relativePath), 'utf8'), content);
+          }
           assert.equal(fs.existsSync(path.join(projectDir, 'AGENTS.md')), false);
           assert.equal(fs.existsSync(path.join(captured.codexHome, 'AGENTS.md')), true);
           assert.equal(captured.args.includes('project_doc_fallback_filenames=["MEMORY.md"]'), true);

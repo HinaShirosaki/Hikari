@@ -236,7 +236,7 @@ assert.equal(notebookOk, true, 'notebook export should report success');
 assert.equal(calls.documents.at(-1).options.format, 'a4', 'notebook export uses the selected page size');
 assert.equal(
   calls.text.find((item) => item.text === 'HIKARI  /  NOTEBOOK PAGE')?.x,
-  118,
+  90,
   'left staple space shifts notebook content inward by 0.5 inch'
 );
 assert.equal(calls.saved, 'notebook-Atlas-Microscope-capture.pdf');

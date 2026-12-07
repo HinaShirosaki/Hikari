@@ -97,6 +97,15 @@
                                 <option value="agarose" data-i18n="gel.full.60903662">DNA/RNA Agarose</option>
                               </select>
                             </label>
+                            <section id="gel-auto-panel" class="gel-auto-panel" aria-labelledby="gel-auto-title" aria-busy="false">
+                              <h4 id="gel-auto-title" data-i18n="gel.auto.title">Automatic setup</h4>
+                              <label><span data-i18n="gel.full.5070ceec">Ladder Preset</span><select id="gel-auto-preset"></select></label>
+                              <label><span data-i18n="gel.auto.target">Antibody target / UniProt ID (optional)</span><input id="gel-auto-target" type="text" placeholder="TP53, P04637, anti-p53 (53 kDa)" data-i18n-placeholder="gel.auto.targetExample" /></label>
+                              <label hidden><span data-i18n="gel.auto.match">Protein match</span><select id="gel-auto-protein"></select></label>
+                              <label><span data-i18n="gel.auto.mw">Expected band MW / size (optional)</span><input id="gel-auto-mw" type="number" min="0.001" step="any" placeholder="kDa (protein), bp/nt (DNA/RNA)" data-i18n-placeholder="gel.auto.units" /></label>
+                              <div class="gel-auto-actions"><button id="gel-auto-run" type="button" class="primary-btn" data-i18n="gel.auto.run">Run automatic setup</button><button id="gel-auto-undo" type="button" class="ghost-btn" disabled data-i18n="gel.auto.undo">Undo setup</button></div>
+                              <p id="gel-auto-status" class="small-note" role="status" aria-live="polite"></p>
+                            </section>
                           </div>
                         </details>
 

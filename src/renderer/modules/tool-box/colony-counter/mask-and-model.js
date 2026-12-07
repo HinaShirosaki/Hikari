@@ -1,6 +1,7 @@
 import { toolFailure, toolUi } from '../localization.js';
 import { countColoniesWithModel } from '../colony-counter-model.js';
 import { EMPTY_MASK } from './canvas-utils.js';
+import { isColonyBusy } from './operation-state.js';
 
 // Drawing / clearing the count mask, and running the trained colony model over
 // the current source image.
@@ -19,7 +20,8 @@ function createMaskAndModelCount({
 } = {}) {
   const colonyState = state;
 
-  function startMaskDrawing() {
+  function startMaskDrawing({ shape } = {}) {
+    if (isColonyBusy(colonyState)) return;
     if (!colonyState.hasImage) {
       setColonyStatus(toolUi('colony.loadBeforeMask'), true);
       return;
@@ -28,7 +30,7 @@ function createMaskAndModelCount({
       setColonyStatus(toolUi('colony.cropBeforeMask'), true);
       return;
     }
-    if (colonyState.isDrawingMask) {
+    if (colonyState.isDrawingMask && !shape) {
       colonyState.isDrawingMask = false;
       colonyState.maskDraft = null;
       colonyState.maskStartPoint = null;
@@ -38,14 +40,17 @@ function createMaskAndModelCount({
       return;
     }
 
+    if (shape) colonyState.maskShape = shape === 'circle' ? 'circle' : 'rectangle';
     colonyState.isDrawingMask = true;
     colonyState.maskDraft = null;
     colonyState.maskStartPoint = null;
+    renderPreviewCanvas();
     setColonyStatus(toolUi('colony.maskDrawing'));
     updateControlState();
   }
 
   function clearMask() {
+    if (isColonyBusy(colonyState) || isCropModeActive()) return;
     if (!hasActiveMask() && !colonyState.maskDraft) {
       return;
     }
@@ -60,6 +65,7 @@ function createMaskAndModelCount({
   }
 
   async function runModelCount() {
+    if (isColonyBusy(colonyState)) return;
     if (!colonyState.hasImage || !colonySourceCanvas) {
       setColonyStatus(toolUi('colony.loadBeforeAuto'), true);
       return;
@@ -74,6 +80,8 @@ function createMaskAndModelCount({
     }
 
     const settings = getModelSettings();
+    const imageRevision = colonyState.imageRevision || 0;
+    const isCurrentImage = () => imageRevision === (colonyState.imageRevision || 0);
     colonyState.isModelRunning = true;
     updateControlState();
     setColonyStatus(toolUi('colony.modelLoading'));
@@ -81,8 +89,10 @@ function createMaskAndModelCount({
     try {
       const result = await countWithModel(colonySourceCanvas, {
         ...settings,
-        mask: colonyState.mask
+        mask: { ...colonyState.mask }
       });
+
+      if (!isCurrentImage()) return;
 
       if (result.maskSource === 'plate-model' && result.detectedPlateMask) {
         colonyState.mask = normalizeMask(result.detectedPlateMask);
@@ -109,6 +119,7 @@ function createMaskAndModelCount({
       renderColonySummary();
       setColonyStatus('');
     } catch (error) {
+      if (!isCurrentImage()) return;
       setColonyStatus(toolFailure(error, 'colony.autoFailed'), true);
       console.error('Colony auto count failed:', error);
     } finally {

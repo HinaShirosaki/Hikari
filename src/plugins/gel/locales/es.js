@@ -1,5 +1,22 @@
 // Spanish preview; other messages fall back to English.
 (function(root){root.HikariUiSpanish={...(root.HikariUiSpanish||{}),gel:{
+  "auto.title": "Configuración automática",
+  "auto.target": "Diana del anticuerpo / ID de UniProt (opcional)",
+  "auto.match": "Proteína coincidente",
+  "auto.mw": "Peso molecular / tamaño esperado (opcional)",
+  "auto.targetExample": "TP53, P04637, anti-p53 (53 kDa)",
+  "auto.units": "kDa (proteína), pb/nt (ADN/ARN)",
+  "auto.run": "Ejecutar configuración automática",
+  "auto.undo": "Deshacer configuración",
+  "auto.loading": "Buscando la diana del anticuerpo…",
+  "auto.loadFirst": "Cargue una imagen antes de la configuración automática.",
+  "auto.cropFirst": "Termine o cancele el recorte antes de continuar.",
+  "auto.working": "Orientando, recortando y detectando carriles…",
+  "auto.result": "Configuración automática: {p0} carriles; marcador {p1}; {p2} marcas de peso; {p3} bandas diana.",
+  "auto.review": "Revise el recorte, las etiquetas y los límites de las bandas.",
+  "auto.restored": "Se restauró el gel anterior a la configuración.",
+  "auto.chooseMatch": "Elija una proteína",
+
   "full.c646a2c9": "Buscar",
   "full.590ca79a": "Imagen",
   "full.ba68f196": "Ocultar herramientas",

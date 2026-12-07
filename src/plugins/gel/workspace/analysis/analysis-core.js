@@ -159,6 +159,8 @@ function buildReport({
     preprocessing,
     parameters: {
       analysisMode: 'manual',
+      ladderPreset: params.ladderPreset,
+      automaticTarget: params.automaticTarget || null,
       cropApplied: Boolean(params.cropApplied),
       ladderStandards: params.ladderStandards,
       ladderLane: params.ladderLane,

@@ -127,6 +127,8 @@ export const notebookTraditionalChinese = Object.freeze({
   "notice.unableSave": "無法儲存釐清後的實驗紀錄項目。",
   "notice.clarifyError": "釐清實驗紀錄項目失敗。",
   "notice.storeError": "儲存實驗紀錄檔案失敗。",
+  "notice.attachmentOpen": "用預設應用程式開啟 {name}",
+  "notice.attachmentOpenError": "無法開啟 {name}：{detail}",
   "full.7e694527": "正在預覽前",
   "full.bbeea570": "列 ×",
   "full.9df0ae8b": "欄，適用於",

@@ -24,9 +24,10 @@ function smooth(values, sigma) {
   return { profile, noiseGain };
 }
 
-function rowNoise(values, start = 1, end = values.length - 2, lag = 1) {
+function rowNoise(values, start = 1, end = values.length - 2, lag = 1, backgroundRows = null) {
   const differences = [];
   for (let row = Math.max(lag, start); row <= Math.min(values.length - 1 - lag, end); row++) {
+    if (backgroundRows && (!backgroundRows[row - lag] || !backgroundRows[row] || !backgroundRows[row + lag])) continue;
     differences.push(values[row - lag] - 2 * values[row] + values[row + lag]);
   }
   const center = median(differences);
@@ -43,11 +44,11 @@ function valleyDepth(profile, first, second) {
   return Math.min(profile[first], profile[second]) - valley;
 }
 
-function profileNoise(profile, sigma = 1) {
+function profileNoise(profile, sigma = 1, backgroundRows = null) {
   // Resizing/scanning can correlate neighboring rows. Wider-lag differences
   // prevent that smooth noise from masquerading as narrow, high-SNR peaks.
   return Math.max(...[1, 4, 8, Math.max(1, Math.round(3 * sigma))]
-    .map(lag => rowNoise(profile, lag, profile.length - lag - 1, lag)));
+    .map(lag => rowNoise(profile, lag, profile.length - lag - 1, lag, backgroundRows)));
 }
 
 // Count is an upper limit, never evidence for an extra band. No expected spacing
@@ -66,7 +67,14 @@ function detectLadderCandidates({ signal, width, height, lane, count, noiseMulti
   const background = rollingMinimum(Float32Array.from(minimum, value => -value), backgroundRadius);
   const corrected = Float32Array.from(rowMeans, (value, row) => value + background[row]);
   const finest = smooth(corrected, 0.65).profile;
-  const globalNoise = profileNoise(rowMeans);
+  // Dense ladders in a tight crop can occupy over half the wider-lag second
+  // differences. Estimate noise on low-activity rows and their neighbors so
+  // those measured bands do not become their own rejection threshold.
+  const quietLimit = Array.from(corrected).sort((a, b) => a - b)[Math.floor(height * .55)];
+  const peakSignal = corrected.reduce((max, value) => Math.max(max, value), 0);
+  const backgroundRows = peakSignal > Math.max(1e-6, 50 * rowNoise(rowMeans))
+    ? Array.from(corrected, value => value <= quietLimit) : null;
+  const globalNoise = Math.max(rowNoise(rowMeans), profileNoise(rowMeans, 1, backgroundRows));
   const noiseWindow = Math.max(16, backgroundRadius);
   const tolerance = 1e-7;
   const seeds = findLocalMaxima(finest, 0, height - 1).map(row => ({
@@ -81,7 +89,7 @@ function detectLadderCandidates({ signal, width, height, lane, count, noiseMulti
   const maxSigma = Math.max(1.1, Math.min(16, height / 30));
   for (let sigma = 0.65; sigma <= maxSigma; sigma *= 1.65) {
     const { profile, noiseGain } = smooth(corrected, sigma);
-    const scaleNoise = profileNoise(profile, sigma);
+    const scaleNoise = Math.max(rowNoise(profile), profileNoise(profile, sigma, backgroundRows));
     for (const row of findLocalMaxima(profile, 0, height - 1)) {
       const nearby = seeds.filter(seed => Math.abs(seed.row - row) <= Math.max(1, 1.5 * sigma));
       const seed = nearby.sort((a, b) => finest[b.row] - finest[a.row])[0];

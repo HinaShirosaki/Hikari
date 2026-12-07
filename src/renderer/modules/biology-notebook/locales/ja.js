@@ -127,6 +127,8 @@ export const notebookJapanese = Object.freeze({
   "notice.unableSave": "整理した実験ノート項目を保存できませんでした。",
   "notice.clarifyError": "実験ノート項目を整理できませんでした。",
   "notice.storeError": "実験ノートのファイルを保存できませんでした。",
+  "notice.attachmentOpen": "{name} を既定のアプリで開く",
+  "notice.attachmentOpenError": "{name} を開けませんでした：{detail}",
   "full.7e694527": "先頭からプレビュー",
   "full.bbeea570": "行 ×",
   "full.9df0ae8b": "列（対象：",

@@ -26,9 +26,13 @@ export function createSavedGelNavigation({ getRecords, getRows, restoreImage, cr
     }
     const parameters = record.parameters || {};
     const enhancement = normalizeEnhancementSettings(parameters.enhancement || {});
+    const automaticTarget = parameters.automaticTarget || null;
     const draft = {
       token: createId(), currentImage: restored.image, originalImage: restored.image, originalFile: null,
+      automaticTarget,
       controls: {
+        'gel-auto-target': automaticTarget?.info || '', 'gel-auto-mw': String(automaticTarget?.mw ?? ''),
+        'gel-auto-preset': parameters.ladderPreset || DEFAULT_LADDER_PRESET_ID,
         'gel-id': record.id, 'gel-name': entry.label,
         'gel-type': ['western', 'agarose'].includes(record.analysisType) ? record.analysisType : 'sds-page',
         'gel-ladder-preset': parameters.ladderPreset || DEFAULT_LADDER_PRESET_ID,

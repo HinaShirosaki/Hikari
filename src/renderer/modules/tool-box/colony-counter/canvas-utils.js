@@ -6,7 +6,7 @@ import { clampNumber } from '../common.js';
 const EMPTY_MASK = Object.freeze({ kind: 'none', x: 0, y: 0, width: 0, height: 0 });
 
 // Convert a pointer event into canvas pixel coordinates, accounting for CSS scaling and letterboxing.
-function getCanvasPointerPosition(canvas, event) {
+function getCanvasPointerPosition(canvas, event, { clampToImage = false } = {}) {
   if (!canvas || !event) {
     return null;
   }
@@ -38,6 +38,9 @@ function getCanvasPointerPosition(canvas, event) {
 
   const pointerX = event.clientX - rect.left - borderLeft - offsetX;
   const pointerY = event.clientY - rect.top - borderTop - offsetY;
+  if (!clampToImage && (pointerX < 0 || pointerY < 0 || pointerX > renderedWidth || pointerY > renderedHeight)) {
+    return null;
+  }
   const clampedX = clampNumber(pointerX, 0, renderedWidth, 0);
   const clampedY = clampNumber(pointerY, 0, renderedHeight, 0);
   const x = clampedX * (canvasWidth / Math.max(1, renderedWidth));
@@ -45,10 +48,10 @@ function getCanvasPointerPosition(canvas, event) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) {
     return null;
   }
-  return { x, y };
+  return { x, y, displayScale: fitScale };
 }
 
-// Resize one canvas from another while optionally constraining the maximum display dimension.
+// Match the preview size to the source, optionally limiting its largest dimension.
 function setCanvasFromSource(targetCanvas, sourceCanvas, maxDimension = 0) {
   if (!targetCanvas || !sourceCanvas) {
     return { width: 0, height: 0, scale: 1 };
@@ -62,19 +65,14 @@ function setCanvasFromSource(targetCanvas, sourceCanvas, maxDimension = 0) {
     return { width: 0, height: 0, scale: 1 };
   }
 
-  const maxSide = Math.max(1, Number(maxDimension) || 0);
+  const maxSide = Math.max(0, Number(maxDimension) || 0);
   const scale = maxSide > 0 ? Math.min(1, maxSide / Math.max(sourceWidth, sourceHeight)) : 1;
   const width = Math.max(1, Math.round(sourceWidth * scale));
   const height = Math.max(1, Math.round(sourceHeight * scale));
 
-  targetCanvas.width = width;
-  targetCanvas.height = height;
-
-  const ctx = targetCanvas.getContext('2d');
-  if (ctx) {
-    ctx.clearRect(0, 0, width, height);
-    ctx.drawImage(sourceCanvas, 0, 0, width, height);
-  }
+  // Resizing resets the backing store and context; avoid doing it on every drag.
+  if (targetCanvas.width !== width) targetCanvas.width = width;
+  if (targetCanvas.height !== height) targetCanvas.height = height;
 
   return { width, height, scale };
 }
@@ -113,14 +111,27 @@ function loadImageElementFromFile(file) {
 }
 
 // Load a data URL into the cropper image host before initializing CropperJS.
-function loadImageElementFromSrc(imgElement, src) {
+function loadImageElementFromSrc(imgElement, src, { signal } = {}) {
   return new Promise((resolve, reject) => {
     if (!imgElement) {
       reject(toolError('colony.error.cropHost'));
       return;
     }
-    imgElement.onload = () => resolve();
-    imgElement.onerror = () => reject(toolError('colony.error.cropImage'));
+    const cleanup = () => {
+      imgElement.removeEventListener('load', onLoad);
+      imgElement.removeEventListener('error', onError);
+      signal?.removeEventListener('abort', onAbort);
+    };
+    const onLoad = () => { cleanup(); resolve(); };
+    const onError = () => { cleanup(); reject(toolError('colony.error.cropImage')); };
+    const onAbort = () => { cleanup(); reject(new DOMException('Crop cancelled', 'AbortError')); };
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    imgElement.addEventListener('load', onLoad);
+    imgElement.addEventListener('error', onError);
+    signal?.addEventListener('abort', onAbort, { once: true });
     imgElement.src = src;
   });
 }

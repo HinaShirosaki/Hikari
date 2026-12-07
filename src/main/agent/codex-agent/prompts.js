@@ -130,8 +130,18 @@ function buildSavedSettingsBlock(input = {}, cleanText = defaultCleanText) {
 }
 
 function buildCodexAgentPrompt(input = {}, { cleanText = defaultCleanText } = {}) {
-  const message = cleanText(input.message, 24000);
+  // Resuming an older chat and continuing a live one both retain Codex history.
+  // The controller drops automatic page snapshots from userMessage but keeps
+  // selections the user attached; this turn's attachments are new too. Only
+  // new/recovered sessions need the assembled setup prompt below.
   const attachmentText = summarizeAttachments(cleanText, input.attachments);
+  if (cleanText(input.codexSessionId || input.codex_session_id, 240)) {
+    return [
+      cleanText(input.userMessage ?? input.message, 24000),
+      attachmentText ? `Attachments supplied by Hikari:\n${attachmentText}` : ''
+    ].filter(Boolean).join('\n\n');
+  }
+  const message = cleanText(input.message, 24000);
   const projectId = cleanText(input.projectId, 120);
   const projectName = cleanText(input.projectName, 220);
   const paperAgentSessionBlock = buildPaperAgentSessionBlock(input, cleanText);
@@ -143,8 +153,7 @@ function buildCodexAgentPrompt(input = {}, { cleanText = defaultCleanText } = {}
   const blocks = [
     '# Hikari Codex Chat Turn',
     buildHikariToolRoutingInstructionLines({
-      enabledToolNames: getAvailableHikariMcpToolNames(input),
-      compact: Boolean(cleanText(input.codexSessionId || input.codex_session_id, 240))
+      enabledToolNames: getAvailableHikariMcpToolNames(input)
     }).join('\n'),
     buildHikariChatResponseInstructionLines().join('\n'),
     projectId || projectName
