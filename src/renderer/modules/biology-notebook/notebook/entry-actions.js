@@ -43,11 +43,25 @@ function createNotebookEntryActions({
     notebookLinkedResults
   } = elements;
 
+  const linkedPreviewOpen = new Map();
+  function rememberLinkedPreviewState() {
+    notebookLinkedResults?.querySelectorAll('details[data-notebook-linked-result]').forEach(section => {
+      linkedPreviewOpen.set(section.dataset.notebookLinkedResult, section.open);
+    });
+  }
+  // Native disclosure events do not bubble; capture them before a page switch
+  // clears the viewer. This is view state, independent of notebook autosaves.
+  notebookLinkedResults?.addEventListener('toggle', event => {
+    const key = event.target?.dataset?.notebookLinkedResult;
+    if (key) linkedPreviewOpen.set(key, event.target.open);
+  }, true);
+
   async function renderLinkedPreviews(entry = null) {
     if (!notebookLinkedResults) {
       return;
     }
 
+    rememberLinkedPreviewState();
     const renderToken = getLinkedPreviewRenderToken() + 1;
     setLinkedPreviewRenderToken(renderToken);
 
@@ -59,13 +73,20 @@ function createNotebookEntryActions({
 
     const linkedGel = findLatestLinkedRecord(getGelAnalyses(state), activeEntry.id);
     const linkedAssay = findLatestLinkedRecord(state.assays, activeEntry.id);
+    const gelPreview = linkedGel ? await previewImageLoader.resolveGelPreviewImage(linkedGel) : '';
+    if (renderToken !== getLinkedPreviewRenderToken()) return;
+    rememberLinkedPreviewState();
     const parts = [];
 
     if (linkedGel) {
-      parts.push(buildLinkedGelPreviewHtml(linkedGel, await previewImageLoader.resolveGelPreviewImage(linkedGel), safeText));
+      parts.push(buildLinkedGelPreviewHtml(linkedGel, gelPreview, safeText, {
+        open: linkedPreviewOpen.get(`gel:${linkedGel.id}`) !== false
+      }));
     }
     if (linkedAssay) {
-      parts.push(buildLinkedAssayPreviewHtml(linkedAssay, safeText));
+      parts.push(buildLinkedAssayPreviewHtml(linkedAssay, safeText, {
+        open: linkedPreviewOpen.get(`assay:${linkedAssay.id}`) !== false
+      }));
     }
 
     if (renderToken !== getLinkedPreviewRenderToken()) {

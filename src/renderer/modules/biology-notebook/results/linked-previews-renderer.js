@@ -30,7 +30,7 @@ const serialDilutionLabels = {
   discard: (volume) => notebookMessage('serialDilution.discard', { volume })
 };
 
-export function buildLinkedGelPreviewHtml(analysis, previewImage, safeText) {
+export function buildLinkedGelPreviewHtml(analysis, previewImage, safeText, { open = true } = {}) {
   const updatedAt = formatLinkedPreviewTimestamp(analysis?.updatedAt);
   const imageHtml = previewImage
     ? `
@@ -41,18 +41,19 @@ export function buildLinkedGelPreviewHtml(analysis, previewImage, safeText) {
     : `<p class="small-note">${i18nUi.html("Save a gel image to show its linked preview here.")}</p>`;
 
   return `
-      <article class="biology-notebook-linked-preview">
-        <div class="biology-notebook-linked-preview-head">
+      <details class="biology-notebook-linked-preview biology-notebook-viewer-section" data-notebook-linked-result="gel:${safeText(analysis?.id || '')}"${open ? ' open' : ''}>
+        <summary class="biology-notebook-linked-preview-head biology-notebook-viewer-section-summary">
           <div class="biology-notebook-linked-preview-copy">
             <h4>${i18nUi.render((analysis?.name || i18nUi.message("Linked Gel")))}</h4>
             <p class="biology-notebook-linked-preview-meta">${safeText(`${formatGelAnalysisTypeLabel(analysis?.analysisType)} · ${analysis?.projectName || 'No project'}`)}</p>
           </div>
           <span class="small-note">${safeText(updatedAt)}</span>
-        </div>
+          <span class="biology-notebook-viewer-section-chevron" aria-hidden="true"></span>
+        </summary>
         <div class="biology-notebook-linked-preview-media">
           ${imageHtml}
         </div>
-      </article>
+      </details>
     `;
 }
 
@@ -168,7 +169,7 @@ function buildSerialDilutionSectionHtml(serialDilutionSummary, safeText) {
       `;
 }
 
-export function buildLinkedAssayPreviewHtml(assay, safeText) {
+export function buildLinkedAssayPreviewHtml(assay, safeText, { open = true } = {}) {
   const latestAnalysis = assay?.latestAnalysis && typeof assay.latestAnalysis === 'object'
     ? assay.latestAnalysis
     : null;
@@ -190,14 +191,15 @@ export function buildLinkedAssayPreviewHtml(assay, safeText) {
   const serialDilutionHtml = buildSerialDilutionSectionHtml(serialDilutionSummary, safeText);
 
   return `
-      <article class="biology-notebook-linked-preview">
-        <div class="biology-notebook-linked-preview-head">
+      <details class="biology-notebook-linked-preview biology-notebook-viewer-section" data-notebook-linked-result="assay:${safeText(assay?.id || '')}"${open ? ' open' : ''}>
+        <summary class="biology-notebook-linked-preview-head biology-notebook-viewer-section-summary">
           <div class="biology-notebook-linked-preview-copy">
             <h4>${i18nUi.render((assay?.name || i18nUi.message("Linked Assay")))}</h4>
             <p class="biology-notebook-linked-preview-meta">${safeText(`${assay?.assayNumber || assay?.id || '-'} · ${assay?.plateLabel || `${assay?.wellCount || '-'} well plate`}`)}</p>
           </div>
           <span class="small-note">${safeText(formatLinkedPreviewTimestamp(assay?.updatedAt))}</span>
-        </div>
+          <span class="biology-notebook-viewer-section-chevron" aria-hidden="true"></span>
+        </summary>
         <div class="biology-notebook-linked-preview-media">
           <div class="biology-notebook-linked-assay-grid">
             ${plateHtml}
@@ -205,7 +207,7 @@ export function buildLinkedAssayPreviewHtml(assay, safeText) {
           ${serialDilutionHtml}
           ${plotHtml}
         </div>
-      </article>
+      </details>
     `;
 }
 

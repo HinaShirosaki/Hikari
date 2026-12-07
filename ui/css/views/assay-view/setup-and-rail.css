@@ -271,15 +271,14 @@
 
 .assay-browser-item {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-10);
-  padding: var(--space-12) 72px var(--space-12) var(--space-8);
+  padding: var(--space-12) var(--space-8);
 }
 
 .assay-browser-item-copy {
-  flex: 1 1 auto;
   min-width: 0;
   display: grid;
   gap: var(--space-4);
@@ -325,10 +324,6 @@
 }
 
 .assay-browser-item-actions {
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);

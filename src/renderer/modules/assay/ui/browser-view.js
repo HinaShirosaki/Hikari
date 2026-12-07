@@ -2,10 +2,15 @@ import { createPresentation } from "../../../lib/i18n/presentation.js";
 import "../localization.js";
 const i18nUi = createPresentation("plate");
 import { axisLabel } from '../shared.js';
+import { attachRailHoverCard } from '../../../lib/rail-hover-card.js';
 import { notebookOptionMessage, plateAttributes, plateMessage, plateOption, setPlateText } from '../localization.js';
 
 // Renders the assay browser list and the project/notebook/results dropdowns.
 export function createAssayBrowserView({ elements, state, safeText, runtime, ensureState }) {
+  const hoverCardOptions = { rowSelector: '.assay-browser-item', labelSelector: '.assay-browser-item-title' };
+  const hideListPreview = attachRailHoverCard(elements.assayList, hoverCardOptions);
+  const hideResultsPreview = attachRailHoverCard(elements.assayResultsList, hoverCardOptions);
+
   function selectNotebookOption(value) {
     if (!elements.assayNotebookEntryInput) {
       return;
@@ -200,6 +205,8 @@ export function createAssayBrowserView({ elements, state, safeText, runtime, ens
   }
 
   function renderList() {
+    hideListPreview();
+    hideResultsPreview();
     ensureState();
     const assays = sortedAssaysByUpdated();
     renderListRegion({
