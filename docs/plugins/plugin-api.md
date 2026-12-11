@@ -893,6 +893,10 @@ const result = await hikari.call('python.run', {
   `files.*`. Absolute paths and `..` segments are rejected; the plugin never
   learns where the directory is, and cannot reach its own plugin folder from
   inside a run. Move bytes in through `files` and out through `readbackPaths`.
+- **The run can write only in its directory and temp.** Writing any other file
+  fails with `PermissionError`, in child processes too; reads and the network
+  are not restricted. On Windows the sandbox is Codex's, so `python.run` fails
+  until Codex is set up in Hikari.
 - **`stdout`/`stderr` are capped at 120 000 characters** and readback content at
   60 000 per file. Print a summary, not a dataset.
 - **The host's interpreter path, run id, and pid are not returned.** If you need

@@ -117,7 +117,7 @@ export const settingsSpanish = Object.freeze({
   "skills.enabled": "Habilidades externas activadas",
   "skills.refresh": "Actualizar habilidades",
   "plugins.title": "Complementos",
-  "plugins.description": "Añade y administra extensiones de Hikari.",
+  "plugins.description": "Pide al agente que cree un complemento, o instala y administra extensiones aquí.",
   "plugins.repository": "URL del repositorio de GitHub",
   "plugins.install": "Instalar desde GitHub",
   "plugins.folder": "Añadir carpeta de complemento",

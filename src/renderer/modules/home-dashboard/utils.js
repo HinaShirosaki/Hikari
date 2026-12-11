@@ -42,16 +42,6 @@ export function parseLocalDate(dateString) {
   return date;
 }
 
-export function formatRelativeDays(dayDelta) {
-  if (dayDelta === 0) {
-    return 'due today';
-  }
-  if (dayDelta > 0) {
-    return `due in ${dayDelta} day(s)`;
-  }
-  return `overdue by ${Math.abs(dayDelta)} day(s)`;
-}
-
 export function formatTimerTemplateDuration(minutes) {
   const rounded = Math.max(1, Math.round(Number(minutes) || 0));
   return `${rounded} min`;
@@ -98,20 +88,6 @@ export function parseTimerDuration(value) {
 export function notebookPageLabel(entry) {
   return String(entry?.protocolName || entry?.workflowContext?.workflowBlockTitle || 'Untitled Page').trim()
     || 'Untitled Page';
-}
-
-export function formatNotebookTimestamp(timestamp) {
-  const parsed = new Date(String(timestamp || '').trim());
-  if (Number.isNaN(parsed.getTime())) {
-    return 'Unknown update';
-  }
-  return parsed.toLocaleString([], {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false
-  });
 }
 
 export function normalizeNotebookState(value) {

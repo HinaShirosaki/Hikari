@@ -30,6 +30,53 @@ export function normalizeIupacSequence(raw) {
   return normalized && IUPAC_DNA_PATTERN.test(normalized) ? normalized : '';
 }
 
+// IUPAC ambiguity code -> concrete bases it allows.
+const IUPAC_BASE_MAP = Object.freeze({
+  A: 'A',
+  C: 'C',
+  G: 'G',
+  T: 'T',
+  R: 'AG',
+  Y: 'CT',
+  S: 'GC',
+  W: 'AT',
+  K: 'GT',
+  M: 'AC',
+  B: 'CGT',
+  D: 'AGT',
+  H: 'ACT',
+  V: 'ACG',
+  N: 'ACGT'
+});
+
+// Normalize a recognition-site string into valid IUPAC symbols (unknown letters become N; empty defaults to NGG).
+export function normalizeIupacPattern(raw) {
+  const pattern = String(raw || '')
+    .toUpperCase()
+    .replace(/[^A-Z]/g, '');
+  if (!pattern) {
+    return 'NGG';
+  }
+  return [...pattern]
+    .map((base) => (IUPAC_BASE_MAP[base] ? base : 'N'))
+    .join('');
+}
+
+// Check whether a concrete DNA sequence satisfies an IUPAC ambiguity pattern position by position.
+export function matchesIupacPattern(sequence, pattern) {
+  if (sequence.length !== pattern.length) {
+    return false;
+  }
+  for (let i = 0; i < sequence.length; i += 1) {
+    const base = sequence[i];
+    const allowed = IUPAC_BASE_MAP[pattern[i]] || 'ACGT';
+    if (!allowed.includes(base)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function normalizeTopology(value) {
   return String(value || '').toLowerCase() === 'linear' ? 'linear' : 'circular';
 }

@@ -1,8 +1,15 @@
 import { reverseComplementDna } from '../calculations/sequence.js';
-import { matchesIupacPattern, normalizeIupacPattern } from '../calculations/crispr.js';
 import { buildCommercialRestrictionFeatures } from '../restriction-analysis.js';
 import { DEFAULT_CLONING_PREFERENCES } from './constants.js';
-import { asArray, circularSlice, describeAmbiguousDna, normalizeIupacSequence, normalizeSequence } from './sequence-utils.js';
+import {
+  asArray,
+  circularSlice,
+  describeAmbiguousDna,
+  matchesIupacPattern,
+  normalizeIupacPattern,
+  normalizeIupacSequence,
+  normalizeSequence
+} from './sequence-utils.js';
 import { normalizeFragment, normalizeHostVector } from './fragments.js';
 
 // Count windows of `sequence` (concrete ACGT) that satisfy `site`. Recognition

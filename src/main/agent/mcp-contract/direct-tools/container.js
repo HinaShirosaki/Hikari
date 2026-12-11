@@ -72,6 +72,5 @@ async function callContainer(input = {}, context = {}, deps = {}) {
 
 module.exports = {
   CONTAINER_MCP_TOOL,
-  callContainer,
-  resolveContainerPayload: resolveDirectToolPayload
+  callContainer
 };

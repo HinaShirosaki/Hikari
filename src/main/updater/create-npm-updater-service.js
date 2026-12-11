@@ -8,6 +8,7 @@ const path = require('node:path');
 const { resolveCodexNodeBinary } = require('../lib/codex-cli-provider/cli-discovery');
 
 const NPM_PACKAGE_NAME = '@hinashirosaki/hikari';
+const UPDATE_DIR_PREFIX = 'hikari-update-';
 const DEFAULT_STARTUP_DELAY_MS = 5000;
 const DEFAULT_REQUEST_TIMEOUT_MS = 15000;
 
@@ -136,12 +137,33 @@ function createNpmUpdaterService(deps = {}) {
     return node;
   }
 
+  // Each update works in one hikari-update-* temp folder, which also takes npm's
+  // and Electron's downloads (else ~/.npm and the user's Electron cache). Windows
+  // runs a full update's installer or app copy from there after this app quits,
+  // so the next start removes the folders (pruneUpdateDirs).
+  function updateTempDir() {
+    return typeof app.getPath === 'function' ? app.getPath('temp') : os.tmpdir();
+  }
+
   // Desktop launches have a minimal PATH; npm's `#!/usr/bin/env node` needs this Node.
-  function nodeEnv(node) {
+  function nodeEnv(node, updateDir) {
     const env = { ...process.env };
     const pathKey = Object.keys(env).find((key) => key.toUpperCase() === 'PATH') || 'PATH';
     env[pathKey] = `${path.dirname(node)}${path.delimiter}${env[pathKey] || ''}`;
+    env.npm_config_cache = path.join(updateDir, 'npm-cache');
+    env.electron_config_cache = path.join(updateDir, 'electron-cache');
     return env;
+  }
+
+  async function pruneUpdateDirs() {
+    const tempDir = updateTempDir();
+    // Listed before this run's own update can create its folder.
+    for (const name of fs.readdirSync(tempDir)) {
+      if (name.startsWith(UPDATE_DIR_PREFIX)) {
+        await fs.promises.rm(path.join(tempDir, name), { recursive: true, force: true })
+          .catch((error) => warn('Could not remove an old Hikari update folder:', error));
+      }
+    }
   }
 
   // Runs one update step with its output appended to update.log; stop() kills it.
@@ -189,7 +211,7 @@ function createNpmUpdaterService(deps = {}) {
     }
     const staging = fs.mkdtempSync(path.join(root, '.install-'));
     const logPath = path.join(staging, 'update.log');
-    const env = nodeEnv(node);
+    const env = nodeEnv(node, fs.mkdtempSync(path.join(updateTempDir(), UPDATE_DIR_PREFIX)));
     const npm = resolveNpmInvocation(node, platform);
     await runLogged('Installing Hikari', npm.command, [
       ...npm.args, 'install', `${NPM_PACKAGE_NAME}@${release.version}`, '--prefix', staging,
@@ -238,13 +260,11 @@ function createNpmUpdaterService(deps = {}) {
   // in a temp dir and returns the built Hikari.app (macOS) or HikariSetup.exe (Windows).
   async function buildUpdate(release) {
     const node = requireNode();
-    const tempDir = typeof app.getPath === 'function' ? app.getPath('temp') : os.tmpdir();
-    // ponytail: the build dir (deps + old bundle) is left for the OS temp cleaner.
-    const buildDir = fs.mkdtempSync(path.join(tempDir, 'hikari-update-'));
+    const buildDir = fs.mkdtempSync(path.join(updateTempDir(), UPDATE_DIR_PREFIX));
     const logPath = path.join(buildDir, 'update.log');
     const { command, args } = resolveNpxInvocation(node, platform);
     await runLogged('The Hikari build', command, [...args, '--yes', `${NPM_PACKAGE_NAME}@${release.version}`],
-      { cwd: buildDir, env: nodeEnv(node), logPath });
+      { cwd: buildDir, env: nodeEnv(node, buildDir), logPath });
     const target = platform === 'win32' && !isSquirrelInstall() ? PORTABLE_WIN32_TARGET : undefined;
     const build = findBuild(path.join(buildDir, 'hikari-out'), platform, fs, target);
     if (!build) {
@@ -479,6 +499,7 @@ function createNpmUpdaterService(deps = {}) {
     startupTimer = setTimeout(() => {
       startupTimer = null;
       void pruneAppCode().catch((error) => warn('Could not remove old Hikari app code:', error));
+      void pruneUpdateDirs().catch((error) => warn('Could not remove old Hikari update folders:', error));
       void checkForUpdates();
     }, startupDelayMs);
     startupTimer.unref?.();

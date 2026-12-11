@@ -152,7 +152,7 @@ export const settingsTraditionalChinese = Object.freeze({
   "skills.enabled": "啟用外部技能",
   "skills.refresh": "重新整理技能",
   "plugins.title": "外掛",
-  "plugins.description": "新增和管理 Hikari 擴充功能。",
+  "plugins.description": "請智慧代理建立所需的外掛，或在此安裝和管理擴充功能。",
   "plugins.repository": "GitHub 儲存庫網址",
   "plugins.install": "從 GitHub 安裝",
   "plugins.folder": "新增外掛資料夾",

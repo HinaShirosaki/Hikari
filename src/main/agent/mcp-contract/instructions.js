@@ -25,6 +25,7 @@ const HIKARI_MCP_TOOL_NAMES = Object.freeze([
   'assay_table',
   'assay_plot',
   'plugin_canvas',
+  'plugin_create',
   'plotly_graph',
   'image_output',
   'html_output',

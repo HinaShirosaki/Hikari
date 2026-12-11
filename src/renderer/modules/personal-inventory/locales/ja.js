@@ -1,6 +1,7 @@
 // Japanese preview. Missing entries use the English catalog.
 export const samplesJapanese = Object.freeze({
   "dialog.add": "容器を追加",
+  "dialog.boxCategory": "ボックスのカテゴリ",
   "dialog.addToFolder": "フォルダーに容器を追加",
   "dialog.folder": "新しいフォルダー",
   "dialog.folderInside": "このフォルダー内に新しいフォルダーを作成",
@@ -16,6 +17,7 @@ export const samplesJapanese = Object.freeze({
   "form.location": "保管場所",
   "form.selectLocation": "保管場所を選択",
   "form.type": "種類",
+  "form.boxCategory": "カテゴリ",
   "form.rows": "行",
   "form.columns": "列",
   "form.customNote": "カスタムグリッドボックスは 81 ウェルボックスと同じ外観です。",
@@ -28,6 +30,8 @@ export const samplesJapanese = Object.freeze({
   "form.plate96": "96 ウェルプレート",
   "form.single": "単独容器（チューブ／ボトル）",
   "action.saveContainer": "容器を保存",
+  "action.setBoxCategory": "カテゴリを設定",
+  "action.saveBoxCategory": "カテゴリを保存",
   "action.createFolder": "フォルダーを作成",
   "action.cancel": "キャンセル",
   "action.close": "閉じる",
@@ -61,6 +65,7 @@ export const samplesJapanese = Object.freeze({
   "type.plate96": "96 ウェルプレート",
   "type.single": "単独容器",
   "container.plateHint": "SBS フットプリントの 96 ウェルマイクロプレートです。ウェルをクリックして、関連サンプルを割り当てたり編集したりできます。",
+  "container.category": "カテゴリ：{category}",
   "container.emptyTube": "空のチューブ",
   "container.sampleFill": "{type}サンプルの充填",
   "container.startFilling": "選択したサンプルでさらにウェルを埋めます。",

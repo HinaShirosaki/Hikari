@@ -9,7 +9,7 @@ import { installStructureState } from './structure-state.js';
 import './localization.js';
 
 // Sample storage (freezers, boxes, plates). Data model:
-//   state.inventory[location]        -> containers { id, type, folderId, wells }
+//   state.inventory[location]        -> containers { id, type, category?, folderId, wells }
 //   state.inventoryFolders[location] -> folders { id, parentFolderId }
 //   sample.inventoryLink             -> { section: location, containerId, wellIndex }
 // Samples live in state.samples and point at their slot; containers never

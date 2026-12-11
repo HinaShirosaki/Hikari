@@ -64,10 +64,30 @@
             </label>
             <p class="small-note inventory-custom-grid-note" data-i18n="samples.form.customNote">Custom grid boxes reuse the same visual style as the 81-well box.</p>
           </div>
+          <label id="inventory-add-box-category-field">
+            <span data-i18n="samples.form.boxCategory">Category</span>
+            <input id="inventory-add-box-category" type="text" maxlength="120" />
+          </label>
           <div class="form-actions">
             <button id="inventory-add-container-cancel" data-i18n="samples.action.cancel" type="button" class="ghost-btn">Cancel</button>
             <button id="inventory-add-container-submit" data-i18n="samples.action.saveContainer" type="submit" class="primary-btn">Save container</button>
           </div>
         </form>
       </div>
+
+      <dialog id="inventory-edit-box-category" class="app-dialog-overlay app-dialog-overlay--center" aria-labelledby="inventory-edit-box-category-title">
+        <form class="app-dialog-surface inventory-box-category-form" method="dialog">
+          <div class="app-dialog-head">
+            <h3 id="inventory-edit-box-category-title" data-i18n="samples.dialog.boxCategory">Box category</h3>
+          </div>
+          <label>
+            <span class="sr-only" data-i18n="samples.form.boxCategory">Category</span>
+            <input name="category" type="text" maxlength="120" autofocus />
+          </label>
+          <div class="form-actions">
+            <button type="button" class="ghost-btn" data-cancel-box-category data-i18n="samples.action.cancel">Cancel</button>
+            <button type="submit" class="primary-btn" data-i18n="samples.action.saveBoxCategory">Save category</button>
+          </div>
+        </form>
+      </dialog>
     </section>

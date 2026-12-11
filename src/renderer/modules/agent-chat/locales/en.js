@@ -1,4 +1,11 @@
+import { HIKARI_MCP_TOOL_CATALOG } from '../../../../shared/hikari-mcp-tool-catalog.mjs';
+
 export const agentEnglish = Object.freeze({
+  ...Object.fromEntries(HIKARI_MCP_TOOL_CATALOG.flatMap(tool => [
+    [`slash.${tool.name}.label`, tool.label],
+    [`slash.${tool.name}.description`, tool.description]
+  ])),
+  'slash.count': { one: '{count} action', other: '{count} actions' },
   "citation.open": "Open in Papers: {source}",
   'citation.openProtocol': 'Open protocol: {source}',
   'citation.openNotebook': 'Open notebook page: {source}',
@@ -71,6 +78,20 @@ export const agentEnglish = Object.freeze({
   'composer.send': 'Send message',
   'composer.stop': 'Stop',
   'composer.stopping': 'Stopping...',
+  'slash.open': 'Choose an action (/)',
+  'slash.title': 'Choose an action',
+  'slash.keys': '↑↓ Move · Enter Select · Esc Close',
+  'slash.empty': 'No matching actions',
+  'slash.protocol.label': 'Create protocol',
+  'slash.protocol.description': 'Prepare a lab procedure for review',
+  'slash.plugin.label': 'Create plugin',
+  'slash.plugin.description': 'Build a tool with the functions you need',
+  'slash.papers.label': 'Search papers',
+  'slash.papers.description': 'Find research on a topic',
+  'slash.notebook.label': 'Draft notebook page',
+  'slash.notebook.description': 'Plan an experiment in your notebook',
+  'slash.plot.label': 'Create plot',
+  'slash.plot.description': 'Turn your data into a figure',
   'rail.label': 'Agent Chat Rail',
   'rail.tools': 'Workspace tools',
   'rail.pluginTools': 'Plugin tools',

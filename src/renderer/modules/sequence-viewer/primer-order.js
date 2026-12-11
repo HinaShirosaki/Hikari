@@ -10,7 +10,6 @@ import { cleanText, normalizeSequenceText } from './shared.js';
 // Sigma, Thermo and Eurofins all want the same four fields in their own Excel
 // templates, which is what the CSV block is for -- paste it into their sheet.
 
-export const IDT_BULK_INPUT_URL = 'https://www.idtdna.com/site/order/oligoentry';
 
 export const PRIMER_ORDER_SCALES = Object.freeze([
   { value: '25nm', label: '25 nmole' },

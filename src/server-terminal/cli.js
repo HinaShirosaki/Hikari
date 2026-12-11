@@ -7,9 +7,14 @@ const { createClientStore } = require('./clients');
 const { createSyncServer } = require('./server');
 const { manifest } = require('./files');
 const { createChemicalStore } = require('./chemicals');
+const { listenerConfig } = require('./config');
+const { setup } = require('./setup');
 
 const HELP = `Hikari Server Terminal
 
+  hikari-server setup --root /srv/hikari [--client admin] [--name "Server administrator"]
+                       [--host 127.0.0.1] [--port 8787] [--tls-cert cert.pem --tls-key key.pem]
+                       [--service auto|none]
   hikari-server init --root /srv/hikari
   hikari-server client add CLIENT --root /srv/hikari [--name "Lab computer"]
   hikari-server client list --root /srv/hikari
@@ -27,6 +32,9 @@ const HELP = `Hikari Server Terminal
                        [--tls-cert cert.pem --tls-key key.pem]
 
 Tokens are printed once by add/token. Each client owns a separate server folder.
+Setup saves listener settings, provisions the first administrator, and installs
+a user service on Linux/macOS. Repeating setup preserves existing client access.
+Use --service none to configure without a background service.
 Use HTTPS for remote connections, or forward the loopback port over SSH.
 `;
 
@@ -37,7 +45,7 @@ function argumentsFor(argv) {
     if (!value.startsWith('--')) args.push(value);
     else {
       const key = value.slice(2);
-      if (!['root', 'name', 'host', 'port', 'tls-cert', 'tls-key'].includes(key) || !argv[index + 1] || argv[index + 1].startsWith('--')) throw new Error(`Invalid option ${value}.`);
+      if (!['root', 'name', 'host', 'port', 'tls-cert', 'tls-key', 'client', 'service'].includes(key) || !argv[index + 1] || argv[index + 1].startsWith('--')) throw new Error(`Invalid option ${value}.`);
       options[key] = argv[++index];
     }
   }
@@ -49,6 +57,8 @@ async function main(argv = process.argv.slice(2)) {
   const { args, options } = argumentsFor(argv);
   if (!options.root) throw new Error('--root is required.');
   const requestedRoot = path.resolve(options.root);
+  if (args[0] === 'setup' && args.length === 1) return setup(requestedRoot, options);
+  if (options.client || options.service) throw new Error('--client and --service are only valid with setup.');
   if (args[0] === 'init' && args.length === 1) await fs.mkdir(requestedRoot, { recursive: true, mode: 0o700 });
   // Resolve the administrator-selected root once (macOS /var and /tmp are
   // aliases). File operations beneath that physical root still reject links.
@@ -83,15 +93,7 @@ async function main(argv = process.argv.slice(2)) {
   }
   if (args[0] === 'serve' && args.length === 1) {
     await clients.load();
-    const host = options.host || '127.0.0.1';
-    const port = Number(options.port || 8787);
-    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Port must be 1–65535.');
-    let tls;
-    if (options['tls-cert'] || options['tls-key']) {
-      if (!options['tls-cert'] || !options['tls-key']) throw new Error('Both TLS certificate and key are required.');
-      tls = { cert: await fs.readFile(options['tls-cert']), key: await fs.readFile(options['tls-key']) };
-    }
-    if (!tls && !['127.0.0.1', '::1', 'localhost'].includes(host)) throw new Error('Remote listeners require TLS. Use --tls-cert and --tls-key, or a TLS proxy to the loopback listener.');
+    const { config: { host, port }, tls } = await listenerConfig(root, options);
     const server = createSyncServer({ root, tls, log: event => console.log(JSON.stringify({ time: new Date().toISOString(), ...event })) });
     server.on('error', error => { console.error(error.message); process.exitCode = 1; });
     server.listen(port, host, () => console.log(`Hikari sync listening on ${tls ? 'https' : 'http'}://${host.includes(':') ? `[${host}]` : host}:${port}`));

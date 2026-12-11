@@ -1,6 +1,7 @@
 // Spanish preview. Missing entries use the English catalog.
 export const samplesSpanish = Object.freeze({
   "dialog.add": "Añadir contenedor",
+  "dialog.boxCategory": "Categoría de la caja",
   "dialog.addToFolder": "Añadir contenedor a la carpeta",
   "dialog.folder": "Nueva carpeta",
   "dialog.folderInside": "Nueva carpeta dentro",
@@ -16,6 +17,7 @@ export const samplesSpanish = Object.freeze({
   "form.location": "Ubicación",
   "form.selectLocation": "Seleccionar ubicación",
   "form.type": "Tipo",
+  "form.boxCategory": "Categoría",
   "form.rows": "Filas",
   "form.columns": "Columnas",
   "form.customNote": "Las cajas de cuadrícula personalizada usan el mismo estilo visual que la caja de 81 posiciones.",
@@ -28,6 +30,8 @@ export const samplesSpanish = Object.freeze({
   "form.plate96": "Placa de 96 pocillos",
   "form.single": "Contenedor individual (tubo/frasco)",
   "action.saveContainer": "Guardar contenedor",
+  "action.setBoxCategory": "Asignar categoría",
+  "action.saveBoxCategory": "Guardar categoría",
   "action.createFolder": "Crear carpeta",
   "action.cancel": "Cancelar",
   "action.close": "Cerrar",
@@ -67,6 +71,7 @@ export const samplesSpanish = Object.freeze({
   "type.plate96": "Placa de 96 pocillos",
   "type.single": "Contenedor individual",
   "container.plateHint": "Microplaca de 96 pocillos con formato SBS. Haga clic en un pocillo para asignar o editar muestras vinculadas.",
+  "container.category": "Categoría: {category}",
   "container.emptyTube": "Tubo vacío",
   "container.sampleFill": "Relleno de muestra de tipo {type}",
   "container.startFilling": "Rellenar más pocillos con la muestra seleccionada.",

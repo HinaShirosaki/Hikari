@@ -1,9 +1,9 @@
 'use strict';
 
 const path = require('node:path');
-const { array, context, html, inline, label, object, properties, section, table, text } = require('./format');
+const { array, context, html, inline, label, object, properties, section, table, text } = require('../../../shared/record-markdown/format.mjs');
 const { resolveLocalPath } = require('./context');
-const { block, derivedBlock, documentMarker, fieldsForRecord } = require('./document-fields');
+const { block, derivedBlock, documentMarker, fieldsForRecord } = require('../../../shared/record-markdown/fields.mjs');
 
 const GENERATED_MARKER = '<!-- hikari-generated:record-markdown:v1 -->';
 

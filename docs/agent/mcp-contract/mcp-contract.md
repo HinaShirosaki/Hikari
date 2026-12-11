@@ -4,13 +4,35 @@ This document exports the provider-neutral MCP-facing contract for Hikari agents
 
 ## Routing conversational requests
 
-`tool-routing.js` supplies an independent intent-to-workflow route for every one of the 36 MCP tools on the first Codex chat turn of a session (including recovered sessions). Resumed turns repeat the general rules and the names of the tools available that turn, not the full routes, since the session already holds them. Each route describes the requested outcome with conversational examples and key operational limits. Turn guidance follows enabled tools and workflow policy. A route remains available when another tool is disabled. The conditional `notebook_suggest` tool is documented separately in the JSON export under `mcp.conditional_tools` and appears in live routing only for authorized background suggestion runs.
+`tool-routing.js` supplies an independent intent-to-workflow route for every one of the 37 MCP tools on the first Codex chat turn of a session (including recovered sessions). Resumed turns repeat the general rules and the names of the tools available that turn, not the full routes, since the session already holds them. Each route describes the requested outcome with conversational examples and key operational limits. Turn guidance follows enabled tools and workflow policy. A route remains available when another tool is disabled. The conditional `notebook_suggest` tool is documented separately in the JSON export under `mcp.conditional_tools` and appears in live routing only for authorized background suggestion runs.
 
 Routing remains a model decision using the current request, conversation, and view context; there is no keyword dispatcher or automatic mutation after a prose answer. Quoted examples and hypothetical discussion do not request app actions. Current context and sufficient prior results avoid duplicate lookups/submissions. Route coverage and initialization/listing/turn consistency are checked against the live registry.
 
 Practical lab how-to and preparation questions such as "How to make 1L 10x PBS" call `protocol_generation` with agent-authored JSON and `save: true` to queue a review candidate. Product sourcing and stock questions such as "Where can I buy 6–8 kDa MWCO dialysis tubing in stock?" call `purchase_recommendation`; native search can then verify missing vendor details. Short follow-ups retain the prior objective and constraints. Conceptual questions and explicit text-only requests may be answered directly; unsaved structured protocol previews use `save: false`. Existing view scope, background restrictions, disabled tools, and user approval requirements still apply.
 
 The remaining routes distinguish local chemicals from personal samples and scratch containers; notebook lists from page retrieval, new planned pages and active-page appends; external paper research from specific-paper reading, downloads, local paper/experiment searches, project summaries and SQL aggregation; calculation tables from native plot styling, custom graphs, saved images, interactive HTML and plugin canvases; durable memory from workspace files; and all nine sequence discovery, inspection, editing, assembly and primer tools. Clarification uses `ask_user` only for a blocking choice and ends the turn for the user's answer.
+
+## Agent-created plugins
+
+`plugin_create` supplies an authoring guide (`action: "guide"`) and creates new
+local plugins (`action: "create"`) from agent-authored UTF-8 files and a manifest.
+The app supplies the canonical `hikari.js` client and `plugin.json`, writes a fresh
+folder at `<user-selected root>/Generated Plugin/<plugin-id>/`, and validates it with the ordinary
+folder inspector. It registers the result through an acknowledged main-process
+to renderer request; persistence failures never count as successful installation.
+Use a unique `request_id` and retry identical arguments with that ID after an
+uncertain acknowledgement. It cannot overwrite another installed plugin.
+Generated ids must start with `generated-`, so they can never take an id the app
+treats specially (`gel`, Figura's `scientific-illustration`, `server-sync`,
+`flow-cytometry`) or one a GitHub plugin ships under.
+The root is read from the app's current Storage & data selection for each request;
+creation requires a selected root and never overwrites an existing plugin folder.
+
+Plugins requesting host permissions start disabled for review in Settings →
+Plugins. The user enables them and reloads the app; permission-free plugins only
+need a reload. The agent must not reload during a chat. Results distinguish
+created source, registered installation, pending host-access review and functional
+testing; manifest validation alone does not test generated functionality.
 
 ## Server instructions
 
@@ -36,7 +58,7 @@ Notebook planning considers up to 60 past notebook records, 40 experiment candid
 
 `paper_download` waits up to 15 seconds for its background job, then returns `status: running` if work remains. This ends only the caller's wait, not the download or experiment extraction. Repeat the same DOI (preferred), or the same title/URL when no DOI is available, in the same destination collection to join the existing job. A timeout alone is not evidence that a transfer failed.
 
-Keep the same `candidate_urls` while polling and wait for completion or failure before ending a requested save. When a publisher is inaccessible, use a legitimate open-access source. A supplied PDF or candidate page takes precedence over the DOI resolver for browser fallback. DOI-only downloads retain the publisher resolver default.
+Keep the same `candidate_urls` while polling and wait for completion or failure before ending a requested save. When a publisher is inaccessible, use a legitimate open-access source. A supplied PDF or candidate page takes precedence over the DOI resolver for browser fallback; an explicit internal `page_url` still controls the browser's entry page. DOI-only downloads retain the publisher resolver default.
 
 `download_status` describes the PDF transfer; `in_progress` covers the remaining background work. A returned `knowledge_markdown_path` can be read immediately, even while experiment extraction continues. Research sessions record that path so line-backed evidence can be validated before intake finishes.
 

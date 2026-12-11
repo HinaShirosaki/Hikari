@@ -182,17 +182,6 @@ function bufferConcentrationBaseValue(parsed) {
   return parsed.value;
 }
 
-function formatBufferVolumeMl(valueMl) {
-  const value = Number(valueMl);
-  if (!Number.isFinite(value) || value <= 0) {
-    return '0 uL';
-  }
-  if (value < 1) {
-    return `${formatSigFig(value * 1000)} uL`;
-  }
-  return `${formatSigFig(value)} mL`;
-}
-
 function formatBufferVolumeDual(valueMl) {
   const value = Number(valueMl);
   if (!Number.isFinite(value) || value <= 0) {
@@ -213,6 +202,5 @@ export {
   bufferConcentrationsCompatible,
   bufferDefaultsForForm,
   formatBufferVolumeDual,
-  formatBufferVolumeMl,
   parseBufferConcentration
 };

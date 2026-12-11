@@ -15,6 +15,7 @@ The rest of the folder is split by responsibility:
 - `scoped-state.js`: a scoped view of shared state for rail and Home instances (independent history, scope context).
 - `event-bindings.js`: DOM event listeners that connect controls to controllers.
 - `composer-attachments.js`: file/image attachment state, rendering, and request text summaries.
+- `slash-actions.js`, `slash-action-picker.js`: `/` and toolbar action picker shared by all chat composers. Covers every interactive function in the shared `hikari-mcp-tool-catalog.mjs` used by Settings, with a registry coverage check. Background-only `notebook_suggest` stays unavailable in interactive chat. Selecting an action prepares an editable, visible request without sending it. Direct commands accept readable aliases (`/papers`, `/edit-protein`) and canonical tool names (`/literature_search`, `/sequence_protein_edit`); unknown commands retain their original text. Actions respect disabled MCP tools. Search filters names, descriptions and tool names; Home/End jump through the complete scrollable list.
 - `payload-builder.js`: request envelopes for agent IPC.
 - `state-sync.js`: pre-request data autosave and state snapshot creation.
 - `agent-request-controller.js`: normal send, stop, live-progress persistence, and assistant response persistence.

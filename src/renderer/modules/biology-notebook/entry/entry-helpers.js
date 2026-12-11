@@ -28,14 +28,6 @@ export function resolveEntryExecutedAt(entry, fallbackTimestamp = '') {
     || String(fallbackTimestamp || '').trim();
 }
 
-export function formatEntryTimestamp(rawValue) {
-  const date = new Date(String(rawValue || '').trim());
-  if (Number.isNaN(date.getTime())) {
-    return 'Unknown time';
-  }
-  return date.toLocaleString();
-}
-
 export function cloneSelectionInsights(insights) {
   try {
     return Array.isArray(insights)

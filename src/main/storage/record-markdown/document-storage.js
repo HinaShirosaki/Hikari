@@ -3,7 +3,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { isDeepStrictEqual } = require('node:util');
-const { createMarkdownRevision, documentMarker, mergeDocumentRecord, validateDocument } = require('./document-fields');
+const { createMarkdownRevision, documentMarker, mergeDocumentRecord, validateDocument } = require('../../../shared/record-markdown/fields.mjs');
 const { readRecordDocument } = require('../../lib/record-markdown/read');
 const { pendingPathFor, readRecordCheckpoint } = require('../../lib/record-markdown/checkpoint');
 const { legacyPathFor, markdownPathFor } = require('../../lib/record-markdown/metadata');

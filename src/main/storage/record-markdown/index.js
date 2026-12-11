@@ -4,10 +4,10 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { writeFileAtomic } = require('../../lib/shared-json-file');
-const { array, inline, label, object, section } = require('./format');
+const { array, inline, label, object, section } = require('../../../shared/record-markdown/format.mjs');
 const { notebookContext, resolveLocalPath } = require('./context');
 const { GENERATED_MARKER, renderNotebook, renderProtocol } = require('./render');
-const { block, derivedBlock, documentMarker, fieldsForRecord, preserveDocument } = require('./document-fields');
+const { block, derivedBlock, documentMarker, fieldsForRecord, preserveDocument } = require('../../../shared/record-markdown/fields.mjs');
 const { checkpointMarker } = require('../../lib/record-markdown/checkpoint');
 const { embedRecordMetadata } = require('../../lib/record-markdown/metadata');
 const { appendNotebookMarkdownLog } = require('./notebook-log');
@@ -194,17 +194,6 @@ async function removeGeneratedMarkdown(recordPath) {
   }
 }
 
-async function writeRecordMarkdownSafely(input, warnings) {
-  try {
-    return await writeRecordMarkdown(input);
-  } catch (error) {
-    const warning = `Markdown generation failed for ${input.filePath}: ${error.message}`;
-    warnings.push(warning);
-    console.warn(warning);
-    return '';
-  }
-}
-
 async function removeGeneratedMarkdownSafely(recordPath, warnings) {
   try { await removeGeneratedMarkdown(recordPath); }
   catch (error) {
@@ -214,4 +203,4 @@ async function removeGeneratedMarkdownSafely(recordPath, warnings) {
   }
 }
 
-module.exports = { GENERATED_MARKER, commitRecordMarkdown, existingMarkdown, renderRecordMarkdown, writeRecordMarkdown, writeRecordMarkdownSafely, removeGeneratedMarkdownSafely };
+module.exports = { GENERATED_MARKER, commitRecordMarkdown, existingMarkdown, renderRecordMarkdown, writeRecordMarkdown, removeGeneratedMarkdownSafely };

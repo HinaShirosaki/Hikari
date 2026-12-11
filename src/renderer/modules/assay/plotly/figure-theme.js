@@ -16,7 +16,7 @@ const CARTESIAN_TYPES = new Set([
 ]);
 
 // Maps the style's tickFormat enum onto Plotly axis number-formatting attributes.
-export function tickFormatSpec(format) {
+function tickFormatSpec(format) {
   switch (format) {
     case 'fixed1': return { tickformat: '.1f' };
     case 'fixed2': return { tickformat: '.2f' };

@@ -3,6 +3,17 @@ module.exports = function registerAgentSequenceLibraryContractsSequenceLibrarySt
   const __dirname = context.__dirname || process.cwd();
 
   const { assert, fsPromises, path, test, sequenceLibrary } = scope;
+    test('sequence library and chat logs refuse an empty or relative storage path instead of the working folder', async () => {
+      // path.resolve('') is the working folder; these used to write DNA/ and chat_log/ there.
+      const before = await fsPromises.readdir(process.cwd());
+      for (const storagePath of ['', '  ', 'relative/root']) {
+        await assert.rejects(sequenceLibrary.listSequenceEntries({ storagePath }), /Missing (sequence )?storage path/);
+      }
+      const { createAgentChatLogRuntime } = require(path.join(__dirname, 'src', 'main', 'agent', 'context', 'agent-chat-log.js'));
+      await assert.rejects(createAgentChatLogRuntime().createSession({ storagePath: '' }), /Missing storage path/);
+      assert.deepEqual(await fsPromises.readdir(process.cwd()), before);
+    });
+
     test('sequence library helper creates storage folder, sqlite db, and status-filtered entries', async () => {
       const storageRoot = await fsPromises.mkdtemp(path.join(__dirname, 'tmp', 'sequence-library-'));
       try {

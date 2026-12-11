@@ -4,7 +4,7 @@ import { settingsTraditionalChinese } from './locales/zh-Hant.js';
 import { settingsJapanese } from './locales/ja.js';
 import { i18n } from '../../lib/i18n/index.js';
 import { messageSpan, messageAttributes } from '../../lib/i18n/markup.js';
-import { setTranslatedText, setTranslatedAttribute } from '../../lib/i18n/dom.js';
+import { setTranslatedText } from '../../lib/i18n/dom.js';
 import { settingsEnglish } from './locales/en.js';
 
 i18n.registerMessages('en', 'settings', settingsEnglish);
@@ -18,4 +18,3 @@ export const settingsAttributes = (bindings, params) => messageAttributes(
   Object.fromEntries(Object.entries(bindings).map(([attribute, key]) => [attribute, `settings.${key}`])), params
 );
 export const setSettingsText = (element, key, params) => setTranslatedText(element, `settings.${key}`, params);
-export const setSettingsAttribute = (element, attribute, key, params) => setTranslatedAttribute(element, attribute, `settings.${key}`, params);

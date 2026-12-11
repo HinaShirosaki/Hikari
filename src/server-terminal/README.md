@@ -15,32 +15,95 @@ Version 0.7.0 adds shared workflow runs, step assignments and execution results.
 Version 0.8.0 exposes public owner/participant profiles for native module viewing.
 Version 0.9.0 shares ownerless workflow templates across enabled accounts.
 Version 0.10.0 adds paginated Notebook reads for on-demand viewing in Hikari.
+Version 0.11.0 adds one-command installation, saved listener settings and automatic
+user services on Linux and macOS.
 
 ## Install on the server
 
-Requires Node.js 22 or newer. No npm runtime dependencies or Electron installation
-are needed. From this checkout:
+On **Linux or macOS**, run this once from the Hikari checkout, as the account that
+will run the server (without `sudo`):
 
 ```sh
-npm install -g ./src/server-terminal
-hikari-server init --root /srv/hikari
-hikari-server client add lab-computer --name "Lab computer" --root /srv/hikari
-hikari-server serve --root /srv/hikari
+sh src/server-terminal/install.sh
 ```
 
-Alternatively, install the independently distributable archive:
+Or run the standalone installer copied to your server:
 
 ```sh
-npm install -g ./hikari-server-terminal-0.10.0.tgz
+sh hikari-server-install-0.11.0.sh
 ```
 
-`client add` prints an id and a random client token once. Give those credentials
-to the corresponding user. The server stores a SHA-256 token hash, not the token.
-Use a different client id for each user or computer that needs separate files.
-Files for `lab-computer` are stored under `/srv/hikari/clients/lab-computer/`.
-The server process must have read/write access to its root. Use a dedicated service
-account and persistent storage. Running `init` against an existing registry fails
-without replacing it.
+The installer copies the standalone service into
+`~/.local/share/hikari-server`, creates its `data` folder, saves the listener
+configuration, creates the first administrator account, and starts a background
+service. It prints the server URL, client id, one-time token, and exact commands
+for status, logs and stopping the service. Enter those connection details in
+Hikari's **Server Sync** plugin. The initial account can manage Members, including
+adding accounts and granting project access.
+
+Node.js 22+ is reused when available. Otherwise the installer downloads a private
+Node.js 24 runtime for Linux/macOS x64 or arm64 and verifies its SHA-256 checksum.
+That download requires internet access, `curl`, `tar`, and `sha256sum` or `shasum`.
+No npm runtime dependencies, global npm installation or Electron are needed.
+
+All settings can be supplied in the same command:
+
+```sh
+sh src/server-terminal/install.sh --prefix "$HOME/.local/share/hikari-server" \
+  --root "$HOME/hikari-data" --client lab-admin --name "Lab administrator" --port 8787
+```
+
+`--root` selects persistent data storage and must be writable by the service
+account. Rerunning the installer reuses its previous root and saved settings;
+explicit flags replace listener settings. Existing accounts, names, permissions,
+revocation state, tokens and files are retained. A nonempty legacy registry does
+not gain an administrator automatically. Use `--client NEW_ID` to explicitly
+create an additional administrator, or use `client grant` for an existing account.
+Tokens are printed only when an account is created; rerunning never rotates them.
+The server stores SHA-256 token hashes, not the tokens.
+
+The installed command is `~/.local/share/hikari-server/bin/hikari-server`. It
+already knows its data root. Add its `bin` directory to PATH if desired:
+
+```sh
+export PATH="$HOME/.local/share/hikari-server/bin:$PATH"
+hikari-server client list
+```
+
+**Linux:** the installer enables and starts a systemd **user** service. A working
+systemd user session is required. It starts at login; run `loginctl enable-linger`
+as that account to also start at boot and keep running after logout. Your server's
+policy may require an administrator to enable lingering.
+
+**macOS:** the installer loads a LaunchAgent and starts it immediately. Run it
+while logged in to the macOS desktop; it starts again at login and runs while
+that user is logged in. It is not a system-wide daemon running before login.
+
+For a container, headless Mac, or an existing supervisor, add `--service none`.
+This installs and configures everything without registering or starting a service:
+
+```sh
+sh src/server-terminal/install.sh --service none
+"$HOME/.local/share/hikari-server/bin/hikari-server" serve
+```
+
+If service activation fails, the command exits with an error and log instructions.
+Configuration is retained, and any new token is printed before activation. Correct
+the problem and rerun the same command. Do not run a second `serve` process while
+the automatic service is running.
+
+The npm archive remains available for administrators with an existing Node.js
+installation. Its `setup` command combines initialization, configuration, account
+creation and service startup:
+
+```sh
+npm install -g ./hikari-server-terminal-0.11.0.tgz && hikari-server setup --root "$HOME/hikari-data"
+```
+
+Manual `init`, `client add` and `serve` commands remain supported. Running `init`
+against an existing registry fails without replacing it. Use a different client
+id for each user or computer that needs separate files. For example, files for
+`lab-computer` are stored under `<root>/clients/lab-computer/`.
 
 The default listener is `http://127.0.0.1:8787`. For access through an SSH tunnel:
 
@@ -53,7 +116,7 @@ endpoint, proxy the loopback listener behind HTTPS or supply a trusted TLS
 certificate directly:
 
 ```sh
-hikari-server serve --root /srv/hikari --host 0.0.0.0 --port 8787 \
+sh src/server-terminal/install.sh --root "$HOME/hikari-data" --host 0.0.0.0 --port 8787 \
   --tls-cert /etc/hikari/fullchain.pem --tls-key /etc/hikari/privkey.pem
 ```
 
@@ -121,8 +184,10 @@ relative file paths, SHA-256 hashes, sizes and skipped unsupported entries.
 `revoke` takes effect on subsequent requests, including pending upload commits,
 and retains the client's files. `token` rotates access and re-enables the client;
 it prints a new token once. Previously issued tokens immediately stop working.
-Stop the service with Ctrl+C or SIGTERM. Use your server's service supervisor to
-restart it after reboot. Only one service process should own a storage root.
+Stop a foreground server with Ctrl+C or SIGTERM; for the automatic service, use
+the stop command printed by setup. `serve` reads `<root>/server.json`, so ports,
+hosts and absolute TLS paths survive restarts. Command-line listener flags override
+saved values for that run. Only one service process should own a storage root.
 
 Administration locks record the owning host and process. A later command
 automatically recovers a lock left by a terminated process on the same host.
@@ -169,8 +234,9 @@ token in Server Sync. The plugin refuses to revoke or rotate the current manager
 own connection or remove its management permission; use the server CLI for those
 operations. All controls run inside the current Hikari window.
 
-Upgrade the server using its existing root, then restart it; do not run `init`
-again. Existing clients require an explicit grant before Members becomes visible.
+Rerun the installer with the same prefix to upgrade and restart the automatic
+service, or restart a manually managed server using its existing root. Do not run
+`init` again. Existing clients require an explicit grant before Members becomes visible.
 
 ## Sharing and editing one project together
 

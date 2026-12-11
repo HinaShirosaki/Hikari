@@ -124,7 +124,20 @@ async function hydrateToolSnapshot({
   if (typeof hydrateSnapshotFromBundle !== 'function') {
     return sourceSnapshot;
   }
-  const defaultDataFilePath = typeof getDefaultDataFilePath === 'function'
+  // Requests name the active storage root in any of the places the MCP gateway
+  // accepts. The default profile's data file belongs to whichever workspace used
+  // it last, so it is only a fallback when the request names no root at all.
+  const settings = ensureObject(sourceSnapshot.settings);
+  const storagePath = cleanText(
+    settings.storagePath
+      || settings.storage_path
+      || sourceSnapshot.storagePath
+      || sourceSnapshot.storage_path
+      || context?.storagePath
+      || context?.storage_path,
+    2400
+  );
+  const defaultDataFilePath = !storagePath && typeof getDefaultDataFilePath === 'function'
     ? cleanText(getDefaultDataFilePath(), 2400)
     : '';
   const dataFilePath = cleanText(
@@ -140,7 +153,7 @@ async function hydrateToolSnapshot({
     2400
   );
   // The storage root alone locates every record folder.
-  if (!dataFilePath && !fallbackDataFilePath && !cleanText(sourceSnapshot.settings?.storagePath, 2400)) {
+  if (!dataFilePath && !fallbackDataFilePath && !storagePath) {
     return sourceSnapshot;
   }
   try {
@@ -149,6 +162,7 @@ async function hydrateToolSnapshot({
       fallbackDataFilePath,
       snapshot: {
         ...sourceSnapshot,
+        ...(storagePath ? { settings: { ...settings, storagePath } } : {}),
         ...(dataFilePath ? { data_file_path: dataFilePath } : {})
       }
     });

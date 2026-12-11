@@ -1,7 +1,5 @@
 'use strict';
 
-const WORKER_MODE = 'annotate-circular-plasmid-chunk';
-
 const BASE_MASKS = Object.freeze({
   A: 1,
   C: 2,
@@ -60,6 +58,5 @@ const DEFAULT_CIRCULAR_PLASMID_ANNOTATION_OPTIONS = Object.freeze({
 module.exports = {
   BASE_MASKS,
   DEFAULT_CIRCULAR_PLASMID_ANNOTATION_OPTIONS,
-  REVERSE_COMPLEMENT_MAP,
-  WORKER_MODE
+  REVERSE_COMPLEMENT_MAP
 };

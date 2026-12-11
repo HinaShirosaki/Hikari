@@ -86,11 +86,9 @@ const toolBox = Object.assign({}, ...[
   ['src', 'renderer', 'lib', 'molarity.js'],
   ['src', 'renderer', 'lib', 'bench-calculations.js'],
   ['src', 'renderer', 'modules', 'tool-box', 'common.js'],
-  ['src', 'renderer', 'modules', 'tool-box', 'qpcr.js'],
   ['src', 'renderer', 'modules', 'sequence-viewer', 'calculations', 'sequence.js'],
   ['src', 'renderer', 'modules', 'sequence-viewer', 'calculations', 'oligo.js'],
-  ['src', 'renderer', 'modules', 'sequence-viewer', 'calculations', 'protein.js'],
-  ['src', 'renderer', 'modules', 'sequence-viewer', 'calculations', 'crispr.js']
+  ['src', 'renderer', 'modules', 'sequence-viewer', 'calculations', 'protein.js']
 ].map((segments) => loadEsmStyleModule(path.join(__dirname, ...segments))));
 const sequenceViewerInternals = loadEsmStyleModule(
   path.join(__dirname, 'src', 'renderer', 'modules', 'sequence-viewer', 'public-api.js'),

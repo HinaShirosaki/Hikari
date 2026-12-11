@@ -106,15 +106,6 @@ export function normalizeNotebookToolCalculations(rawCalculations) {
     .filter(Boolean);
 }
 
-export function formatNotebookToolCalculationLine(rawCalculation) {
-  const calculation = normalizeNotebookToolCalculation(rawCalculation);
-  if (!calculation) {
-    return '';
-  }
-  const main = calculation.result || calculation.formula || calculation.summary;
-  return `${calculation.title}: ${main}`.trim();
-}
-
 function cleanCell(value) {
   return String(value ?? '').trim();
 }

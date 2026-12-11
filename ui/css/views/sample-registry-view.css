@@ -332,6 +332,10 @@
   --app-dialog-width: 440px;
 }
 
+.inventory-box-category-form.app-dialog-surface {
+  --app-dialog-width: 360px;
+}
+
 .inventory-add-container-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -420,6 +424,14 @@
   min-width: 0;
   display: grid;
   gap: var(--space-8);
+}
+
+.inventory-box-category-btn {
+  justify-self: start;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
+  white-space: normal;
 }
 
 .container-detail-toolbar {

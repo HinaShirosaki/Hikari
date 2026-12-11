@@ -59,21 +59,10 @@ function normalizeToolInvocationArgs(rawArgs) {
   return payload;
 }
 
-// When arguments are embedded directly on the tool call object, strip metadata fields away.
-function extractInlineToolArguments(source) {
-  const payload = defaultEnsureObject(source);
-  const inline = { ...payload };
-  delete inline.tool_name;
-  delete inline.name;
-  delete inline.rationale;
-  return inline;
-}
-
 module.exports = {
   defaultAsArray,
   defaultCleanText,
   defaultEnsureObject,
-  extractInlineToolArguments,
   normalizeJsonPayload,
   normalizeToolInvocationArgs
 };

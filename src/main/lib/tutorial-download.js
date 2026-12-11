@@ -66,9 +66,18 @@ async function download(dir, version, fetchImpl, extract) {
     if (!fs.existsSync(path.join(staging, 'index.html'))) throw new Error('the download has no start page');
     fs.writeFileSync(path.join(staging, VERSION_FILE), JSON.stringify(version));
     // Swap in the new copy; the old one is only removed once the new one is in place.
+    // A backup left by an interrupted swap is the installed copy when `dir` is
+    // missing, so put it back instead of deleting it.
+    if (!fs.existsSync(dir) && fs.existsSync(previous)) fs.renameSync(previous, dir);
     fs.rmSync(previous, { recursive: true, force: true });
-    if (fs.existsSync(dir)) fs.renameSync(dir, previous);
-    fs.renameSync(staging, dir);
+    const hadInstalled = fs.existsSync(dir);
+    if (hadInstalled) fs.renameSync(dir, previous);
+    try {
+      fs.renameSync(staging, dir);
+    } catch (error) {
+      if (hadInstalled) fs.renameSync(previous, dir);
+      throw error;
+    }
     fs.rmSync(previous, { recursive: true, force: true });
   } finally {
     fs.rmSync(staging, { recursive: true, force: true });

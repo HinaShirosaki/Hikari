@@ -3,7 +3,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { isPathInside } = require('../../lib/path-safety');
-const { array, object, text } = require('./format');
+const { array, object, text } = require('../../../shared/record-markdown/format.mjs');
 
 function resolveLocalPath(value, storageRoot, basePath = storageRoot) {
   const source = text(value).trim();

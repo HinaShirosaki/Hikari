@@ -350,7 +350,6 @@ function createAgentMcpHost(deps = {}) {
   };
 }
 
-const createCodexAgentMcpHost = createAgentMcpHost;
 
 module.exports = {
   HIKARI_AGENT_MCP_ENDPOINT_PATH,
@@ -358,6 +357,5 @@ module.exports = {
   HIKARI_APP_TOOL_CALL_TOOL_NAME,
   HIKARI_MCP_ENV_HEADER,
   HIKARI_MCP_FILE_ACCESS_HEADER,
-  createAgentMcpHost,
-  createCodexAgentMcpHost
+  createAgentMcpHost
 };

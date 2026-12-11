@@ -1,6 +1,7 @@
 // Simplified Chinese preview. Missing entries use the English catalog.
 export const samplesSimplifiedChinese = Object.freeze({
   "dialog.add": "添加容器",
+  "dialog.boxCategory": "样品盒类别",
   "dialog.addToFolder": "将容器添加到文件夹",
   "dialog.folder": "新建文件夹",
   "dialog.folderInside": "在此文件夹中新建文件夹",
@@ -16,6 +17,7 @@ export const samplesSimplifiedChinese = Object.freeze({
   "form.location": "位置",
   "form.selectLocation": "选择位置",
   "form.type": "类型",
+  "form.boxCategory": "类别",
   "form.rows": "行数",
   "form.columns": "列数",
   "form.customNote": "自定义网格盒与 81 孔盒使用相同的视觉样式。",
@@ -28,6 +30,8 @@ export const samplesSimplifiedChinese = Object.freeze({
   "form.plate96": "96 孔微孔板",
   "form.single": "单个容器（试管/瓶）",
   "action.saveContainer": "保存容器",
+  "action.setBoxCategory": "设置类别",
+  "action.saveBoxCategory": "保存类别",
   "action.createFolder": "创建文件夹",
   "action.cancel": "取消",
   "action.close": "关闭",
@@ -61,6 +65,7 @@ export const samplesSimplifiedChinese = Object.freeze({
   "type.plate96": "96 孔微孔板",
   "type.single": "单个容器",
   "container.plateHint": "96 孔微孔板，符合 SBS 占地规格。点击孔位可分配或编辑关联样本。",
+  "container.category": "类别：{category}",
   "container.emptyTube": "空试管",
   "container.sampleFill": "{type}样本填充",
   "container.startFilling": "继续用选中的样本填充更多孔位。",

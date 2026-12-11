@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('node:fs/promises');
+const os = require('node:os');
 const path = require('node:path');
 const { throwIfAgentRequestAborted } = require('../llm/request-context.js');
 const { DEFAULT_TIMEOUT_MS } = require('./constants');
@@ -10,11 +11,9 @@ const {
 } = require('./args');
 const {
   buildCodexPromptWithStagedAttachments,
-  createCodexOutputFilePath,
   stageCodexOutputSchema,
   stageCodexPromptAttachments
 } = require('./attachments');
-const { removeFileIfExists } = require('./fs-utils');
 const { ensureCodexCliWorkingDirectoryGuidance } = require('./guidance');
 const { getCodexLoginStatus } = require('./login');
 const { isFilesystemRoot, resolveWorkingDirectory } = require('./paths');
@@ -88,7 +87,6 @@ async function requestCodexCliText({
   const selection = resolveCodexRequestSelection({ runtime, model, reasoningEffort, catalog });
 
   const requestState = await prepareCodexRequest({
-    cwd: safeCwd,
     cleanPrompt,
     fileName,
     pdfDataUrl,
@@ -174,12 +172,11 @@ async function requestCodexCliText({
       runtime
     });
   } finally {
-    await removeFileIfExists(requestState.outputSchemaFile).catch(() => {});
+    await fs.rm(requestState.directory, { recursive: true, force: true }).catch(() => {});
   }
 }
 
 async function prepareCodexRequest({
-  cwd,
   cleanPrompt,
   fileName,
   pdfDataUrl,
@@ -190,23 +187,29 @@ async function prepareCodexRequest({
   useExecOutput,
   runtime
 }) {
-  const stagedAttachments = await stageCodexPromptAttachments({
-    cwd,
-    fileName,
-    pdfDataUrl,
-    imageDataUrl,
-    imageUrl,
-    attachments
-  });
-  const promptWithAttachments = buildCodexPromptWithStagedAttachments(cleanPrompt, stagedAttachments);
-  const outputFile = useExecOutput ? await createCodexOutputFilePath(cwd) : '';
-  const outputSchemaFile = await stageCodexOutputSchema(cwd, outputSchema);
-  return {
-    env: runtime.env,
-    outputFile,
-    outputSchemaFile,
-    promptWithAttachments
-  };
+  // One temp folder per request, removed when it ends: the Codex workspace is
+  // often the user's project folder, which must not collect Hikari's files.
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'hikari-codex-'));
+  try {
+    const stagedAttachments = await stageCodexPromptAttachments({
+      directory,
+      fileName,
+      pdfDataUrl,
+      imageDataUrl,
+      imageUrl,
+      attachments
+    });
+    return {
+      directory,
+      env: runtime.env,
+      outputFile: useExecOutput ? path.join(directory, 'last-message.txt') : '',
+      outputSchemaFile: await stageCodexOutputSchema(directory, outputSchema),
+      promptWithAttachments: buildCodexPromptWithStagedAttachments(cleanPrompt, stagedAttachments)
+    };
+  } catch (error) {
+    await fs.rm(directory, { recursive: true, force: true }).catch(() => {});
+    throw error;
+  }
 }
 
 function buildRequestArgs({
@@ -263,7 +266,6 @@ async function readCodexRequestResult({
   let outputText = commandResult.finalText || '';
   if (outputFile) {
     outputText = await fs.readFile(outputFile, 'utf8').catch(() => '');
-    await removeFileIfExists(outputFile).catch(() => {});
   }
   let codexSessionId = streamHandler.getCodexSessionId();
   if (!codexSessionId) {

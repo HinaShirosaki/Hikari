@@ -44,15 +44,6 @@ function parseJsonObject(text) {
   }
 }
 
-function parseJsonArray(text) {
-  try {
-    const parsed = JSON.parse(String(text || ''));
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
 async function readJsonFile(filePath) {
   try {
     const raw = await fs.readFile(filePath, 'utf8');
@@ -142,10 +133,22 @@ async function forEachInBatches(items, work, size = 8) {
   }
 }
 
+// Two records that map to one file would overwrite each other, and the prune
+// after the save would then lose one for good. Stop the save before writing.
+// Case is ignored because APFS and NTFS ignore it.
+function claimDestination(owners, name, id, label) {
+  const key = name.toLowerCase();
+  if (owners.has(key) && owners.get(key) !== id) {
+    throw new Error(`Two ${label} records (${owners.get(key)} and ${id}) would both be saved as "${name}". Rename one of them.`);
+  }
+  owners.set(key, id);
+}
+
 module.exports = {
   SQLJS_WASM_JS_PATH,
   asArray,
   buildSearchText,
+  claimDestination,
   cleanText,
   cloneJson,
   ensureObject,
@@ -154,7 +157,6 @@ module.exports = {
   keepLatestById,
   loadSqlJs,
   normalizeFileTimestamp,
-  parseJsonArray,
   parseJsonObject,
   readJsonFile,
   readRecordFile,

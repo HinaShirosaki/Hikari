@@ -7,7 +7,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { test } = require('node:test');
 const { hydrateSnapshotFromBundle } = require('../../src/main/storage/storage-hydration');
-const { block, blocks } = require('../../src/main/storage/record-markdown/document-fields');
+const { block, blocks } = require('../../src/shared/record-markdown/fields.mjs');
 
 const script = path.resolve(__dirname, '../../scripts/maintenance/migrate-record-markdown.js');
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jL1cAAAAASUVORK5CYII=', 'base64');

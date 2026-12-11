@@ -88,13 +88,5 @@ function parseAssayResultImportFile({ fileName = '', dataBase64 = '', buffer = n
 
 module.exports = {
   parseChemicalImportFile,
-  parseAssayResultImportFile,
-  __private: {
-    parseDelimitedText,
-    parseXlsx,
-    parseXlsxSheets,
-    parseXls,
-    parseXlsSheets,
-    normalizeTableRows
-  }
+  parseAssayResultImportFile
 };

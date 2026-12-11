@@ -501,9 +501,6 @@ export function createChartStylePicker(mount, config) {
   return api;
 }
 
-export const POINT_SIZE_OPTIONS = [2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20].map((v) => ({ value: v }));
-export const LINE_WIDTH_OPTIONS = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8].map((v) => ({ value: v }));
-export const STROKE_WIDTH_OPTIONS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6].map((v) => ({ value: v }));
 export const SHAPE_OPTIONS = ['circle', 'square', 'triangle', 'diamond', 'cross'].map((v) => ({ value: v, label: SHAPE_LABELS[v] }));
 export const LINE_STYLE_OPTIONS = [
   { value: 'solid', label: 'Solid' },

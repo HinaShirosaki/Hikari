@@ -8,14 +8,14 @@ const { buildWorkflowFolderLayout, collectLinkedNotebookIds } = require('../work
 const { buildNotebookStorageFolder } = require('../workflow/fs-helpers');
 const { resolveWorkflowTemplateRecord } = require('../workflow/record-compaction');
 const { readRecordDocument } = require('../../lib/record-markdown/read');
-const { namedFolder, notebookPageFolderPath } = require('../../../shared/storage-layout.mjs');
+const { folderIdPart, namedFolder, notebookPageFolderPath } = require('../../../shared/storage-layout.mjs');
 
 // Copying a folder in Finder or Explorer repeats its protocol ID. The folder
 // Hikari named for the protocol owns the ID; readers skip copies and the
 // writer never prunes them.
 function protocolFolderRank(folderName, protocol) {
   if (folderName === buildProtocolFolderName(protocol)) return 0;
-  return folderName.endsWith(`__${sanitizeFolderName(protocol.id, undefined, 180)}`) ? 1 : 2;
+  return folderName.endsWith(`__${folderIdPart(protocol.id)}`) ? 1 : 2;
 }
 
 async function protocolFoldersById(protocolRootPath, knownProtocols = []) {
@@ -31,7 +31,7 @@ async function protocolFoldersById(protocolRootPath, knownProtocols = []) {
       // Upgrade older Markdown after its companion was lost while the app
       // still has the record. Renamed protocols retain their original folder.
       if (!protocol && loaded.exists) {
-        const candidates = asArray(knownProtocols).filter(record => record.id && entry.name.endsWith(`__${sanitizeFolderName(record.id, undefined, 180)}`));
+        const candidates = asArray(knownProtocols).filter(record => record.id && entry.name.endsWith(`__${folderIdPart(record.id)}`));
         if (candidates.length > 1) throw new Error(`Ambiguous protocol folder ${entry.name}`);
         protocol = candidates[0];
       }

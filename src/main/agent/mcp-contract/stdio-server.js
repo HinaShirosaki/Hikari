@@ -251,12 +251,10 @@ if (require.main === module) {
   });
 }
 
-const createCodexAgentMcpStdioServer = createAgentMcpStdioServer;
 
 module.exports = {
   createMcpToolDefinitions,
   createAgentMcpStdioServer,
-  createCodexAgentMcpStdioServer,
   getRequestContextFromEnv,
   buildMcpToolResponseContent
 };

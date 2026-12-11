@@ -99,10 +99,6 @@ function resolveHikariCodexMcpCommandPath(options = {}) {
   return resolveHikariCodexMcpInvocation(options).command;
 }
 
-function resolveHikariCodexMcpServerPath() {
-  return resolveHikariAgentMcpServerPath();
-}
-
 function addEnvEntry(envEntries, hikariKey, value) {
   const text = String(value || '');
   if (!text) {
@@ -342,7 +338,6 @@ module.exports = {
   resolveHikariAgentMcpServerPath,
   resolveHikariCodexMcpCommandPath,
   resolveHikariCodexMcpInvocation,
-  resolveHikariCodexMcpServerPath,
   buildHikariCodexMcpConfigBlock,
   buildHikariCodexDesktopMcpConfigBlock,
   ensureHikariCodexAgentsFile,

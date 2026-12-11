@@ -8,10 +8,6 @@ function scoreTextAgainstTokens(text, tokens, { phrase = '' } = {}) {
   return scoreCompiledText(compileText(text), prepareQuery(tokens, phrase));
 }
 
-function scoreSummary(record, tokens, phrase, query = prepareQuery(tokens, phrase)) {
-  return scoreCompiledFields(preparePaper(record).summary, query);
-}
-
 function scoreExperiment(experiment, tokens, phrase, query = prepareQuery(tokens, phrase)) {
   return scoreCompiledFields(prepareExperiment(experiment), query);
 }
@@ -76,5 +72,5 @@ function rankAndTrim(items, limit, tokens = []) {
 
 module.exports = {
   MAX_QUERY_CHARS, MAX_TERMS, tokenize, uniqueTokens, prepareQuery, scoreTextAgainstTokens,
-  scoreSummary, scoreExperiment, scorePaper, rankAndTrim
+  scoreExperiment, scorePaper, rankAndTrim
 };

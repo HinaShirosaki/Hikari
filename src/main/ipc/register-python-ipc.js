@@ -10,13 +10,13 @@ const { PYTHON } = require('../../shared/ipc/channels');
 // and `readback_paths` are resolved inside the run directory by the runner, so
 // the renderer cannot use this bridge to name a file outside it.
 //
-// That is the only confinement here. `code` is arbitrary Python run by a child
-// process that inherits the full parent environment (including HIKARI_LLM_API_KEY
-// and HIKARI_CODEX_ACCESS_TOKEN), with no filesystem or network restriction — the
-// run directory is a scratch space, not a jail. Plugins DO reach this channel:
-// `python.run` in the plugin bridge forwards to the preload's `runPython`, and
-// `python` is a self-declared plugin permission. Treat granting it as equivalent
-// to granting arbitrary local code execution.
+// `code` is arbitrary Python run by a child process that inherits the full
+// parent environment (including HIKARI_LLM_API_KEY and HIKARI_CODEX_ACCESS_TOKEN)
+// and can read every file and use the network. The runner's sandbox (macOS
+// seatbelt, Windows Codex) limits its writes to the run directory and temp.
+// Plugins DO reach this channel: `python.run` in the plugin bridge
+// forwards to the preload's `runPython`, and `python` is a self-declared plugin
+// permission. Treat granting it as granting local code execution.
 function registerPythonIpc({ ipcMain, runPythonSandbox, getSandboxRoot } = {}) {
   ipcMain.handle(PYTHON.RUN, async (_event, payload) => {
     const input = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};

@@ -152,7 +152,7 @@ export const settingsJapanese = Object.freeze({
   "skills.enabled": "外部スキルを有効にする",
   "skills.refresh": "スキルを更新",
   "plugins.title": "プラグイン",
-  "plugins.description": "Hikari の拡張機能を追加・管理します。",
+  "plugins.description": "エージェントにプラグインの作成を依頼するか、ここで拡張機能をインストール・管理できます。",
   "plugins.repository": "GitHub リポジトリの URL",
   "plugins.install": "GitHub からインストール",
   "plugins.folder": "プラグインフォルダーを追加",

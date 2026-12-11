@@ -1,6 +1,6 @@
 'use strict';
 
-const { annotateCircularPlasmidSequenceSync } = require('../circular-plasmid-annotation.js');
+const { annotateCircularPlasmidSequenceSync } = require('../circular-plasmid-annotation/index.js');
 const { MIN_QUERY_LENGTH } = require('./constants');
 const {
   extractRecordFromGbkText,

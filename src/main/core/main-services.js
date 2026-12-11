@@ -226,6 +226,7 @@ function createMainServices(context = {}) {
   const getCodexPermissionsForEvent = registerAgentFileIpc({ ipcMain, fileAccess, getMainWindow, dialog });
   const mcp = createMainMcpService({
     fileAccess,
+    getStorageRoot: appPaths.getStorageRoot,
     agentToolRuntime: agents.agentToolRuntime,
     ipcMain,
     getMainWindow,

@@ -12,6 +12,17 @@ itself.
 
 ## Build a plugin
 
+You can also ask Hikari's agent to create one: **“Create a plugin that calculates
+serial dilutions and remembers my inputs.”** The agent implements the requested
+functionality and registers the generated folder in **Settings → Plugins**.
+Plugins requesting host access start switched off: review the listed permissions,
+switch the plugin on, then click **Reload App**. Plugins without host access only
+need a reload. Generated source is saved as a folder at
+`<your selected root>/Generated Plugin/<plugin-id>/`; choose the root in
+**Settings → Storage & data**. The agent returns its exact location. An existing
+folder is never overwritten. Creation checks the manifest and
+folder contract; functional testing is reported separately.
+
 Read in this order; each page links forward to the next.
 
 | Document | Read it for |

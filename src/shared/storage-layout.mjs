@@ -8,50 +8,59 @@ export const PROTOCOL_ROOT_FOLDER_NAME = 'Protocol';
 export const WORKFLOW_ROOT_FOLDER_NAME = 'Workflow';
 export const PAPERS_ROOT_FOLDER_NAME = 'Papers';
 export const PLATES_ROOT_FOLDER_NAME = 'Plates';
+export const GENERATED_PLUGIN_ROOT_FOLDER_NAME = 'Generated Plugin';
 
-// File systems cap one name at 255 bytes (APFS, NTFS, ext4), and CJK takes
-// 3 UTF-8 bytes a character, so 180 characters alone can be 540 bytes.
-export const MAX_NAME_BYTES = 255;
+// APFS and NTFS cap one name at 255 UTF-16 code units, a JS string's length,
+// not at 255 bytes: a 255-character Japanese name (765 bytes) saves on APFS
+// and 256 do not. Every cut is in those units, so a name that fits on disk
+// is never shortened and a folder already saved is always found again.
+export const MAX_NAME_LENGTH = 255;
+const NAME_LENGTH = 180;
 
-export function utf8ByteLength(value) {
-  let bytes = 0;
-  for (const char of String(value)) {
-    const code = char.codePointAt(0);
-    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
-  }
-  return bytes;
-}
-
-// Cut at a whole character so the UTF-8 form fits maxBytes.
-function fitBytes(value, maxBytes) {
-  let bytes = 0;
+// Cut at a whole character, never between the halves of a surrogate pair.
+function fitLength(value, maxLength) {
   let end = 0;
   for (const char of value) {
-    bytes += utf8ByteLength(char);
-    if (bytes > maxBytes) break;
+    if (end + char.length > maxLength) break;
     end += char.length;
   }
   return value.slice(0, end);
 }
 
-export function sanitizeFolderName(value, fallback = 'item', maxBytes = MAX_NAME_BYTES) {
-  const cleaned = fitBytes(String(value || '')
+// FNV-1a, so the renderer and main compute the same digest without a library.
+function digest(value) {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < value.length; index += 1) {
+    hash = Math.imul(hash ^ value.charCodeAt(index), 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+export function sanitizeFolderName(value, fallback = 'item', maxLength = NAME_LENGTH) {
+  const cleaned = fitLength(String(value || '')
     .trim()
     .replace(/[<>:"/\\|?*\x00-\x1F]+/g, '_')
     .replace(/\s+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 180), maxBytes);
+    .replace(/^_+|_+$/g, ''), maxLength);
   // Separators are already gone, but a name of nothing but dots survives them
   // and still walks: path.join(root, 'Project', '..') is the storage root.
   return !cleaned || /^\.+$/.test(cleaned) ? fallback : cleaned;
 }
 
+// The id half of <name>__<id>. An id too long to keep whole keeps its start
+// plus a digest of all of it, so ids that share a long prefix stay apart.
+export function folderIdPart(id, fallback = 'item') {
+  const whole = sanitizeFolderName(id, fallback, Infinity);
+  return whole.length <= NAME_LENGTH ? whole : `${fitLength(whole, NAME_LENGTH - 9)}~${digest(String(id))}`;
+}
+
 // <name>__<id>: the id keeps two records with the same name apart. The name
-// gives way so the whole folder fits one file-system name, with room left for
-// a file extension (sample containers append '.json').
-export function namedFolder(name, nameFallback, id, idFallback) {
-  const idPart = sanitizeFolderName(id, idFallback, 180);
-  return `${sanitizeFolderName(name, nameFallback, MAX_NAME_BYTES - 7 - utf8ByteLength(idPart))}__${idPart}`;
+// gives way so the whole name fits, `reserve` characters short of the limit
+// when the caller appends an extension (sample containers add '.json').
+export function namedFolder(name, nameFallback, id, idFallback, reserve = 0) {
+  const idPart = folderIdPart(id, idFallback);
+  const nameLength = Math.min(NAME_LENGTH, MAX_NAME_LENGTH - reserve - 2 - idPart.length);
+  return `${sanitizeFolderName(name, nameFallback, nameLength)}__${idPart}`;
 }
 
 export function projectFolderPath(projectName) {

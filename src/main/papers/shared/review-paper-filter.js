@@ -1,7 +1,5 @@
 'use strict';
 
-const REVIEW_JOURNAL_KEYWORD = 'review';
-
 // A bare "review" substring drops primary-research venues: Physical Review Letters,
 // Physical Review B/D/E, The American Economic Review. Plural "Reviews" and the
 // "Annual Review of ..." prefix are what actually name a review journal (Nature
@@ -60,7 +58,6 @@ function createReviewJournalSkipResult(value) {
 }
 
 module.exports = {
-  REVIEW_JOURNAL_KEYWORD,
   createReviewJournalSkipResult,
   findReviewJournalKeyword
 };

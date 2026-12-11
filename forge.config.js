@@ -45,6 +45,9 @@ module.exports = {
     osxSign: {},
     // Shipped outside app.asar so Settings can open it with the system viewer.
     extraResource: ['./THIRD-PARTY-NOTICES.md'],
+    // In-app updates set electron_config_cache to their own temp folder. Electron's
+    // install reads it; Packager does not, and would fill the user's Electron cache.
+    download: { cacheRoot: process.env.electron_config_cache },
     asar: {
       // node_modules is unpacked whole: the MCP stdio server runs under an external
       // Node that cannot read app.asar, and a hand-picked package list kept missing

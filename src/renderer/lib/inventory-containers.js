@@ -66,6 +66,17 @@ export function isMultiWellContainer(containerOrType) {
   return getContainerType(containerOrType) !== 'single';
 }
 
+export function isGridBoxContainer(containerOrType) {
+  const type = getContainerType(containerOrType);
+  return type === 'customGrid' || Object.hasOwn(GRID_BOX_LAYOUTS, type);
+}
+
+export function getBoxCategory(container) {
+  return isGridBoxContainer(container) && typeof container?.category === 'string'
+    ? container.category.trim()
+    : '';
+}
+
 export function getContainerTypeLabel(containerOrType) {
   const type = getContainerType(containerOrType);
   if (type === 'single') {

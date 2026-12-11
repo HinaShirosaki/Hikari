@@ -139,7 +139,7 @@ The folder has several layers:
   - `translation-style.js`
   - `shared.js`
   - `service.js`: renderer registry handoff into Sequence Viewer
-  - `calculations/`: sequence, oligo, protein, fold, codon-optimizer, and CRISPR calculation cores (Toolbox imports them directly)
+  - `calculations/`: sequence, oligo, and protein calculation cores (Toolbox imports them directly)
   - `data/`: the commercial restriction-enzyme catalog and common promoters
   - `main-process/`: the Node-only library and agent tools (see [sequence-library.md](../../main-platform/sequences/sequence-library.md))
 
@@ -188,4 +188,3 @@ Three details matter here:
 
 - `view-manager.js` controls which tool subview is visible and lazy-loads `colony-counter.js`
 - `index.js` mounts the seven calculator panels eagerly; the colony counter is the only lazy one
-- `qpcr-ui.js` and `sequence-viewer/calculations/ui/crispr-tool.js` are calculator panels with no markup in the Tools view today; their math (`qpcr.js`, `calculations/crispr.js`) is still covered by the edge tests

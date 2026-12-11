@@ -152,7 +152,7 @@ export const settingsSimplifiedChinese = Object.freeze({
   "skills.enabled": "启用外部技能",
   "skills.refresh": "刷新技能",
   "plugins.title": "插件",
-  "plugins.description": "添加和管理 Hikari 扩展。",
+  "plugins.description": "请智能体创建所需的插件，或在此安装和管理扩展。",
   "plugins.repository": "GitHub 仓库网址",
   "plugins.install": "从 GitHub 安装",
   "plugins.folder": "添加插件文件夹",

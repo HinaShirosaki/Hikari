@@ -50,16 +50,6 @@ function setCodexCliReasoningEffort(reasoningEffort = '') {
   return configuredCodexReasoningEffort;
 }
 
-// An empty preference is resolved against the account catalog before execution.
-function resolveCodexCliModel(model = '') {
-  // Selection validation happens with the prepared runtime's catalog.
-  return normalizeCodexCliModel(model) || configuredCodexModel;
-}
-
-function resolveCodexCliReasoningEffort(reasoningEffort = '', model = '', catalog = null) {
-  return resolveCodexRequestSelection({ model, reasoningEffort, catalog }).reasoningEffort;
-}
-
 function normalizeExecutablePath(binary, options = {}) {
   const fileSystem = options.fs || fs;
   const paths = (options.platform || process.platform) === 'win32' ? path.win32 : path;
@@ -172,4 +162,4 @@ function resolveCodexRequestSelection({ runtime, model = '', reasoningEffort = '
 module.exports = { prepareCodexRuntime, resolveCodexRequestSelection, resolveCodexRuntimeInvocation, resolveCodexMcpNodeBinary,
   findCodexCliModelConfig, getCodexCliModel, getCodexCliReasoningEffort,
   normalizeCodexCliModel, normalizeCodexCliReasoningEffort,
-  resolveCodexCliModel, resolveCodexCliReasoningEffort, setCodexCliModel, setCodexCliReasoningEffort };
+  setCodexCliModel, setCodexCliReasoningEffort };

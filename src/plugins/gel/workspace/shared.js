@@ -179,7 +179,7 @@ export function normalizePeakIntegrations(raw) {
     });
 }
 
-export function buildDefaultLaneVertices(lane, height = 1) {
+function buildDefaultLaneVertices(lane, height = 1) {
   const bottomY = Math.max(0, Math.floor(Number(height) || 1) - 1);
   const xStart = Math.max(0, Math.floor(Number(lane?.xStart) || 0));
   const xEnd = Math.max(xStart + 1, Math.floor(Number(lane?.xEnd) || xStart + 1));
@@ -191,7 +191,7 @@ export function buildDefaultLaneVertices(lane, height = 1) {
   };
 }
 
-export function clampLaneVertices(vertices, width = Number.POSITIVE_INFINITY, height = Number.POSITIVE_INFINITY) {
+function clampLaneVertices(vertices, width = Number.POSITIVE_INFINITY, height = Number.POSITIVE_INFINITY) {
   const maxX = Number.isFinite(width) ? Math.max(0, Math.floor(width) - 1) : Number.POSITIVE_INFINITY;
   const maxY = Number.isFinite(height) ? Math.max(0, Math.floor(height) - 1) : Number.POSITIVE_INFINITY;
   const output = {};

@@ -202,7 +202,10 @@ function normalizeSettings(source) {
         ? rawDisabledExternalSkillNames.map((item) => String(item || '').trim()).filter(Boolean)
         : defaultState.settings.agent.disabledExternalSkillNames,
       disabledMcpToolNames: rawDisabledMcpToolNames
-        ? [...new Set(rawDisabledMcpToolNames.map((item) => String(item || '').trim()).filter(Boolean))]
+        ? [...new Set(rawDisabledMcpToolNames.map((item) => String(item || '').trim())
+          // A saved opt-out survives the inventory_lookup -> sample_lookup rename (main: tool-availability.js).
+          .map((name) => (name === 'inventory_lookup' ? 'sample_lookup' : name))
+          .filter(Boolean))]
         : defaultState.settings.agent.disabledMcpToolNames
     },
     inventoryLocations: Array.isArray(rawSettings.inventoryLocations)

@@ -118,7 +118,7 @@ export const settingsEnglish = Object.freeze({
   "skills.enabled": "External skills enabled",
   "skills.refresh": "Refresh Skills",
   "plugins.title": "Plugins",
-  "plugins.description": "Add and manage Hikari extensions.",
+  "plugins.description": "Ask the agent to create a plugin, or install and manage extensions here.",
   "plugins.repository": "GitHub repository URL",
   "plugins.install": "Install from GitHub",
   "plugins.folder": "Add Plugin Folder",

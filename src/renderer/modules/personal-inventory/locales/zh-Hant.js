@@ -1,6 +1,7 @@
 // Traditional Chinese preview. Missing entries use the English catalog.
 export const samplesTraditionalChinese = Object.freeze({
   "dialog.add": "新增容器",
+  "dialog.boxCategory": "樣品盒類別",
   "dialog.addToFolder": "將容器新增至資料夾",
   "dialog.folder": "新增資料夾",
   "dialog.folderInside": "在此資料夾中新增資料夾",
@@ -16,6 +17,7 @@ export const samplesTraditionalChinese = Object.freeze({
   "form.location": "位置",
   "form.selectLocation": "選取位置",
   "form.type": "類型",
+  "form.boxCategory": "類別",
   "form.rows": "列數",
   "form.columns": "欄數",
   "form.customNote": "自訂網格盒與 81 孔盒使用相同的視覺樣式。",
@@ -28,6 +30,8 @@ export const samplesTraditionalChinese = Object.freeze({
   "form.plate96": "96 孔微孔盤",
   "form.single": "單一容器（試管/瓶）",
   "action.saveContainer": "儲存容器",
+  "action.setBoxCategory": "設定類別",
+  "action.saveBoxCategory": "儲存類別",
   "action.createFolder": "建立資料夾",
   "action.cancel": "取消",
   "action.close": "關閉",
@@ -61,6 +65,7 @@ export const samplesTraditionalChinese = Object.freeze({
   "type.plate96": "96 孔微孔盤",
   "type.single": "單一容器",
   "container.plateHint": "96 孔微孔盤，符合 SBS 佔地規格。點選孔位可指派或編輯連結樣本。",
+  "container.category": "類別：{category}",
   "container.emptyTube": "空試管",
   "container.sampleFill": "{type}樣本填充",
   "container.startFilling": "繼續使用所選樣本填充更多孔位。",

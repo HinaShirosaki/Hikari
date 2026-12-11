@@ -11,7 +11,7 @@ const { importStorageRoot } = require('../../src/main/storage/storage-import');
 const { readRecordDocument } = require('../../src/main/storage/record-markdown/document-storage');
 const { writeRecordMarkdown } = require('../../src/main/storage/record-markdown');
 const { rebuildRecordMarkdown } = require('../../src/main/storage/record-markdown/rebuild');
-const { block, blocks, documentMarker } = require('../../src/main/storage/record-markdown/document-fields');
+const { block, blocks, documentMarker } = require('../../src/shared/record-markdown/fields.mjs');
 const { checkpointMarker } = require('../../src/main/lib/record-markdown/checkpoint');
 const { createMainDataHelpers } = require('../../src/main/data/data-helpers');
 

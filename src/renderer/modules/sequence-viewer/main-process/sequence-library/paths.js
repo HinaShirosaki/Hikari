@@ -12,14 +12,10 @@ const { PROJECT_SEQUENCE_FOLDER_NAME } = require('../../../../../main/storage/st
 const { sanitizeFolderName } = require('../../../../../main/storage/storage-utils');
 const { projectFolderPath } = require('../../../../../shared/storage-layout.mjs');
 const { cleanText } = require('./utils');
-const { ensureRelativePathWithinRoot } = require('../../../../../main/lib/path-safety.js');
+const { ensureRelativePathWithinRoot, resolveStorageRoot } = require('../../../../../main/lib/path-safety.js');
 
 function ensureStoragePath(storagePath) {
-  const resolved = path.resolve(cleanText(storagePath, 2000));
-  if (!resolved) {
-    throw new Error('Missing storage path.');
-  }
-  return resolved;
+  return resolveStorageRoot(cleanText(storagePath, 2000));
 }
 
 function toPosixRelative(rootPath, absolutePath) {

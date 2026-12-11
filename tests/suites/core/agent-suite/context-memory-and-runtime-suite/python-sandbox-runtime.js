@@ -135,5 +135,60 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuitePythonSandbox
         else process.env.HIKARI_AGENT_PYTHON_BIN = saved.bin;
       }
     });
+    test('python sandbox on Windows runs through Codex\'s sandbox with Hikari\'s Codex home', async () => {
+      // The command line probed on GitHub's Windows runner (admin and standard
+      // accounts, shared and per-user Python): writes outside the run folder fail.
+      const { confinedCommand } = require(path.join(__dirname, 'src', 'main', 'assay', 'python', 'runner.js'));
+      const root = await fsPromises.mkdtemp(path.join(__dirname, 'tmp', 'python-win-'));
+      try {
+        const codex = path.join(root, 'codex');
+        await fsPromises.writeFile(codex, '', { mode: 0o755 });
+        const env = { PATH: '/usr/bin:/bin', HIKARI_CODEX_CLI: codex, HIKARI_CODEX_HOME: path.join(root, 'codex-home') };
+        const command = await confinedCommand('C:\\Python\\python.exe', 'C:\\run\\main.py', 'C:\\run', 'win32', env);
+        assert.equal(await fsPromises.realpath(command.command), await fsPromises.realpath(codex));
+        assert.deepEqual(command.args, ['sandbox', '-P', ':workspace', '-C', 'C:\\run', '--', 'C:\\Python\\python.exe', 'C:\\run\\main.py']);
+        assert.deepEqual(command.env, { CODEX_HOME: env.HIKARI_CODEX_HOME });
+        assert.equal((await fsPromises.stat(env.HIKARI_CODEX_HOME)).isDirectory(), true, 'codex sandbox needs an existing CODEX_HOME');
+      } finally {
+        await fsPromises.rm(root, { recursive: true, force: true });
+      }
+    });
+    test('python sandbox on macOS writes only in its run folder and temp, and a timeout still kills the interpreter', async () => {
+      if (process.platform !== 'darwin') {
+        return;
+      }
+      // Outside the run folder and temp: a folder of the user's (here the repo's tmp/).
+      const outside = await fsPromises.mkdtemp(path.join(__dirname, 'tmp', 'python-escape-'));
+      try {
+        const result = await agentPython.runPythonSandbox({
+          code: [
+            'import pathlib, subprocess, tempfile',
+            'open("inside.txt", "w").write("kept")',
+            'tempfile.NamedTemporaryFile().write(b"temp is allowed")',
+            `for target in [${JSON.stringify(path.join(outside, 'python.txt'))}]:`,
+            '    try: pathlib.Path(target).write_text("x"); print("WROTE")',
+            '    except PermissionError: print("BLOCKED")',
+            `subprocess.run(["/bin/sh", "-c", ${JSON.stringify(`echo x > '${path.join(outside, 'child.txt')}'`)}])`
+          ].join('\n'),
+          readback_paths: ['inside.txt'],
+          timeout_ms: 4000
+        });
+        assert.equal(result.ok, true, result.error);
+        assert.match(result.stdout, /^BLOCKED$/m);
+        assert.equal(result.readback_files[0].content, 'kept');
+        assert.deepEqual(await fsPromises.readdir(outside), []);
+
+        const slow = await agentPython.runPythonSandbox({
+          code: 'import os, sys, time\nprint(os.getpid()); sys.stdout.flush()\ntime.sleep(30)',
+          timeout_ms: 500
+        });
+        assert.equal(slow.timed_out, true);
+        // The tracked process is Python itself (sandbox-exec replaced itself), so the kill reached it.
+        assert.equal(Number(slow.stdout.trim()), slow.process_id);
+        assert.throws(() => process.kill(slow.process_id, 0), { code: 'ESRCH' });
+      } finally {
+        await fsPromises.rm(outside, { recursive: true, force: true });
+      }
+    });
 
 };

@@ -131,39 +131,6 @@ function normalizeLookupQuery(input = {}, context = {}) {
   );
 }
 
-function resolveProjectFilter(input = {}) {
-  return {
-    project_id: cleanText(input.project_id || input.projectId, 120),
-    project_name: cleanText(input.project_name || input.projectName, 220)
-  };
-}
-
-function matchesProjectFilter(item = {}, filter = {}) {
-  const projectId = cleanText(filter.project_id, 120);
-  const projectName = cleanText(filter.project_name, 220).toLowerCase();
-  if (!projectId && !projectName) {
-    return true;
-  }
-  const itemProjectId = cleanText(item.project_id || item.projectId, 120);
-  const itemProjectName = cleanText(item.project_name || item.projectName, 220).toLowerCase();
-  if (projectId && itemProjectId === projectId) {
-    return true;
-  }
-  if (projectId) {
-    return false;
-  }
-  return Boolean(projectName && itemProjectName === projectName);
-}
-
-function filterRecordItems(items = [], recordType = '', input = {}) {
-  const type = cleanText(recordType, 80);
-  const projectFilter = resolveProjectFilter(input);
-  return asArray(items).filter((item) => (
-    cleanText(item?.record_type || item?.recordType, 80) === type
-    && matchesProjectFilter(item, projectFilter)
-  ));
-}
-
 function filterInventoryItemsByKind(items = [], kinds = []) {
   const kindSet = new Set(asArray(kinds).map((kind) => cleanText(kind, 80)).filter(Boolean));
   if (!kindSet.size) {
@@ -333,9 +300,6 @@ module.exports = {
   sanitizeInventorySearch,
   normalizeParserPayload,
   normalizeLookupQuery,
-  resolveProjectFilter,
-  matchesProjectFilter,
-  filterRecordItems,
   filterInventoryItemsByKind,
   normalizeToolEnvelope,
   resolveDirectToolOk,

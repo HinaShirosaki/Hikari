@@ -29,7 +29,13 @@ function createPluginApi(ipcRenderer) {
       ipcRenderer.on(PLUGINS.CANVAS_REQUEST, listener);
       return () => ipcRenderer.removeListener(PLUGINS.CANVAS_REQUEST, listener);
     },
-    respondToPluginCanvasRequest: (payload) => ipcRenderer.send(PLUGINS.CANVAS_RESPONSE, payload)
+    respondToPluginCanvasRequest: (payload) => ipcRenderer.send(PLUGINS.CANVAS_RESPONSE, payload),
+    onPluginCreationRequest: (handler) => {
+      const listener = (_event, payload) => handler(payload);
+      ipcRenderer.on(PLUGINS.CREATION_REQUEST, listener);
+      return () => ipcRenderer.removeListener(PLUGINS.CREATION_REQUEST, listener);
+    },
+    respondToPluginCreationRequest: (payload) => ipcRenderer.send(PLUGINS.CREATION_RESPONSE, payload)
   };
 }
 

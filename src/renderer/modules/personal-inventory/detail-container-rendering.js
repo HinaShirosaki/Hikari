@@ -1,4 +1,5 @@
 import "./localization.js";
+import { getBoxCategory, isGridBoxContainer } from '../../lib/inventory-containers.js';
 import { getContainerLayout } from './constants.js';
 import { sampleAttributes, sampleContainerTypeMessage, sampleMessage } from './localization.js';
 import { getWellDisplayText } from './well-display.js';
@@ -72,6 +73,7 @@ export function createContainerDetailRenderer({
     }
 
     const layout = getContainerLayout(container);
+    const category = getBoxCategory(container);
     const wells = Array.isArray(container.wells) ? container.wells : [];
     const rowLabels = layout.className === 'plate96'
       ? Array.from({ length: layout.rows }, (_item, index) => String.fromCharCode(65 + index))
@@ -123,6 +125,11 @@ export function createContainerDetailRenderer({
           <div class="container-detail-header">
             <div class="container-detail-title">
               <h4>${safeText(section)} / ${safeText(container.name)} (${sampleContainerTypeMessage(container)})</h4>
+              ${isGridBoxContainer(container) ? `
+                <button type="button" class="ghost-btn inventory-box-category-btn" data-edit-box-category="${safeText(container.id)}" data-section="${safeText(section)}" aria-haspopup="dialog">
+                  ${sampleMessage(category ? 'container.category' : 'action.setBoxCategory', { category })}
+                </button>
+              ` : ''}
               ${layout.className === 'plate96' ? `<p class="small-note">${sampleMessage('container.plateHint')}</p>` : ''}
             </div>
             <div class="container-detail-toolbar">

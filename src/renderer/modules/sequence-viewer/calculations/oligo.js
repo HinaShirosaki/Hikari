@@ -6,7 +6,7 @@ const RNA_BASE_MW = { A: 329.21, U: 306.17, G: 345.21, C: 305.18 };
 const DNA_EXTINCTION = { A: 15400, C: 7400, G: 11500, T: 8700 };
 const RNA_EXTINCTION = { A: 15400, C: 7400, G: 11500, U: 9900 };
 
-export const DNA_NEAREST_NEIGHBOR = Object.freeze({
+const DNA_NEAREST_NEIGHBOR = Object.freeze({
   AA: [-7.9, -22.2], TT: [-7.9, -22.2],
   AT: [-7.2, -20.4], TA: [-7.2, -21.3],
   CA: [-8.5, -22.7], TG: [-8.5, -22.7],

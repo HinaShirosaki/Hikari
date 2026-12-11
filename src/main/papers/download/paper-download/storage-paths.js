@@ -41,6 +41,9 @@ function buildPaperStorageFolder({ rootPath, linkedType, linkedName }) {
 
 async function getUniqueFilePath(folderPath, fileName, reservedPaths = null) {
   const parsed = path.parse(fileName);
+  // Names are measured as APFS and NTFS measure them (UTF-16 units). The base's
+  // 180, the longest suffix `_5000`, a 24-character extension and the `.json`
+  // paper record saved beside the PDF stay within one 255-unit name.
   const safeNameBase = sanitizeStorageName(parsed.name, 'paper');
   const safeExt = String(parsed.ext || '.pdf').replace(/[^.\w-]+/g, '').slice(0, 24) || '.pdf';
   let attempt = 0;
