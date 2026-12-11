@@ -71,6 +71,5 @@ async function callPlotlyGraph(input = {}, context = {}, deps = {}) {
 
 module.exports = {
   PLOTLY_GRAPH_MCP_TOOL,
-  callPlotlyGraph,
-  resolvePlotlyGraphPayload: resolveDirectToolPayload
+  callPlotlyGraph
 };

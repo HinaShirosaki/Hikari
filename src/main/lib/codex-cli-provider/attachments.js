@@ -2,8 +2,6 @@
 
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { CODEX_TMP_DIR_NAME } = require('./constants');
-const { resolveWorkingDirectory } = require('./paths');
 const { cleanText } = require('./utils');
 
 function sanitizeFileName(fileName, fallback = 'paper.pdf') {
@@ -33,37 +31,25 @@ function parseBase64DataUrl(dataUrl = '') {
   };
 }
 
-async function createCodexOutputFilePath(cwd = '') {
-  const safeCwd = resolveWorkingDirectory(cwd);
-  const outputDir = path.join(safeCwd, 'Tmp', CODEX_TMP_DIR_NAME);
-  await fs.mkdir(outputDir, { recursive: true });
-  return path.join(outputDir, `last-message-${Date.now()}-${Math.random().toString(16).slice(2)}.txt`);
-}
-
-async function stageCodexOutputSchema(cwd = '', outputSchema = null) {
+// Request files are staged in the request's own temp folder (request.js
+// removes it), never in the Codex workspace: that is often a project folder.
+async function stageCodexOutputSchema(directory, outputSchema = null) {
   if (!outputSchema || typeof outputSchema !== 'object' || Array.isArray(outputSchema)) {
     return '';
   }
-  const safeCwd = resolveWorkingDirectory(cwd);
-  const outputDir = path.join(safeCwd, 'Tmp', CODEX_TMP_DIR_NAME);
-  await fs.mkdir(outputDir, { recursive: true });
-  const filePath = path.join(
-    outputDir,
-    `output-schema-${Date.now()}-${Math.random().toString(16).slice(2)}.json`
-  );
+  const filePath = path.join(directory, 'output-schema.json');
   await fs.writeFile(filePath, `${JSON.stringify(outputSchema, null, 2)}\n`, 'utf8');
   return filePath;
 }
 
 async function stageCodexPromptAttachments({
-  cwd = '',
+  directory,
   fileName = '',
   pdfDataUrl = '',
   imageDataUrl = '',
   imageUrl = '',
   attachments = []
 } = {}) {
-  const safeCwd = resolveWorkingDirectory(cwd);
   const rawAttachments = Array.isArray(attachments) && attachments.length
     ? normalizeExplicitAttachments(attachments)
     : normalizeLegacyAttachments({ fileName, pdfDataUrl, imageDataUrl, imageUrl });
@@ -71,11 +57,11 @@ async function stageCodexPromptAttachments({
   if (!normalized.length) {
     return [];
   }
-  const attachmentDir = path.join(safeCwd, 'CodexAttachments');
+  const attachmentDir = path.join(directory, 'attachments');
   await fs.mkdir(attachmentDir, { recursive: true });
   const staged = [];
   for (let index = 0; index < normalized.length; index += 1) {
-    const stagedAttachment = await stageCodexAttachment(attachmentDir, safeCwd, normalized[index], index);
+    const stagedAttachment = await stageCodexAttachment(attachmentDir, normalized[index], index);
     if (stagedAttachment) {
       staged.push(stagedAttachment);
     }
@@ -109,7 +95,7 @@ function normalizeLegacyAttachments({ fileName = '', pdfDataUrl = '', imageDataU
   ];
 }
 
-async function stageCodexAttachment(attachmentDir, safeCwd, attachment, index) {
+async function stageCodexAttachment(attachmentDir, attachment, index) {
   const parsed = parseBase64DataUrl(attachment.dataUrl);
   if (!parsed?.buffer?.length) {
     return null;
@@ -121,8 +107,7 @@ async function stageCodexAttachment(attachmentDir, safeCwd, attachment, index) {
     kind: attachment.kind || (parsed.mimeType.startsWith('image/') ? 'image' : 'file'),
     name: path.basename(filePath),
     mimeType: parsed.mimeType,
-    path: filePath,
-    relativePath: path.relative(safeCwd, filePath)
+    path: filePath
   };
 }
 
@@ -132,18 +117,17 @@ function buildCodexPromptWithStagedAttachments(prompt = '', stagedAttachments = 
     return cleanPrompt;
   }
   const attachmentRows = stagedAttachments.map((attachment) => (
-    `- ${attachment.name} (${attachment.mimeType || attachment.kind || 'file'}): ${attachment.relativePath}`
+    `- ${attachment.name} (${attachment.mimeType || attachment.kind || 'file'}): ${attachment.path}`
   ));
   return [
     cleanPrompt,
-    'Hikari staged the following input files in this Codex workspace. Read them from disk if they are relevant:',
+    'Hikari staged the following input files for this turn. Read them from disk if they are relevant:',
     attachmentRows.join('\n')
   ].join('\n\n');
 }
 
 module.exports = {
   buildCodexPromptWithStagedAttachments,
-  createCodexOutputFilePath,
   parseBase64DataUrl,
   sanitizeAttachmentFileName,
   sanitizeFileName,

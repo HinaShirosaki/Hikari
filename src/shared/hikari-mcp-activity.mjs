@@ -26,6 +26,7 @@ const TOOL_ACTIONS = {
   plotly_graph: 'Working on an interactive chart',
   image_output: 'Displaying an image',
   html_output: 'Displaying interactive content',
+  plugin_create: 'Creating a plugin',
   sequence_list: 'Listing saved sequences',
   sequence_search: 'Searching saved sequences',
   sequence_get: 'Reading a saved sequence',

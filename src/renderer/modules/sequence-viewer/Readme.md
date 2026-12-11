@@ -17,7 +17,7 @@ Primer Library opens beside Saved/Unsaved in both sequence rails. Save all cloni
 - `sequence-edit-peptides.js`: shared Insert Bases choices from Protein Builder's peptide tag, linker (including GS), and protease cleavage site (including TEV) catalogs. Both base-edit dialogs generate coding DNA in the chosen ORF orientation (or an explicit strand without a reference), and show codon-boundary feedback without moving the insertion point. Selected coding features take priority; overlapping references remain selectable.
 - `parsing/`, `alignment/`, `rendering/`: GenBank/FASTA/FASTQ/AB1 parsing, alignment scoring, and sequence row rendering.
 - `algorithms/`: process-neutral algorithms (circular plasmid annotation, ORF and restriction features, backbone recognition) that the main-process library also imports, plus renderer-only AB1 trace post-processing.
-- `calculations/`: sequence, oligo, protein, fold, codon-optimizer, and CRISPR calculation cores. Toolbox imports them directly.
+- `calculations/`: sequence, oligo, and protein calculation cores. Toolbox imports them directly.
 - `mcp/`: browser-safe plasmid model, edit, builder, and primer modules shared with the agent's Node-side sequence tools in `main-process/mcp/`.
 - `service.js`: renderer registry handoff into Sequence Viewer.
 - `data/`: the commercial restriction-enzyme catalog and a small curated set of common promoters for backbone recognition.

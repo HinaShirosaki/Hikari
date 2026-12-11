@@ -1,9 +1,9 @@
 {
   "name": "@hikari/server-terminal",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Hikari multi-client folder sync server and administration CLI",
   "license": "Apache-2.0",
   "bin": { "hikari-server": "cli.js" },
   "engines": { "node": ">=22" },
-  "files": ["*.js", "*.mjs", "README.md"]
+  "files": ["*.js", "*.mjs", "*.sh", "README.md"]
 }

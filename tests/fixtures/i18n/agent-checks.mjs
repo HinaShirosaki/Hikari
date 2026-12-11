@@ -1,7 +1,6 @@
 // Real Agent view, shared rail and chat chrome with disposable state; no agent requests.
 export async function checkLocalizedAgent({ core, i18n, check }) {
   const { renderDraftCards } = await import('../../../src/renderer/modules/agent-chat/rendering-drafts.js');
-  const { renderFileChangePreview } = await import('../../../src/renderer/modules/agent-chat/review-overlay/file-changes.js');
   const { renderAgentHtml } = await import('../../../src/renderer/modules/agent-chat/html-artifacts.js');
   const module = core.moduleRuntime.modules.agentChat;
   const state = core.state;
@@ -78,24 +77,20 @@ export async function checkLocalizedAgent({ core, i18n, check }) {
   toast().hidden = true;
   assertBindings(root);
 
-  // Draft cards, file approvals and HTML outputs wrap literal agent content.
+  // Draft cards and HTML outputs wrap literal agent content.
   const host = document.createElement('div');
   host.innerHTML = renderDraftCards({}, 'i18n-draft', {
     safeText, notebookDraftAdapter: null,
     protocolReviewAdapter: { collectReviewProtocols: () => [{ name: '', materials: [], steps: [] }] }
-  }) + renderFileChangePreview({ id: 'file-1', change: { id: 'change-1', action: 'move', path: 'dir/a <&>.txt', destination: 'dir/b.txt',
-    location_id: 'workspace', preview: { count: 3 } } }, safeText)
-    + renderAgentHtml({ html_artifacts: [{ type: 'html', id: 'a'.repeat(64), title: 'Plot <&>', html: '<p>x</p>' }] }, safeText);
+  }) + renderAgentHtml({ html_artifacts: [{ type: 'html', id: 'a'.repeat(64), title: 'Plot <&>', html: '<p>x</p>' }] }, safeText);
   document.body.append(host);
   check(host.textContent.includes('Borrador de protocolo') && host.textContent.includes('Protocolo · Requiere revisión')
     && host.textContent.includes('No se indican materiales.') && host.textContent.includes('Añadir a protocolos')
-    && host.textContent.includes('Mover') && host.textContent.includes('A dir/b.txt') && host.textContent.includes('3 elementos')
-    && host.textContent.includes('Permitir para la carpeta') && host.textContent.includes('Resultado interactivo')
-    && host.textContent.includes('Plot <&>') && host.textContent.includes('dir/a <&>.txt') && !host.querySelector('img'),
-  'Draft, file-change and HTML cards translate chrome around literal content');
+    && host.textContent.includes('Resultado interactivo') && host.textContent.includes('Plot <&>') && !host.querySelector('img'),
+  'Draft and HTML cards translate chrome around literal content');
   i18n.setLocale('en');
-  check(host.textContent.includes('Protocol draft') && host.textContent.includes('Protocol · Review required') && host.textContent.includes('Allow once'),
-    'Draft and file cards return to their original English');
+  check(host.textContent.includes('Protocol draft') && host.textContent.includes('Protocol · Review required') && host.textContent.includes('Interactive output'),
+    'Draft and HTML cards return to their original English');
   host.remove(); i18n.setLocale('es');
 
   // Shared rail: toggle, quick prompts (labels translate, prompts stay English).

@@ -1,5 +1,6 @@
 'use strict';
 
+const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 
 // chat_log/index.json is read-modify-written by two independent modules (the chat-log
@@ -20,8 +21,10 @@ function withFileLock(filePath, task) {
 
 async function writeFileAtomic(runtimeFs, filePath, content) {
   // Independent saves can enter during the same millisecond. Each writer must
-  // own its temporary file through rename and failure cleanup.
-  const temporaryPath = `${filePath}.${process.pid}.${randomUUID()}.tmp`;
+  // own its temporary file through rename and failure cleanup. The name is
+  // short and independent of the target's, which may already be near the
+  // 255-character limit; folder sync skips the .hikari-tmp- prefix.
+  const temporaryPath = path.join(path.dirname(filePath), `.hikari-tmp-${randomUUID()}`);
   try {
     await runtimeFs.writeFile(temporaryPath, content, 'utf8');
     await runtimeFs.rename(temporaryPath, filePath);

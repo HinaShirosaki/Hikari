@@ -9,7 +9,6 @@ import { messageSpan } from '../../lib/i18n/markup.js';
 import { setTranslatedText, setTranslatedAttribute } from '../../lib/i18n/dom.js';
 import { toolsEnglish } from './locales/en.js';
 import { showTransientNotice } from '../../lib/notify.js';
-import { escapeHtml } from '../../lib/html.js';
 
 i18n.registerMessages('en', 'tools', toolsEnglish);
 i18n.registerMessages('es', 'tools', toolsSpanish);
@@ -35,8 +34,6 @@ export function bindToolMessage(element, message) {
     statusPresentation.setOwnedText(element, toolDisplayText(message));
   }
 }
-export const toolStatusMarkup = message => message?.i18nKey
-  ? messageSpan(message.i18nKey, message.i18nParams) : escapeHtml(toolDisplayText(message));
 export function toolNotice(message, options) {
   message = statusPresentation.owned(message);
   showTransientNotice(toolDisplayText(message), { ...options, ...(message?.i18nKey ? message : {}) });

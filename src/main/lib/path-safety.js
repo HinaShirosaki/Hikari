@@ -25,6 +25,16 @@ function ensureRelativePathWithinRoot(rootPath, relativePath, errorMessage = 'Re
   return ensurePathWithinRoot(rootPath, path.resolve(rootPath, relativePath), errorMessage);
 }
 
+// path.resolve('') is the process's working folder, so an empty or relative
+// storage path would quietly write there. Storage roots are always absolute.
+function resolveStorageRoot(storagePath) {
+  const value = String(storagePath || '').trim();
+  if (!path.isAbsolute(value)) {
+    throw new Error('Missing storage path.');
+  }
+  return path.resolve(value);
+}
+
 function isFilesystemRoot(candidatePath = '') {
   const value = String(candidatePath || '').trim();
   if (!value) {
@@ -65,5 +75,6 @@ module.exports = {
   isFilesystemRoot,
   isPathInside,
   pathExists,
-  pathExistsQuietly
+  pathExistsQuietly,
+  resolveStorageRoot
 };

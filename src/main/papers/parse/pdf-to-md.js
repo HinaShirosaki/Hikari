@@ -1,7 +1,5 @@
 'use strict';
 
-const fsPromises = require('node:fs/promises');
-const path = require('node:path');
 const { isMarkdownTableLine } = require('./pdf-text-layout.js');
 const { asArray, ensureObject } = require('../../lib/normalize.js');
 const { extractDoiFromText, normalizeDoi } = require('../store/paper-knowledge-paths.js');
@@ -306,14 +304,6 @@ function buildMetadataLines(metadata = {}, extraction = {}) {
   return lines;
 }
 
-function buildFiguresMarkdown(figures = [], { figuresRelativeDir = 'figures' } = {}) {
-  const rows = asArray(figures)
-    .map((figure) => normalizeFigureEntry(figure, figuresRelativeDir))
-    .filter(Boolean)
-    .map((entry) => `- ${figureMarkdownLine(entry)}`);
-  return rows.join('\n');
-}
-
 function buildPdfMarkdownFromExtraction({
   metadata = {},
   extraction = {},
@@ -382,70 +372,10 @@ function buildPdfMarkdownFromExtraction({
   return parts.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-async function transformPdfToMarkdown({
-  pdfTextExtractionRuntime,
-  pdfInput = {},
-  outputPath = '',
-  extractedTextPath = '',
-  metadata = {},
-  now = () => new Date().toISOString()
-} = {}) {
-  if (!pdfTextExtractionRuntime || typeof pdfTextExtractionRuntime.extractText !== 'function') {
-    return {
-      ok: false,
-      status: 'error',
-      error: 'PDF-to-Markdown conversion requires pdfTextExtractionRuntime.extractText.'
-    };
-  }
-  const extraction = await pdfTextExtractionRuntime.extractText({
-    ...ensureObject(pdfInput),
-    action: 'extract',
-    include_pages: true,
-    include_sections: true
-  });
-  if (extraction?.ok !== true) {
-    return {
-      ok: false,
-      status: 'error',
-      error: cleanText(extraction?.error, 1200) || 'PDF text extraction failed.',
-      extraction
-    };
-  }
-
-  const extractedText = buildExtractedTextFile(extraction);
-  const markdown = buildPdfMarkdownFromExtraction({
-    metadata,
-    extraction,
-    extractedText,
-    sourcePdfPath: pdfInput.file_path || pdfInput.filePath || pdfInput.path || '',
-    sourcePdfRelativePath: metadata.source_pdf_relative_path || metadata.sourcePdfRelativePath || '',
-    transformedAt: now()
-  });
-  if (outputPath) {
-    await fsPromises.mkdir(path.dirname(outputPath), { recursive: true });
-    await fsPromises.writeFile(outputPath, `${markdown}\n`, 'utf8');
-  }
-  if (extractedTextPath) {
-    await fsPromises.mkdir(path.dirname(extractedTextPath), { recursive: true });
-    await fsPromises.writeFile(extractedTextPath, extractedText, 'utf8');
-  }
-  return {
-    ok: true,
-    status: 'ready',
-    format: PDF_TO_MD_FORMAT,
-    markdown,
-    output_path: outputPath,
-    extracted_text_path: extractedTextPath,
-    extraction
-  };
-}
-
 module.exports = {
   PDF_TO_MD_FORMAT,
   buildExtractedTextFile,
-  buildFiguresMarkdown,
   buildPdfMarkdownFromExtraction,
   formatMarkdownBodyText,
-  normalizePdfMarkdownMetadata,
-  transformPdfToMarkdown
+  normalizePdfMarkdownMetadata
 };

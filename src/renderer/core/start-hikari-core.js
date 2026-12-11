@@ -30,6 +30,7 @@ import { createStorageImportController } from '../app/storage-import.js';
 import { createStorageSetup } from '../app/storage-setup.js';
 import { installPlugins, loadPluginIcons } from '../app/plugin-loader.js';
 import { createPluginBridge } from '../app/plugin-bridge.js';
+import { installPluginCreation } from '../app/plugin-creation.js';
 import { installChemicalServerSync } from '../app/chemical-server-sync.js';
 import { installProjectServerSync } from '../app/project-server-sync.js';
 import { isServerProjectTemporary, maySaveServerProject, setServerProjectContext } from '../lib/server-project-context.js';
@@ -148,6 +149,9 @@ export function startHikariCore({
     const result = await pluginBridge.requestCanvas(request);
     windowObject.hikariApi?.respondToPluginCanvasRequest?.({ id: request.id, result });
   });
+  installPluginCreation({ api: windowObject.hikariApi, state,
+    persist: () => persist({ owner: '', external: true }),
+    onChanged: () => moduleRuntime?.modules?.settings?.renderForms?.() });
   // Service plugins register their converters here; the sequence viewer (and
   // any future consumer) reaches them through the module runtime below.
   const pluginServices = createPluginServiceRegistry({ windowObject });

@@ -17,7 +17,6 @@ export class FormulaError extends Error {
   }
 }
 
-const WELL_PATTERN = /^[A-Za-z]+\d+$/;
 const TABLE_PATTERN = /^Table\d+$/i;
 
 function mean(values) {
@@ -74,11 +73,6 @@ const SCALARS = Object.freeze({
     const factor = 10 ** (Number.isFinite(digits) ? Math.trunc(digits) : 0);
     return Math.round(x * factor) / factor;
   }]
-});
-
-export const FORMULA_FUNCTIONS = Object.freeze({
-  aggregates: Object.keys(AGGREGATES),
-  scalars: Object.keys(SCALARS)
 });
 
 /* -------------------------------------------------------------- tokenizer */
@@ -389,6 +383,3 @@ export function compileFormula(input) {
   }
 }
 
-export function isWellToken(name) {
-  return WELL_PATTERN.test(String(name || ''));
-}

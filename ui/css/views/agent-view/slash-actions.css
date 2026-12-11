@@ -1,0 +1,60 @@
+.agent-composer-toolbar .agent-slash-action-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.25rem;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: .5rem;
+  color: var(--theme-text-muted);
+  background: transparent;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.agent-composer-toolbar .agent-slash-action-btn:is(:hover, [aria-expanded="true"]) {
+  color: var(--theme-text);
+  background: var(--theme-fill);
+}
+
+.agent-slash-menu {
+  position: fixed;
+  inset: auto;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  margin: 0;
+  padding: .3rem;
+  overflow: hidden;
+  border: 1px solid var(--hikari-menu-border);
+  border-radius: var(--hikari-context-menu-radius);
+  background: var(--hikari-menu-surface);
+  color: var(--theme-text);
+  box-shadow: var(--hikari-context-menu-shadow);
+  font-family: inherit;
+  text-align: left;
+}
+
+.agent-slash-menu[hidden] { display: none; }
+.agent-slash-menu::backdrop { background: transparent; pointer-events: none; }
+.agent-slash-menu-heading { display: flex; justify-content: space-between; gap: .5rem; padding: .5rem .6rem; font-size: var(--text-sm); font-weight: 600; }
+.agent-slash-menu-heading small { color: var(--theme-text-muted); font-size: var(--text-xs); font-weight: 400; }
+.agent-slash-menu-options { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.agent-slash-option {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .45rem .6rem;
+  border-radius: var(--hikari-context-item-radius);
+  cursor: pointer;
+}
+.agent-slash-option[aria-selected="true"] { background: var(--hikari-menu-hover); }
+.agent-slash-option > .agent-chat-icon { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; color: var(--theme-text-muted); }
+.agent-slash-option-copy { display: grid; flex: 1; min-width: 0; gap: .15rem; }
+.agent-slash-option-copy > span { font-size: var(--text-sm); font-weight: 500; }
+.agent-slash-option-copy small { color: var(--theme-text-muted); font-size: var(--text-xs); line-height: 1.4; }
+.agent-slash-option code { margin-left: auto; max-width: 38%; overflow: hidden; text-overflow: ellipsis; color: var(--theme-text-muted); font-size: var(--text-xs); white-space: nowrap; }
+.agent-slash-menu-hint { margin-top: .25rem; padding: .45rem .6rem; border-top: 1px solid var(--hikari-menu-separator); color: var(--theme-text-muted); font-size: var(--text-xs); }
+.agent-slash-menu-empty { padding: .7rem .6rem; margin: 0; color: var(--theme-text-muted); font-size: var(--text-sm); }

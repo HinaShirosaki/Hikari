@@ -1,6 +1,7 @@
 import { createPresentation } from "../../lib/i18n/presentation.js";
 import "./localization.js";
 const i18nUi = createPresentation("samples");
+import { getBoxCategory } from '../../lib/inventory-containers.js';
 import { sampleAttributes, sampleContainerType, sampleContainerTypeMessage, sampleMessage, sampleText } from './localization.js';
 import {
   renderFolderTreeLeaf,
@@ -54,6 +55,7 @@ export function installSectionNavigation(ctx) {
     const sampleCount = helpers.getContainerSampleCount(section, container.id);
     const glyphType = getContainerGlyphType(container);
     const typeMessage = sampleContainerType(container);
+    const category = getBoxCategory(container);
     return renderFolderTreeLeaf({
       active: Boolean(isActive),
       wrapperClass: 'inventory-container-tree-node',
@@ -70,7 +72,7 @@ export function installSectionNavigation(ctx) {
           <span class="inventory-container-glyph inventory-container-glyph-${safeText(glyphType)}" aria-hidden="true"></span>
           <span class="inventory-container-copy">
             <span class="inventory-container-name">${safeText(container.name)}</span>
-            <span class="inventory-container-type">${sampleContainerTypeMessage(container)}</span>
+            <span class="inventory-container-type">${category ? safeText(category) : sampleContainerTypeMessage(container)}</span>
           </span>
           <span class="inventory-container-count">${safeText(String(sampleCount))}</span>
       `

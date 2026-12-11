@@ -106,10 +106,8 @@ function createAgentMcpHostToolRunner(options = {}) {
   };
 }
 
-const createCodexMcpHostToolRunner = createAgentMcpHostToolRunner;
 
 module.exports = {
   createAgentMcpHostToolRunner,
-  createCodexMcpHostToolRunner,
   resolveAgentMcpEndpointUrl
 };

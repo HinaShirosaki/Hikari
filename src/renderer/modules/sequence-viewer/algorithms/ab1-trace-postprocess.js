@@ -451,14 +451,3 @@ export function postProcessAb1Trace(trace, quality = '', options = {}) {
   };
 }
 
-export const __internal__ = {
-  rollingMinimum,
-  movingAverage,
-  subtractBaseline,
-  reduceCrossTalk,
-  normalizeChannel,
-  savitzkyGolaySmooth,
-  refinePositions,
-  trimByMottAlgorithm,
-  percentile
-};

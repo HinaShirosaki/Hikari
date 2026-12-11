@@ -5,7 +5,7 @@ import { chemicalsJapanese } from './locales/ja.js';
 import { createPresentation } from '../../lib/i18n/presentation.js';
 const statusPresentation = createPresentation('chemicals');
 import { i18n } from '../../lib/i18n/index.js';
-import { messageSpan, messageAttributes } from '../../lib/i18n/markup.js';
+import { messageSpan } from '../../lib/i18n/markup.js';
 import { setTranslatedText } from '../../lib/i18n/dom.js';
 import { showTransientNotice } from '../../lib/notify.js';
 import { chemicalsEnglish } from './locales/en.js';
@@ -17,9 +17,6 @@ i18n.registerMessages('zh-Hant', 'chemicals', chemicalsTraditionalChinese);
 i18n.registerMessages('ja', 'chemicals', chemicalsJapanese);
 export const chemicalText = i18n.scope('chemicals');
 export const chemicalMessage = (key, params) => messageSpan(`chemicals.${key}`, params);
-export const chemicalAttributes = (bindings, params) => messageAttributes(
-  Object.fromEntries(Object.entries(bindings).map(([attribute, key]) => [attribute, `chemicals.${key}`])), params
-);
 export const setChemicalText = (element, key, params) => setTranslatedText(element, `chemicals.${key}`, params);
 export const chemicalUi = (key, params = {}) => ({ i18nKey: `chemicals.${key}`, i18nParams: params });
 export const chemicalDisplayText = message => message?.i18nKey

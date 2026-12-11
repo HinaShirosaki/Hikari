@@ -18,6 +18,7 @@ export function bindAgentChatEvents({
   attachmentsController,
   payloadBuilder,
   requestController,
+  slashActions,
   historyController,
   captureImageAttachment,
   onPlotlyGraphArtifact = () => {}
@@ -46,7 +47,12 @@ export function bindAgentChatEvents({
     render();
   });
 
+  dom.sendBtn.addEventListener('pointerdown', (event) => {
+    if (slashActions?.isOpen()) event.preventDefault();
+  });
   dom.sendBtn.addEventListener('click', () => {
+    if (slashActions?.selectActive()) return;
+    slashActions?.close();
     void requestController.sendMessage();
   });
 
@@ -116,6 +122,7 @@ export function bindAgentChatEvents({
   });
 
   dom.input.addEventListener('keydown', (event) => {
+    if (event.isComposing || event.keyCode === 229 || slashActions?.handleKeydown(event)) return;
     if (event.key !== 'Enter' || event.shiftKey) {
       return;
     }

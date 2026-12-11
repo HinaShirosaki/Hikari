@@ -35,6 +35,20 @@ function createClientStore(root) {
     return { id, token };
   }
   return {
+    setup: ({ id, name }) => withAdminLock(root, async () => {
+      let value;
+      try { value = await load(); }
+      catch (error) { if (error.code !== 'ENOENT') throw error; value = { version: 1, clients: [] }; }
+      // An upgrade must not create an administrator or change existing access.
+      if (!id && value.clients.length) return { created: false };
+      id = id || 'admin';
+      if (value.clients.some(client => client.id === id)) return { id, created: false };
+      await fs.mkdir(path.join(root, 'clients'), { recursive: true, mode: 0o700 });
+      const credential = await add(value, id, name || 'Server administrator');
+      value.clients.at(-1).permissions = ['members:manage'];
+      await atomicJson(config, value);
+      return { ...credential, created: true };
+    }),
     permission: (id, permission, allowed) => update(value => {
       if (!PERMISSIONS.includes(permission)) throw new Error(`Unknown permission. Use ${PERMISSIONS.join(' or ')}.`);
       const client = value.clients.find(client => client.id === clientId(id));

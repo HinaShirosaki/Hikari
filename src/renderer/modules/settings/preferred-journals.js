@@ -2,7 +2,7 @@ import { createPresentation } from "../../lib/i18n/presentation.js";
 import "./localization.js";
 const i18nUi = createPresentation("settings");
 import { settingsMessage, settingsAttributes } from './localization.js';
-import { escapeHtml } from './html.js';
+import { escapeHtml } from '../../lib/html.js';
 import { normalizePreferredJournalList } from '../../lib/preferred-journals.js';
 
 // The preferred-journal list in Settings: render, add, edit in place, delete.

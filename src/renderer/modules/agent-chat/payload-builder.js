@@ -1,6 +1,7 @@
 import { asArray, trimText } from './shared.js';
 import { buildMessagePayloadText } from './composer-attachments.js';
 import { normalizeAssayContextTable } from '../../../shared/assay-agent-context.mjs';
+import { expandSlashAction } from './slash-actions.js';
 
 export function createAgentPayloadBuilder({
   state,
@@ -150,7 +151,7 @@ export function createAgentPayloadBuilder({
   }
 
   function getDraftRequest() {
-    const rawMessageText = trimText(input.value, 3000);
+    const rawMessageText = trimText(expandSlashAction(input.value, state), 3000);
     const attachments = getComposerAttachments();
     const messageText = buildMessagePayloadText(rawMessageText, attachments);
     return {

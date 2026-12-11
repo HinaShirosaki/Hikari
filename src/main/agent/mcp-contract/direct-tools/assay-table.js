@@ -72,6 +72,5 @@ async function callAssayTable(input = {}, context = {}, deps = {}) {
 
 module.exports = {
   ASSAY_TABLE_MCP_TOOL,
-  callAssayTable,
-  resolveAssayTablePayload: resolveDirectToolPayload
+  callAssayTable
 };

@@ -62,17 +62,6 @@ function resolveRuntimeOptions(options = {}) {
   };
 }
 
-function splitIntoChunks(records, chunkCount) {
-  const items = Array.isArray(records) ? records : [];
-  const desiredChunks = Math.max(1, Math.min(items.length || 1, chunkCount || 1));
-  const chunkSize = Math.ceil(items.length / desiredChunks);
-  const chunks = [];
-  for (let index = 0; index < items.length; index += chunkSize) {
-    chunks.push(items.slice(index, index + chunkSize));
-  }
-  return chunks;
-}
-
 function sortMatches(matches) {
   return [...matches].sort((left, right) => {
     if (left.recordIndex !== right.recordIndex) {
@@ -129,6 +118,5 @@ module.exports = {
   buildEmptyAnnotationResult,
   finalizeAnnotationResult,
   prepareDatabaseRecords,
-  resolveRuntimeOptions,
-  splitIntoChunks
+  resolveRuntimeOptions
 };

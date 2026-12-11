@@ -8,7 +8,6 @@ const block = (kind, key, body) => {
   const content = body.trimEnd();
   return `<!-- hikari-${kind}:${key} -->\n${content ? `${content}\n` : ''}\n<!-- /hikari-${kind}:${key} -->\n\n`;
 };
-const fieldBlock = (key, title, body, level = 2) => block('field', key, `${'#'.repeat(level)} ${title}\n\n${body}`);
 const derivedBlock = (key, body) => block('derived', key, body);
 
 function blocks(source, kind = 'field') {
@@ -216,4 +215,4 @@ function preserveDocument(previous, rendered) {
   return result;
 }
 
-export { DOCUMENT_VERSION, block, blocks, createMarkdownRevision, derivedBlock, documentMarker, fieldBlock, fieldsForRecord, mergeDocumentRecord, preserveDocument, readDocumentRecord, validateDocument };
+export { DOCUMENT_VERSION, block, blocks, createMarkdownRevision, derivedBlock, documentMarker, fieldsForRecord, mergeDocumentRecord, preserveDocument, readDocumentRecord, validateDocument };

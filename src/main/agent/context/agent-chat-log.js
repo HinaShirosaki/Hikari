@@ -10,6 +10,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { asArray, cloneJson } = require('../../lib/normalize.js');
 const { withFileLock, writeFileAtomic, parseJsonSalvagingTornTail } = require('../../lib/shared-json-file.js');
+const { resolveStorageRoot } = require('../../lib/path-safety.js');
 const {
   CHAT_LOG_FOLDER_NAME,
   CHAT_LOG_INDEX_FILE_NAME,
@@ -98,10 +99,7 @@ function createAgentChatLogRuntime(deps = {}) {
 
   // Resolve the base storage path plus the chat-log folder and index file locations.
   function resolvePaths(storagePath) {
-    const resolvedStoragePath = runtimePath.resolve(cleanText(storagePath));
-    if (!resolvedStoragePath) {
-      throw new Error('Missing storage path.');
-    }
+    const resolvedStoragePath = resolveStorageRoot(cleanText(storagePath));
     const chatLogPath = runtimePath.join(resolvedStoragePath, CHAT_LOG_FOLDER_NAME);
     return {
       storagePath: resolvedStoragePath,

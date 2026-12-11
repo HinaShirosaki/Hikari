@@ -46,18 +46,6 @@ export function blotSizePercent(placement, image) {
   return FIGURE_WIDTH * (GUIDE_RIGHT - GUIDE_LEFT) / (image.width * (placement.last - placement.first) / 100) * 100;
 }
 
-// Resize around the image's horizontal center. Both axes use this same scale;
-// the source image and its crop are unchanged.
-export function resizeBlotPlacement(placement, image, sizePercent) {
-  validatePlacement(placement);
-  if (!Number.isFinite(sizePercent) || sizePercent <= 0) throw new Error('Enter a positive gel size.');
-  const factor = sizePercent / blotSizePercent(placement, image);
-  return validatePlacement({ ...placement,
-    first: 50 + (placement.first - 50) / factor,
-    last: 50 + (placement.last - 50) / factor
-  });
-}
-
 // A preview drag, in figure units, turned back into lane anchors and crop:
 // "move" slides the blot, "left"/"right" stretch it with the other side fixed,
 // "top"/"bottom" crop it. Same transform as buildBlotFigurePlan, inverted.

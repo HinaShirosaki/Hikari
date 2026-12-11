@@ -760,7 +760,7 @@ module.exports = function registerStorageAndImportContractsStorageBundleHydratio
           inventory: {
             '-20 Degree': [
               { id: 'plate-1', name: 'Primer plate', type: 'plate96', wells: plateWells },
-              { id: 'box-1', name: 'Box 1', type: 'box81', wells: Array.from({ length: 81 }, () => '') }
+              { id: 'box-1', name: 'Box 1', type: 'box81', category: 'Reference stocks', wells: Array.from({ length: 81 }, () => '') }
             ],
             'Room Temp': [{ id: 'tube-1', name: 'Buffer tube', type: 'single', wells: [], singleContent: '' }]
           },
@@ -778,6 +778,8 @@ module.exports = function registerStorageAndImportContractsStorageBundleHydratio
         assert.equal(plateFile.wellCount, 96);
         assert.deepEqual(plateFile.wells.map((well) => well.index), [0, 5], 'only the filled well and the legacy-text well are recorded');
         assert.deepEqual(plateFile.wells[0].samples.map((sample) => sample.id), ['s-a1', 's-a1b']);
+        const boxFile = JSON.parse(await fsPromises.readFile(path.join(tempDir, 'Samples', '-20_Degree', 'Box_1__box-1.json'), 'utf8'));
+        assert.equal(boxFile.container.category, 'Reference stocks');
         const tubeFile = JSON.parse(await fsPromises.readFile(path.join(tempDir, 'Samples', 'Room_Temp', 'Buffer_tube__tube-1.json'), 'utf8'));
         assert.deepEqual([tubeFile.wells, tubeFile.samples.map((sample) => sample.id)], [[], ['s-tube']]);
         const unplaced = JSON.parse(await fsPromises.readFile(path.join(tempDir, 'Samples', 'unplaced.json'), 'utf8'));
@@ -786,6 +788,7 @@ module.exports = function registerStorageAndImportContractsStorageBundleHydratio
         let imported = await bundleHelpers.importStorageRoot({ storagePath: tempDir });
         const plate = imported.statePatch.inventory['-20 Degree'][0];
         assert.deepEqual(imported.statePatch.inventory['-20 Degree'].map((container) => container.id), ['plate-1', 'box-1'], 'container order survives');
+        assert.equal(imported.statePatch.inventory['-20 Degree'][1].category, 'Reference stocks');
         assert.equal(plate.wells.length, 96);
         assert.deepEqual(plate.wells[5], { name: 'A6', content: 'legacy note' });
         assert.deepEqual(imported.statePatch.samples.map((sample) => sample.id).sort(), ['s-a1', 's-a1b', 's-loose', 's-tube']);

@@ -40,6 +40,7 @@ const {
   buildPythonSandboxHelperModule,
   readPythonSandboxRenderOutputs
 } = require('./helper-module.js');
+const { resolveCodexRuntimeInvocation } = require('../../lib/codex-cli-provider/runtime-gateway.js');
 
 const execFileAsync = promisify(execFile);
 
@@ -96,6 +97,52 @@ async function resolvePythonExecutable(explicit = '', preferred = '') {
   }
 
   throw new Error('Python executable was not found. Set HIKARI_AGENT_PYTHON_EXECUTABLE or install python3.');
+}
+
+// The run folder is only a working directory: the code runs with the user's
+// rights. A system sandbox confines its writes, and its child processes', to
+// the run folder and temp; reads and the network are unchanged.
+// - macOS: seatbelt. sandbox-exec replaces itself with Python, so the timeout
+//   and abort kills still reach the interpreter.
+// - Windows: Codex's restricted-token sandbox (`codex sandbox`). It needs no
+//   admin rights or machine-wide setup and keeps its state in CODEX_HOME.
+//   Without Codex the run is refused, never run unconfined.
+async function confinedCommand(pythonExecutable, entryPath, sandboxDir, platform = process.platform, env = process.env) {
+  if (platform === 'win32') {
+    let codex;
+    try {
+      codex = resolveCodexRuntimeInvocation(env);
+    } catch (error) {
+      throw new Error(`Python runs on Windows are sandboxed by Codex. ${error.message}`);
+    }
+    const codexHome = env.HIKARI_CODEX_HOME || path.join(os.tmpdir(), 'hikari-codex-sandbox');
+    await fs.mkdir(codexHome, { recursive: true });
+    return {
+      command: codex.command,
+      args: [...codex.argsPrefix, 'sandbox', '-P', ':workspace', '-C', sandboxDir, '--', pythonExecutable, entryPath],
+      env: { CODEX_HOME: codexHome }
+    };
+  }
+  if (platform !== 'darwin') {
+    // ponytail: other systems are unsupported and run unconfined.
+    return { command: pythonExecutable, args: [entryPath], env: {} };
+  }
+  // Seatbelt matches resolved paths (/var/folders is /private/var/folders).
+  const writable = await Promise.all([sandboxDir, os.tmpdir(), '/tmp'].map((dir) => fs.realpath(dir)));
+  const profile = '(version 1)(allow default)(deny file-write*)'
+    + `(allow file-write* ${writable.map((dir) => `(subpath ${JSON.stringify(dir)})`).join(' ')} (literal "/dev/null"))`;
+  return { command: '/usr/bin/sandbox-exec', args: ['-p', profile, pythonExecutable, entryPath], env: {} };
+}
+
+// Windows has no signals: TerminateProcess ends only the process it is given,
+// and an npm-installed Codex runs codex.exe, and so Python, under node.
+function stopChild(child, signal) {
+  if (process.platform === 'win32' && child.pid) {
+    spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
+      .on('error', () => child.kill());
+    return;
+  }
+  child.kill(signal);
 }
 
 async function runPythonSandbox(input, options = {}) {
@@ -191,11 +238,13 @@ async function runPythonSandbox(input, options = {}) {
     let aborted = false;
     let abortReason = null;
 
+    const command = await confinedCommand(pythonExecutable, entryPath, sandboxDir);
     const startedAtMs = Date.now();
-    const child = spawn(pythonExecutable, [entryPath], {
+    const child = spawn(command.command, command.args, {
       cwd: sandboxDir,
       env: {
         ...process.env,
+        ...command.env,
         HIKARI_SANDBOX_ROOT: sandboxDir,
         HIKARI_SANDBOX_OUTPUT_PATH: renderOutputPath
       },
@@ -267,14 +316,14 @@ async function runPythonSandbox(input, options = {}) {
       timeoutHandle = setTimeout(() => {
         timedOut = true;
         try {
-          child.kill('SIGTERM');
+          stopChild(child, 'SIGTERM');
         } catch {
           // ignore kill errors
         }
         killHandle = setTimeout(() => {
           if (isProcessAlive(processId)) {
             try {
-              child.kill('SIGKILL');
+              stopChild(child, 'SIGKILL');
             } catch {
               // ignore force-kill errors
             }
@@ -290,14 +339,14 @@ async function runPythonSandbox(input, options = {}) {
         aborted = true;
         abortReason = createAgentRequestAbortError(abortSignal?.reason || 'Agent request stopped.');
         try {
-          child.kill('SIGTERM');
+          stopChild(child, 'SIGTERM');
         } catch {
           // Ignore abort kill failures during shutdown.
         }
         abortKillHandle = setTimeout(() => {
           if (isProcessAlive(processId)) {
             try {
-              child.kill('SIGKILL');
+              stopChild(child, 'SIGKILL');
             } catch {
               // Ignore force-kill failures after abort.
             }
@@ -467,6 +516,7 @@ async function runPythonSandbox(input, options = {}) {
 }
 
 module.exports = {
+  confinedCommand,
   developerToolsMissing,
   platformPythonCandidates,
   resolvePythonExecutable,

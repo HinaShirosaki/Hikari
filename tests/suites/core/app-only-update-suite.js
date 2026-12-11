@@ -157,6 +157,8 @@ module.exports = function registerAppOnlyUpdateSuite(context = {}) {
     assert.deepEqual(install.args.slice(0, 2), ['install', '@hinashirosaki/hikari@1.2.0']);
     for (const flag of ['--omit=dev', '--ignore-scripts']) assert.ok(install.args.includes(flag));
     assert.ok(install.options.env.PATH.startsWith('/opt/homebrew/bin:'));
+    // npm downloads into this update's temp folder, never the user's ~/.npm.
+    assert.match(path.basename(path.dirname(install.options.env.npm_config_cache)), /^hikari-update-/);
     assert.equal(buildUi.command, '/opt/homebrew/bin/node');
     assert.equal(buildUi.options.cwd, path.join(codeRoot, path.basename(install.options.cwd), 'node_modules', '@hinashirosaki', 'hikari'));
 
@@ -187,10 +189,13 @@ module.exports = function registerAppOnlyUpdateSuite(context = {}) {
     }
   });
 
-  test('app-only update: after startup, copies not newer than the running code are removed, but never the running one', async () => {
+  test('app-only update: after startup, copies not newer than the running code and old update folders are removed, but never the running one', async () => {
     const root = makeTempDir('hikari-app-code-prune-');
     const codeRoot = path.join(root, 'app-code');
     for (const version of ['1.1.0', '1.2.0', '1.3.0']) writeCopy(codeRoot, version);
+    // getPath() is root for temp too: a full update's leftover build and an unrelated folder.
+    fs.mkdirSync(path.join(root, 'hikari-update-AbC123', 'hikari-out'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'unrelated'));
     const updater = createNpmUpdaterService({
       app: { isPackaged: true, getVersion: () => '1.2.0', getPath: () => root },
       fetchImpl: async () => ({ ok: true, json: async () => ({ 'dist-tags': { latest: '1.2.0' }, versions: { '1.2.0': { version: '1.2.0' } } }) }),
@@ -198,10 +203,11 @@ module.exports = function registerAppOnlyUpdateSuite(context = {}) {
       getLoadedAppCode: () => ({ version: '1.2.0', dir: path.join(codeRoot, '1.2.0') })
     });
     updater.start();
-    for (let i = 0; i < 50 && fs.existsSync(path.join(codeRoot, '1.1.0')); i++) {
+    for (let i = 0; i < 50 && (fs.existsSync(path.join(codeRoot, '1.1.0')) || fs.existsSync(path.join(root, 'hikari-update-AbC123'))); i++) {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     assert.deepEqual(fs.readdirSync(codeRoot).sort(), ['1.2.0', '1.3.0']);
+    assert.deepEqual(fs.readdirSync(root).sort(), ['app-code', 'unrelated']);
     updater.stop();
   });
 };

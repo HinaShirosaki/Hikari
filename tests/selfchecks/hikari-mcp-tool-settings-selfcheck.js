@@ -197,6 +197,9 @@ async function run() {
   assert.equal(visibleNames.includes('sample_lookup'), false);
   assert.equal(visibleNames.includes('paper_download'), false);
   assert.equal(visibleNames.includes('chemical_lookup'), true);
+  // An opt-out saved before the inventory_lookup -> sample_lookup rename still applies.
+  const legacyNames = getDirectMcpToolDefinitions(contextWithDisabled('inventory_lookup')).map((tool) => tool.name);
+  assert.equal(legacyNames.includes('sample_lookup'), false, 'a saved inventory_lookup opt-out keeps Sample lookup off');
 
   let runToolCalls = 0;
   const gateway = createAgentMcpGateway({

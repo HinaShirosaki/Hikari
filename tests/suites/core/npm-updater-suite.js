@@ -82,6 +82,10 @@ module.exports = function registerNpmUpdaterSuite(context = {}) {
     assert.equal(build.command, '/opt/homebrew/bin/npx');
     assert.deepEqual(build.args, ['--yes', '@hinashirosaki/hikari@1.0.3']);
     assert.ok(build.options.env.PATH.startsWith('/opt/homebrew/bin:'));
+    // The build's npm and Electron downloads stay in its own temp folder.
+    assert.equal(build.options.env.npm_config_cache, path.join(build.options.cwd, 'npm-cache'));
+    assert.equal(build.options.env.electron_config_cache, path.join(build.options.cwd, 'electron-cache'));
+    assert.match(path.basename(build.options.cwd), /^hikari-update-/);
     assert.equal(calls.relaunch, 1);
     assert.equal(calls.quit, 1);
     assert.equal(fs.readFileSync(path.join(appBundle, 'Contents', 'version'), 'utf8'), '1.0.3');

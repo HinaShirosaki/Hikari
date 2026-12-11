@@ -88,7 +88,9 @@ const PLUGINS = Object.freeze({
   WRITE_FILE: 'plugins:write-file',
   EXPORT_FILE: 'plugins:export-file',
   CANVAS_REQUEST: 'plugins:canvas-request',
-  CANVAS_RESPONSE: 'plugins:canvas-response'
+  CANVAS_RESPONSE: 'plugins:canvas-response',
+  CREATION_REQUEST: 'plugins:creation-request',
+  CREATION_RESPONSE: 'plugins:creation-response'
 });
 
 const PYTHON = Object.freeze({

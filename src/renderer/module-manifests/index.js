@@ -15,32 +15,32 @@ async function loadManifests(entries) {
   return manifests;
 }
 
-export const foundationModuleManifests = await loadManifests([
+const foundationModuleManifests = await loadManifests([
   ['./biology-notebook.js', 'biologyNotebookManifest'],
   ['./protocol.js', 'protocolManifest']
 ]);
 
-export const collaborationModuleManifests = await loadManifests([
+const collaborationModuleManifests = await loadManifests([
   ['./agent-chat.js', 'agentChatManifest'],
   ['./agent-chat-rail.js', 'agentChatRailManifest'],
   ['./workflow.js', 'workflowManagementManifest'],
   ['./papers.js', 'papersManifest']
 ]);
 
-export const inventoryModuleManifests = await loadManifests([
+const inventoryModuleManifests = await loadManifests([
   ['./lab-common-inventory.js', 'labCommonInventoryManifest'],
   ['./personal-inventory.js', 'personalInventoryManifest']
 ]);
 
-export const analysisModuleManifests = await loadManifests([
+const analysisModuleManifests = await loadManifests([
   ['./assay.js', 'assayManifest']
 ]);
 
-export const sequenceModuleManifests = await loadManifests([
+const sequenceModuleManifests = await loadManifests([
   ['./sequence-viewer.js', 'sequenceViewerManifest']
 ]);
 
-export const utilityModuleManifests = await loadManifests([
+const utilityModuleManifests = await loadManifests([
   ['./tool-box.js', 'toolBoxManifest'],
   ['./settings.js', 'settingsManifest'],
   ['./home-dashboard.js', 'homeDashboardManifest']

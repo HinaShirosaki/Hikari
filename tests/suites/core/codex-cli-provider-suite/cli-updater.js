@@ -11,7 +11,7 @@ module.exports = function registerCliUpdater(context = {}) {
   const { resolveCodexBinary } = require('../../../../src/main/lib/codex-cli-provider/cli-discovery');
   const { setCodexCliUpdater } = require('../../../../src/main/lib/codex-cli-provider/cli-maintenance');
   const { requestCodexCliCatalog } = require('../../../../src/main/lib/codex-cli-provider/catalog');
-  const { resolveCodexRelease, downloadCodexRelease } = require('../../../../src/main/lib/codex-cli-provider/cli-update-download');
+  const { resolveCodexRelease, downloadCodexRelease, readCodexVersion } = require('../../../../src/main/lib/codex-cli-provider/cli-update-download');
   const version = '0.159.3';
 
   function fixture() {
@@ -277,6 +277,22 @@ process.stdin.on('data', chunk => {
       const catalog = await requestCodexCliCatalog({ env: { ...f.env, HIKARI_CODEX_CLI: binary, CODEX_HOME: path.join(f.tmp, 'native-home') } });
       assert.equal(catalog.defaultModel, 'gpt-6.1-sol');
       assert.equal(fs.readFileSync(capture, 'utf8'), fs.realpathSync(f.env.HIKARI_CODEX_HOME));
+    } finally { f.clean(); }
+  });
+
+  test('Codex version checks create no ~/.codex: they run in the managed home', async () => {
+    const f = fixture();
+    try {
+      // Like real Codex: every start, --version included, makes CODEX_HOME/tmp (default ~/.codex).
+      const binary = writeCli(path.join(f.tmp, 'external'), version);
+      fs.writeFileSync(binary, fs.readFileSync(binary, 'utf8').replace("if (process.argv",
+        "require('node:fs').mkdirSync(require('node:path').join(process.env.CODEX_HOME || require('node:path').join(process.env.HOME, '.codex'), 'tmp'), { recursive: true });\nif (process.argv"));
+      const home = path.join(f.tmp, 'user-home');
+      const env = { ...f.env, HOME: home };
+      delete env.CODEX_HOME;
+      assert.equal(await readCodexVersion(binary, { env }), version);
+      assert.equal(fs.existsSync(path.join(home, '.codex')), false);
+      assert.equal(fs.existsSync(path.join(f.env.HIKARI_CODEX_HOME, 'tmp')), true);
     } finally { f.clean(); }
   });
 

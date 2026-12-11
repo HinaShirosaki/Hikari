@@ -2,7 +2,7 @@
 
 const { asArray, ensureObject } = require('../../lib/normalize.js');
 const { DEFAULT_FREQUENCY_UNIT, DEFAULT_FREQUENCY_VALUE, DEFAULT_MAX_RESULTS, PAPER_FINDING_RESULT_TYPE, PAPER_FINDING_TASK_TYPE } = require('./paper-finding/constants.js');
-const { cleanText, hasOwn, normalizeFrequencyUnit, normalizeMaxResults, normalizePaperFindingFrequency, normalizePreferredJournals } = require('./paper-finding/frequency-and-project.js');
+const { cleanText, normalizeFrequencyUnit, normalizeMaxResults, normalizePaperFindingFrequency, normalizePreferredJournals } = require('./paper-finding/frequency-and-project.js');
 const { buildPaperFindingPrompt, buildPaperFindingScheduledTaskInput } = require('./paper-finding/task-input.js');
 
 function isPaperFindingTask(task = {}) {
@@ -262,19 +262,6 @@ function buildPaperFindingInputFromTask(task = {}) {
   };
 }
 
-function hasPaperFindingFrequencyInput(input = {}) {
-  const source = ensureObject(input);
-  return [
-    'frequency',
-    'frequency_value',
-    'frequencyValue',
-    'frequency_unit',
-    'frequencyUnit',
-    'interval_minutes',
-    'intervalMinutes'
-  ].some((key) => hasOwn(source, key));
-}
-
 module.exports = {
   DEFAULT_MAX_RESULTS,
   PAPER_FINDING_RESULT_TYPE,
@@ -282,7 +269,6 @@ module.exports = {
   buildPaperFindingInputFromTask,
   buildPaperFindingPrompt,
   buildPaperFindingScheduledTaskInput,
-  hasPaperFindingFrequencyInput,
   isPaperFindingTask,
   normalizePaperFindingFrequency,
   normalizePaperFindingRunResult,

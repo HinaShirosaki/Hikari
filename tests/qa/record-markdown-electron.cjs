@@ -21,7 +21,7 @@ if (!process.versions.electron) {
   const { syncBundleFromSnapshot } = require('../../src/main/storage/storage-sidecars');
   const { hydrateSnapshotFromBundle } = require('../../src/main/storage/storage-hydration');
   const { importStorageRoot } = require('../../src/main/storage/storage-import');
-  const { blocks, block } = require('../../src/main/storage/record-markdown/document-fields');
+  const { blocks, block } = require('../../src/shared/record-markdown/fields.mjs');
   const { createAgentNotebookLookupRuntime } = require('../../src/main/agent/mcp-contract/services/notebook/lookup.js');
   const temp = process.argv[2];
   const storage = path.join(temp, 'storage');

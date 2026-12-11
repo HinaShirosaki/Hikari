@@ -26,7 +26,7 @@ const { hydrateSnapshotFromBundle } = require('../../src/main/storage/storage-hy
 const { syncBundleFromSnapshot } = require('../../src/main/storage/storage-sidecars');
 const { rebuildRecordMarkdown } = require('../../src/main/storage/record-markdown/rebuild');
 const { readRecordDocument, writeRecordDocument } = require('../../src/main/storage/record-markdown/document-storage');
-const { block, blocks } = require('../../src/main/storage/record-markdown/document-fields');
+const { block, blocks } = require('../../src/shared/record-markdown/fields.mjs');
 
 const httpMode = process.argv.includes('--http');
 const cleanText = (value, limit = 20000) => String(value ?? '').trim().slice(0, limit);

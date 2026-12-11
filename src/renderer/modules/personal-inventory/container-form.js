@@ -2,6 +2,7 @@ import { createPresentation } from "../../lib/i18n/presentation.js";
 import "./localization.js";
 const i18nUi = createPresentation("samples");
 import { createDefaultWells, isSupportedContainerType, normalizeCustomGridDimensions } from './constants.js';
+import { isGridBoxContainer } from '../../lib/inventory-containers.js';
 import { sampleText, setSampleAttribute, setSampleText } from './localization.js';
 
 export function installContainerForm(ctx) {
@@ -15,6 +16,8 @@ export function installContainerForm(ctx) {
     addContainerLocationSelect,
     addContainerTypeField,
     addContainerTypeSelect,
+    addBoxCategoryField,
+    addBoxCategoryInput,
     addContainerGridFields,
     addContainerRowsInput,
     addContainerColsInput,
@@ -125,6 +128,13 @@ export function installContainerForm(ctx) {
         input.value = '9';
       }
     });
+    const showCategory = uiState.addItemMode !== 'folder' && isGridBoxContainer(addContainerTypeSelect?.value);
+    if (addBoxCategoryField) {
+      addBoxCategoryField.hidden = !showCategory;
+    }
+    if (addBoxCategoryInput) {
+      addBoxCategoryInput.disabled = !showCategory;
+    }
   }
 
   function resetAddContainerForm(options = {}) {
@@ -195,6 +205,7 @@ export function installContainerForm(ctx) {
     const type = isSupportedContainerType(addContainerTypeSelect?.value)
       ? addContainerTypeSelect.value
       : 'box81';
+    const category = isGridBoxContainer(type) ? addBoxCategoryInput?.value.trim() : '';
     const customGrid = type === 'customGrid'
       ? normalizeCustomGridDimensions(addContainerRowsInput?.value, addContainerColsInput?.value)
       : null;
@@ -204,6 +215,7 @@ export function installContainerForm(ctx) {
     const container = {
       id: createId(),
       name,
+      ...(category ? { category } : {}),
       ...(target?.folder ? { folderId: target.folder.id } : {}),
       ...containerShape,
       wells: createDefaultWells(containerShape),

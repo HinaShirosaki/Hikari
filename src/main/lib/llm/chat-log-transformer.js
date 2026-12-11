@@ -7,6 +7,7 @@ const { withFileLock, writeFileAtomic, parseJsonSalvagingTornTail } = require('.
 const { CHAT_LOG_FOLDER_NAME, CHAT_LOG_INDEX_FILE_NAME, DEFAULT_SCAN_INTERVAL_MS, TRANSFORMED_CHAT_LOG_FOLDER_NAME } = require('./chat-log-transform/constants.js');
 const { defaultCleanText, normalizeIndexPayload, normalizeTransformFileStatus, normalizeTransformState, sanitizeFilePart } = require('./chat-log-transform/normalizing.js');
 const { buildRequestContextMap, normalizeStoragePath, transformTraceRow } = require('./chat-log-transform/prompt-sections.js');
+const { resolveStorageRoot } = require('../path-safety.js');
 
 function createChatLogTransformRuntime(deps = {}) {
   const runtimeFs = deps.fs || fs;
@@ -17,10 +18,7 @@ function createChatLogTransformRuntime(deps = {}) {
     : (() => new Date().toISOString());
 
   function resolvePaths(storagePath) {
-    const resolvedStoragePath = runtimePath.resolve(cleanText(storagePath, 2400));
-    if (!resolvedStoragePath) {
-      throw new Error('Missing storage path.');
-    }
+    const resolvedStoragePath = resolveStorageRoot(cleanText(storagePath, 2400));
     const chatLogPath = runtimePath.join(resolvedStoragePath, CHAT_LOG_FOLDER_NAME);
     const transformedFolderName = TRANSFORMED_CHAT_LOG_FOLDER_NAME;
     return {

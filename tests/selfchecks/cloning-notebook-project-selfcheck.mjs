@@ -9,7 +9,7 @@ import { createSequenceViewerCloningDesignNotebookPage } from '../../src/rendere
 import { createProteinBuilderCloningNotebookPage } from '../../src/renderer/modules/sequence-viewer/protein-builder-cloning-notebook.js';
 import { createEntryListRenderer } from '../../src/renderer/modules/biology-notebook/entry/entry-list-renderer.js';
 import { getSequenceViewerElements } from '../../src/renderer/modules/sequence-viewer/dom.js';
-import { notebookPageFolderPath, utf8ByteLength } from '../../src/shared/storage-layout.mjs';
+import { MAX_NAME_LENGTH, notebookPageFolderPath } from '../../src/shared/storage-layout.mjs';
 import { buildNotebookFolderPath } from '../../src/renderer/lib/storage-paths.js';
 import { escapeHtml } from '../../src/renderer/lib/html.js';
 import { createMockDocument, trigger } from '../support/runtime.js';
@@ -187,11 +187,14 @@ test('Markdown-only reload preserves the project, cloning group and adjacent att
   } finally { await fs.rm(root, { recursive: true, force: true }); }
 });
 
-test('long CJK design and protocol names still fit one 255-byte folder name and save', async () => {
+test('long CJK design and protocol names still fit one 255-character folder name and save', async () => {
   const name = '発現ベクター'.repeat(30);
-  const page = { id: `page-${'x'.repeat(170)}`, projectId: project.id, projectName: name, protocolName: name,
+  // The page belongs to the fixture project; a 180-character Japanese project
+  // name on top would pass macOS's 1024-byte path limit with these long ids.
+  const page = { id: `page-${'x'.repeat(170)}`, projectId: project.id, projectName: project.name, protocolName: name,
     cloningContext: { designId: `design-${'y'.repeat(170)}`, name } };
-  for (const segment of notebookPageFolderPath(page).split('/')) assert.ok(utf8ByteLength(segment) <= 255, segment);
+  // APFS and NTFS count UTF-16 units, not bytes.
+  for (const segment of notebookPageFolderPath(page).split('/')) assert.ok(segment.length <= MAX_NAME_LENGTH, segment);
   const root = await fs.mkdtemp('/private/tmp/hikari-cloning-bytes-');
   try {
     const saved = await syncBundleFromSnapshot({ storagePath: root,

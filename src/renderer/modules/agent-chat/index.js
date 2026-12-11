@@ -23,6 +23,7 @@ import { normalizeScopeKey } from '../app-state/agent-chat-normalizer.js';
 import { agentAttributes, agentMessage } from './localization.js';
 import { createAgentPlotReplay } from './plot-replay.js';
 import { bindCodexPermissionPicker } from './codex-permission-picker.js';
+import { createSlashActionPicker } from './slash-action-picker.js';
 
 export { mapExperimentDataToLlmJson };
 
@@ -213,6 +214,8 @@ export function initAgentChat({
   });
 
   if (idPrefix === 'agent') bindCodexPermissionPicker({ document: rootDocument, api });
+  const slashActions = createSlashActionPicker({ input: dom.input, state,
+    onChange: shell.syncComposerHeight });
 
   requestController = createAgentRequestController({
     api,
@@ -271,6 +274,8 @@ export function initAgentChat({
       loadPersistentSessions
     });
     renderHiddenContextIndicator();
+    slashActions?.close();
+    slashActions?.refresh();
     plotReplay.replay();
   };
 
@@ -361,6 +366,7 @@ export function initAgentChat({
     attachmentsController,
     payloadBuilder,
     requestController,
+    slashActions,
     historyController,
     captureImageAttachment,
     onPlotlyGraphArtifact: plotReplay.deliver

@@ -21,6 +21,12 @@ const normalizedArrayKeys = [
   'samples',
   'messages'
 ];
+test('[P1] normalizeState keeps a saved inventory_lookup opt-out as sample_lookup', () => {
+  const normalized = shared.normalizeState({
+    settings: { agent: { disabledMcpToolNames: ['inventory_lookup', 'paper_download', 'sample_lookup'] } }
+  });
+  assert.deepEqual(Array.from(normalized.settings.agent.disabledMcpToolNames), ['sample_lookup', 'paper_download']);
+});
 test('[P1] normalizeState drops retired derived and feature state', () => {
   const normalized = shared.normalizeState({
     objectGraph: { nodes: { stale: true } },

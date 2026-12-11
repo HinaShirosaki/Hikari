@@ -123,7 +123,8 @@ module.exports = function registerCodexCliProviderSuiteExecStreaming(context = {
         "  const schemaIndex = args.indexOf('--output-schema');",
         "  const outputSchemaFile = schemaIndex >= 0 ? args[schemaIndex + 1] : '';",
         "  const outputSchema = outputSchemaFile && fs.existsSync(outputSchemaFile) ? JSON.parse(fs.readFileSync(outputSchemaFile, 'utf8')) : null;",
-        '  fs.writeFileSync(process.env.HIKARI_FAKE_CODEX_CAPTURE, JSON.stringify({ args, stdin, cwd: process.cwd(), codexHome: process.env.CODEX_HOME, outputSchemaFile, outputSchema }, null, 2));',
+        "  const staged = [...stdin.matchAll(/^- .+?: (.+)$/gm)].map((match) => ({ path: match[1], exists: fs.existsSync(match[1]) }));",
+        '  fs.writeFileSync(process.env.HIKARI_FAKE_CODEX_CAPTURE, JSON.stringify({ args, stdin, cwd: process.cwd(), codexHome: process.env.CODEX_HOME, outputSchemaFile, outputSchema, staged }, null, 2));',
         "  if (process.env.HIKARI_FAKE_CODEX_STDOUT) { process.stdout.write(process.env.HIKARI_FAKE_CODEX_STDOUT); }",
         "  if (process.env.HIKARI_FAKE_CODEX_STDERR) { process.stderr.write(process.env.HIKARI_FAKE_CODEX_STDERR); }",
         "  const exitCode = Number(process.env.HIKARI_FAKE_CODEX_EXIT_CODE || 0);",
@@ -350,6 +351,25 @@ module.exports = function registerCodexCliProviderSuiteExecStreaming(context = {
           assert.equal(fs.existsSync(path.join(captured.codexHome, 'AGENTS.md')), true);
           assert.equal(captured.args.includes('project_doc_fallback_filenames=["MEMORY.md"]'), true);
           assert.equal(captured.args.includes('project_doc_max_bytes=65536'), true);
+
+          // Attachments, the schema and the answer file live in a per-request
+          // temp folder while Codex runs, never in the project, and are removed.
+          await provider.requestCodexCliText({
+            prompt: 'Describe the gel.',
+            cwd: projectDir,
+            attachments: [{ kind: 'image', name: 'gel.png', dataUrl: 'data:image/png;base64,iVBORw0KGgo=' }],
+            outputSchema: { type: 'object' },
+            envOverrides: { HIKARI_AGENT_MCP_REQUEST_CONTEXT: '{}' }
+          });
+          const staged = JSON.parse(fs.readFileSync(fakeCodex.capturePath, 'utf8'));
+          assert.deepEqual(staged.outputSchema, { type: 'object' });
+          assert.equal(staged.staged.length, 1);
+          assert.equal(staged.staged[0].exists, true);
+          const requestFolder = path.dirname(staged.outputSchemaFile);
+          assert.equal(path.dirname(path.dirname(staged.staged[0].path)), requestFolder);
+          assert.equal(fs.realpathSync(path.dirname(requestFolder)), fs.realpathSync(os.tmpdir()));
+          assert.equal(fs.existsSync(requestFolder), false);
+          assert.deepEqual(fs.readdirSync(projectDir).filter((name) => ['CodexAttachments', 'Tmp'].includes(name)), []);
         } finally {
           if (typeof previousCodexCli === 'string') {
             process.env.HIKARI_CODEX_CLI = previousCodexCli;

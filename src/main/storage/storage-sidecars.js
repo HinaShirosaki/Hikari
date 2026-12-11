@@ -2,6 +2,7 @@
 
 const fs = require('fs/promises');
 const path = require('path');
+const { isDeepStrictEqual } = require('node:util');
 const { PROJECT_SEQUENCE_FOLDER_NAME, RECORD_FOLDERS, getBundlePaths } = require('./storage-paths');
 const {
   CODEX_AGENTS_FOLDER_NAME,
@@ -15,7 +16,7 @@ const { CHEMICAL_INDEX_UNREADABLE_CODE } = require('./chemical-index-guard');
 const { writeSampleContainers } = require('./sample-containers');
 const { writeExperimentLogSidecar } = require('./experiment-log-storage');
 const { writePrimerLibrary } = require('./primer-library-storage');
-const { asArray, cleanText, ensureObject, forEachInBatches, isUnreadableJsonFile } = require('./storage-utils');
+const { asArray, claimDestination, cleanText, ensureObject, forEachInBatches, isUnreadableJsonFile } = require('./storage-utils');
 const { syncWorkflowRootFromSnapshot } = require('./workflow-storage');
 const { recordFolderName } = require('../../shared/storage-layout.mjs');
 const { isPathInside } = require('../lib/path-safety.js');
@@ -33,24 +34,6 @@ const NOTEBOOK_SIDECAR_SCHEMA = 'hikari_notebook_pages';
 const SIDECAR_SCHEMA_VERSION = '1.0.0';
 const PROTOCOL_FILE_NAME = 'protocol.md';
 
-function buildProtocolsSidecar(snapshot, updatedAt) {
-  return {
-    schema_name: PROTOCOL_SIDECAR_SCHEMA,
-    schema_version: SIDECAR_SCHEMA_VERSION,
-    updated_at: updatedAt,
-    protocols: asArray(snapshot.protocols)
-  };
-}
-
-function buildNotebookPagesSidecar(snapshot, updatedAt) {
-  return {
-    schema_name: NOTEBOOK_SIDECAR_SCHEMA,
-    schema_version: SIDECAR_SCHEMA_VERSION,
-    updated_at: updatedAt,
-    notebookPages: asArray(snapshot.notebookEntries)
-  };
-}
-
 async function writeProtocolFiles(protocolRootPath, snapshot, updatedAt, markdownWarnings, skippedRecords) {
   const protocols = asArray(snapshot.protocols).map((rawProtocol) => ensureObject(rawProtocol));
   if (!protocolRootPath) {
@@ -59,6 +42,9 @@ async function writeProtocolFiles(protocolRootPath, snapshot, updatedAt, markdow
   await fs.mkdir(protocolRootPath, { recursive: true });
   const existingEntries = await fs.readdir(protocolRootPath, { withFileTypes: true }).catch(() => []);
   const existingFoldersById = await protocolFoldersById(protocolRootPath, protocols);
+  const owners = new Map();
+  protocols.forEach((protocol, index) => claimDestination(owners,
+    existingFoldersById.get(protocol.id) || buildProtocolFolderName(protocol, index), protocol.id || `#${index + 1}`, 'protocol'));
   const activeFolders = new Set();
   const writtenPaths = [];
   await forEachInBatches(protocols, async (protocol, index) => {
@@ -101,9 +87,11 @@ async function writeProtocolFiles(protocolRootPath, snapshot, updatedAt, markdow
 // An unchanged record keeps its file and updated_at. Folder sync and project
 // publishing hash these files, so a timestamp-only rewrite reads as an edit.
 async function writeSidecarIfChanged(filePath, payload) {
-  const stable = (data) => JSON.stringify({ ...data, updated_at: undefined });
+  // Compared as data, so reordered keys are no edit; the JSON round trip
+  // drops undefined values the way the file does.
+  const stable = (data) => JSON.parse(JSON.stringify({ ...data, updated_at: undefined }));
   const existing = await fs.readFile(filePath, 'utf8').then(JSON.parse, () => null);
-  if (existing && stable(existing) === stable(payload)) {
+  if (existing && isDeepStrictEqual(stable(existing), stable(payload))) {
     return;
   }
   await writeFileAtomic(fs, filePath, JSON.stringify(payload, null, 2));
@@ -128,6 +116,12 @@ async function writeRecordFolders(rootPath, records, { fileName, key, schemaName
     return [];
   }
   await fs.mkdir(rootPath, { recursive: true });
+  const owners = new Map();
+  for (const rawRecord of asArray(records)) {
+    const record = ensureObject(rawRecord);
+    const id = cleanText(record.id, 220);
+    if (id) claimDestination(owners, buildRecordFolderName(rootPath, record, label), id, label);
+  }
   const activeFolders = new Set();
   const writtenPaths = [];
   for (const rawRecord of asArray(records)) {
@@ -391,8 +385,6 @@ module.exports = {
   NOTEBOOK_SIDECAR_SCHEMA,
   PROTOCOL_SIDECAR_SCHEMA,
   SIDECAR_SCHEMA_VERSION,
-  buildNotebookPagesSidecar,
-  buildProtocolsSidecar,
   syncBundleFromSnapshot,
   syncSqliteBundleFromSnapshot
 };

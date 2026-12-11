@@ -39,7 +39,7 @@ builds. Minified bundles keep their upstream licence header inside the file.
 | jsPDF (and the libraries it bundles) | 4.2.0 | MIT | James Hall, yWorks GmbH, Lukas Holländer, contributors | Header of `vendor/jspdf.umd.min.js` |
 | Plotly.js (and the libraries it bundles) | 3.6.0 | MIT | Plotly, Inc. | Header of `vendor/plotly/plotly.min.js` |
 | ONNX Runtime Web | 1.26.0 | MIT | Microsoft Corporation | `vendor/onnxruntime/README.md`, header of `ort.wasm.min.mjs` |
-| UTIF.js | — | MIT | Photopea | `vendor/utif/LICENSE`, `src/plugins/gel/vendor/utif/LICENSE` |
+| UTIF.js | — | MIT | Photopea | `src/plugins/gel/vendor/utif/LICENSE` |
 | PptxGenJS (bundles JSZip, MIT) | 4.0.1 | MIT | Brent Ely | `src/plugins/gel/vendor/pptxgenjs/LICENSE` |
 
 ## Fonts

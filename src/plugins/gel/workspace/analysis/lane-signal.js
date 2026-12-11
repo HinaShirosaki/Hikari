@@ -18,24 +18,6 @@ function forEachRectifiedLaneSample({ lane, height, rowY }, callback) {
   return laneWidth;
 }
 
-function smoothFloat32(values, radius) {
-  const n = values.length;
-  const safeRadius = Math.max(1, Math.floor(radius));
-  const out = new Float32Array(n);
-  for (let i = 0; i < n; i += 1) {
-    let weighted = 0;
-    let weights = 0;
-    for (let off = -safeRadius; off <= safeRadius; off += 1) {
-      const idx = clamp(i + off, 0, n - 1);
-      const w = (safeRadius + 1) - Math.abs(off);
-      weighted += values[idx] * w;
-      weights += w;
-    }
-    out[i] = weights ? (weighted / weights) : values[i];
-  }
-  return out;
-}
-
 function rollingMinimum(values, halfWindow) {
   const n = values.length;
   const out = new Float32Array(n);
@@ -64,17 +46,6 @@ function computeLaneRowMeans({ signal, width, lane, height }) {
     rowMeans[y] = rowSum / Math.max(1, laneWidth);
   }
   return rowMeans;
-}
-
-function computeLaneBaseline({ signal, width, lane, height, bandThickness }) {
-  const rowMeans = computeLaneRowMeans({ signal, width, lane, height });
-  const smoothingRadius = clamp(Math.round(height / 90), 2, 10);
-  const smoothed = smoothFloat32(rowMeans, smoothingRadius);
-  const windowFromBand = bandThickness * 3;
-  const clampedWindow = clamp(windowFromBand, 20, Math.max(20, Math.floor(height / 4)));
-  const minimum = rollingMinimum(smoothed, Math.floor(clampedWindow / 2));
-  const baseline = smoothFloat32(minimum, smoothingRadius);
-  return { rowMeans, smoothed, baseline };
 }
 
 function median(values) {
@@ -322,9 +293,7 @@ function computeCellIntensity({
 export {
   computeCellIntensity,
   forEachRectifiedLaneSample,
-  smoothFloat32,
   rollingMinimum,
   computeLaneRowMeans,
-  computeLaneBaseline,
   estimateBandBaselineFromFlanks
 };

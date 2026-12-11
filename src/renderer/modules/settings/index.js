@@ -12,7 +12,7 @@ import { createFileAccessSettings } from './file-access-controller.js';
 import { createUpdateSettings } from './update-controller.js';
 import { createTutorialSettings } from './tutorial-controller.js';
 import { getSettingsElements } from './dom.js';
-import { escapeHtml } from './html.js';
+import { escapeHtml } from '../../lib/html.js';
 import { showTransientNotice } from '../../lib/notify.js';
 import { createSampleInventorySettingsController } from './sample-inventory-controller.js';
 import {

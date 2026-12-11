@@ -37,11 +37,6 @@ export function assigneeLabelById(state, memberId) {
   return memberNameById(state, normalizedId) || workflowText('missing.member', { id: normalizedId });
 }
 
-export function projectNameById(state, projectId) {
-  const project = (state.projects || []).find((item) => item.id === projectId);
-  return project?.name || workflowText('missing.project', { id: projectId });
-}
-
 export function notebookEntryLabel(entry, formatTimestamp) {
   const message = notebookEntryDescriptor(entry, formatTimestamp);
   return workflowText(message.key, message.params);

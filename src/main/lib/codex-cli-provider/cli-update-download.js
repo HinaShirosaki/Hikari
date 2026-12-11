@@ -29,8 +29,11 @@ function resolveCodexRelease(metadata, target) {
   return { version, target, digest: digest.toLowerCase(), url: `${RELEASES_URL}/releases/${version}/${name}` };
 }
 
-async function readCodexVersion(binary, { env, signal } = {}) {
-  const { stdout } = await exec(binary, ['--version'], { env, signal, timeout: 10000, windowsHide: true });
+// Codex creates CODEX_HOME/tmp on every start, --version included, so without
+// Hikari's home it would make ~/.codex on a Mac that never had Codex.
+async function readCodexVersion(binary, { env = process.env, signal } = {}) {
+  const codexEnv = { ...env, CODEX_HOME: env.HIKARI_CODEX_HOME || env.CODEX_HOME };
+  const { stdout } = await exec(binary, ['--version'], { env: codexEnv, signal, timeout: 10000, windowsHide: true });
   return /^codex-cli\s+(\d+\.\d+\.\d+(?:-[\w.-]+)?)/m.exec(stdout)?.[1] || '';
 }
 

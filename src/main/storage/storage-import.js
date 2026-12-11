@@ -17,6 +17,7 @@ const { asArray, cleanText, ensureObject, parseJsonObject, toPosixRelative } = r
 const { addPaperExperimentLinks } = require('../../shared/paper-experiment-links.mjs');
 const { readProtocolDirectory } = require('./hydration/protocol-directory');
 const { readPrimerLibrary } = require('./primer-library-storage');
+const { resolveStorageRoot } = require('../lib/path-safety.js');
 
 function mergeByIdMap(targetMap, records, fallbackPrefix) {
   asArray(records).forEach((rawRecord, index) => {
@@ -80,10 +81,7 @@ const HIKARI_ROOT_FOLDER_NAMES = new Set([
 ]);
 
 async function importStorageRootUnlocked({ storagePath = '', transformPaperRecordsToMarkdown = null } = {}) {
-  const resolvedStoragePath = path.resolve(cleanText(storagePath, 2400));
-  if (!resolvedStoragePath) {
-    throw new Error('Missing storage path.');
-  }
+  const resolvedStoragePath = resolveStorageRoot(cleanText(storagePath, 2400));
   const storageStat = await fs.stat(resolvedStoragePath);
   if (!storageStat.isDirectory()) {
     throw new Error('Storage path must be a directory.');

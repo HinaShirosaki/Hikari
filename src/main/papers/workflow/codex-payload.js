@@ -14,21 +14,12 @@
 const { normalizeLineRanges } = require('./paper-line-ranges.js');
 const { asArray: defaultAsArray, ensureObject } = require('../../lib/normalize.js');
 const { parseJsonObjectFromText } = require('../../lib/llm/runtime-helpers.js');
-const {
-  attachRelatedCommentsToContextBlocks,
-  normalizeRelatedComments
-} = require('../shared/paper-comment-context.js');
 
 // Independent cap on how many blocks/selections a payload may contribute.
 const DEFAULT_MAX_CONTEXT_BLOCKS = 50;
 
 function defaultCleanText(value) {
   return String(value || '');
-}
-
-function toPositiveInteger(value, fallback = 0) {
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
 function normalizeSelectedPaper(rawPaper = {}, fallback = {}, { cleanText = defaultCleanText } = {}) {
@@ -57,34 +48,6 @@ function normalizeSelectedPaper(rawPaper = {}, fallback = {}, { cleanText = defa
     published_at: cleanText(source.published_at || source.publishedAt || base.published_at || base.publishedAt, 80),
     score: Number.isFinite(Number(source.score)) ? Number(source.score) : (Number.isFinite(Number(base.score)) ? Number(base.score) : 0),
     reason: cleanText(source.reason || source.relevance_reason || source.relevanceReason, 500)
-  };
-}
-
-function normalizeContextBlock(rawBlock = {}, fallbackById = new Map(), { cleanText = defaultCleanText } = {}) {
-  const source = ensureObject(rawBlock);
-  const paperId = cleanText(source.paper_id || source.paperId, 120);
-  const fallback = ensureObject(fallbackById.get(paperId));
-  const excerpt = cleanText(source.excerpt || source.text || source.content, 1800);
-  if (!paperId || !excerpt) {
-    return null;
-  }
-  return {
-    paper_id: paperId,
-    paper_title: cleanText(
-      source.paper_title
-        || source.paperTitle
-        || source.title
-        || fallback.paper_title
-        || fallback.paperTitle
-        || fallback.title,
-      320
-    ),
-    section_label: cleanText(source.section_label || source.sectionLabel || source.section, 160),
-    excerpt,
-    relevance_reason: cleanText(source.relevance_reason || source.relevanceReason || source.reason, 260),
-    source: cleanText(source.source, 80) || 'knowledge_markdown',
-    evidence_kind: cleanText(source.evidence_kind || source.evidenceKind, 40) || 'text',
-    related_comments: normalizeRelatedComments(source.related_comments || source.relatedComments, { cleanText })
   };
 }
 
@@ -143,54 +106,10 @@ function normalizeCodexPaperLinePayload(payload = {}, helpers = {}) {
   };
 }
 
-function normalizeCodexPaperContextPayload(payload = {}, fallback = {}, helpers = {}) {
-  const asArray = typeof helpers.asArray === 'function' ? helpers.asArray : defaultAsArray;
-  const cleanText = typeof helpers.cleanText === 'function' ? helpers.cleanText : defaultCleanText;
-  const source = ensureObject(payload);
-  const fallbackPapers = asArray(fallback.selected_papers || fallback.selectedPapers);
-  const fallbackById = new Map();
-  fallbackPapers.forEach((paper) => {
-    const paperId = cleanText(paper?.paper_id || paper?.paperId, 120);
-    if (paperId) {
-      fallbackById.set(paperId, paper);
-    }
-  });
-  const selectedRaw = asArray(source.selected_papers || source.selectedPapers);
-  const selectedPapers = (selectedRaw.length ? selectedRaw : fallbackPapers)
-    .map((paper) => {
-      const paperId = cleanText(paper?.paper_id || paper?.paperId, 120);
-      return normalizeSelectedPaper(paper, fallbackById.get(paperId) || {}, { cleanText });
-    })
-    .filter((paper) => paper.paper_id && paper.paper_title);
-
-  const annotationContext = fallback.paper_annotation_context || fallback.paperAnnotationContext || null;
-  const loadedBlocks = attachRelatedCommentsToContextBlocks(asArray(source.loaded_context_blocks || source.loadedContextBlocks || source.context_blocks || source.contextBlocks)
-    .map((block) => normalizeContextBlock(block, fallbackById, { cleanText }))
-    .filter(Boolean), annotationContext, { asArray, cleanText });
-  const readCount = toPositiveInteger(
-    source.papers_read_count || source.papersReadCount,
-    loadedBlocks.length
-      ? new Set(loadedBlocks.map((block) => block.paper_id)).size
-      : selectedPapers.length
-  );
-
-  return {
-    ok: source.ok === false ? false : true,
-    status: cleanText(source.status, 40) || (source.ok === false ? 'failed' : 'completed'),
-    selected_papers: selectedPapers,
-    loaded_context_blocks: loadedBlocks,
-    papers_read_count: readCount,
-    notes: asArray(source.notes).map((note) => cleanText(note, 500)).filter(Boolean).slice(0, 12),
-    summary: cleanText(source.summary, 800)
-  };
-}
-
 module.exports = {
   parseJsonObjectFromText,
   normalizeSelectedPaper,
-  normalizeContextBlock,
   getPayloadLineSelections,
   normalizeLineSelection,
-  normalizeCodexPaperLinePayload,
-  normalizeCodexPaperContextPayload
+  normalizeCodexPaperLinePayload
 };

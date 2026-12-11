@@ -1,7 +1,7 @@
 'use strict';
 
 const fs = require('node:fs/promises');
-const { createMarkdownRevision, documentMarker, fieldsForRecord, readDocumentRecord, validateDocument } = require('./fields');
+const { createMarkdownRevision, documentMarker, fieldsForRecord, readDocumentRecord, validateDocument } = require('../../../shared/record-markdown/fields.mjs');
 const { readRecordCheckpoint } = require('./checkpoint');
 const { markdownPathFor } = require('./metadata');
 

@@ -529,6 +529,8 @@ test('personal-inventory keeps folders nestable while physical containers remain
     'inventory-add-container-location',
     'inventory-add-container-type-field',
     'inventory-add-container-type',
+    'inventory-add-box-category-field',
+    'inventory-add-box-category',
     'inventory-add-container-grid-fields',
     'inventory-add-container-rows',
     'inventory-add-container-cols',
@@ -544,6 +546,8 @@ test('personal-inventory keeps folders nestable while physical containers remain
   const addContainerNameInput = document.getElementById('inventory-add-container-name');
   const addContainerLocationSelect = document.getElementById('inventory-add-container-location');
   const addContainerForm = document.getElementById('inventory-add-container-form');
+  const addBoxCategoryField = document.getElementById('inventory-add-box-category-field');
+  const addBoxCategoryInput = document.getElementById('inventory-add-box-category');
   const inventoryModule = loadEsmStyleModule(path.join(__dirname, 'src', 'renderer', 'modules', 'personal-inventory', 'index.js'), {
     document
   });
@@ -652,6 +656,7 @@ test('personal-inventory keeps folders nestable while physical containers remain
   trigger(containerContextMenu.querySelector('[data-location-context-add-folder]'), 'click');
   assert.equal(addContainerOverlay.hidden, false);
   assert.equal(addContainerTitle.textContent, 'New folder');
+  assert.equal(addBoxCategoryField.hidden, true);
   addContainerLocationSelect.value = '-20 Degree';
   addContainerNameInput.value = 'Archive';
   trigger(addContainerForm, 'submit');
@@ -664,17 +669,22 @@ test('personal-inventory keeps folders nestable while physical containers remain
   addToFolderBtn.dataset.section = '-20 Degree';
   trigger(addToFolderBtn, 'click');
   assert.equal(addContainerTitle.textContent, 'Add container to folder');
+  assert.equal(addBoxCategoryField.hidden, false);
   assert.equal(addContainerLocationSelect.value, '-20 Degree');
   assert.equal(addContainerLocationSelect.disabled, true);
 
   addContainerNameInput.value = 'Project Box';
+  addBoxCategoryInput.value = '  Project stocks  ';
   trigger(addContainerForm, 'submit');
 
   const createdContainer = state.inventory['-20 Degree'].find((container) => container.id === 'container-created');
   assert.equal(createdContainer.name, 'Project Box');
+  assert.equal(createdContainer.category, 'Project stocks');
   assert.equal(createdContainer.folderId, 'folder-root');
   assert.equal(createdContainer.parentContainerId, undefined);
   assert.match(inventoryLocationNav.innerHTML, /Project Box/);
+  assert.match(inventoryLocationNav.innerHTML, /Project stocks/);
+  assert.match(inventorySections.innerHTML, /Category: Project stocks/);
 
   let folderToggle = inventoryLocationNav.querySelectorAll('[data-inventory-folder-toggle]')
     .find((button) => button.dataset.inventoryFolderToggle === 'folder-root');

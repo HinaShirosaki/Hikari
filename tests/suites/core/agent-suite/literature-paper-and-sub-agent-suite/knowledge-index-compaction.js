@@ -5,7 +5,6 @@ module.exports = function registerKnowledgeIndexCompaction(context = {}) {
   const root = context.__dirname || process.cwd();
   const { openKnowledgeDatabase, persistKnowledgeDatabase, withKnowledgeDatabaseWrite, queryRows, findExistingPaperRow }
     = require(path.join(root, 'src/main/papers/store/paper-knowledge-store.js'));
-  const { createPaperWikiSearchRuntime } = require(path.join(root, 'src/main/papers/retrieve/agent-paper-wiki-search.js'));
   const { createPaperKnowledgeDatabaseRuntime } = require(path.join(root, 'src/main/papers/store/agent-paper-knowledge-database.js'));
 
   async function fixture(workspace) {
@@ -40,11 +39,6 @@ module.exports = function registerKnowledgeIndexCompaction(context = {}) {
     try {
       const { file, meta } = await fixture(workspace);
       const original = await fs.readFile(file);
-      const originalMeta = await fs.readFile(meta);
-      const search = () => createPaperWikiSearchRuntime().searchWikiSections({ storage_path: workspace, query: 'evidence', scope: 'project', container: 'A' });
-      assert.equal((await search()).matches[0].journal, 'Corrected Journal');
-      assert.deepEqual(await fs.readFile(file), original, 'legacy reads leave the index untouched');
-      assert.deepEqual(await fs.readFile(meta), originalMeta, 'legacy reads leave metadata untouched');
       const compact = () => withKnowledgeDatabaseWrite(file, (db) => persistKnowledgeDatabase(file, db));
       await compact();
       assert.ok((await fs.stat(file)).size < original.length / 2, 'VACUUM reclaims discarded text pages');
@@ -66,9 +60,6 @@ module.exports = function registerKnowledgeIndexCompaction(context = {}) {
         }
         assert.equal(queryRows(db, 'PRAGMA integrity_check')[0].integrity_check, 'ok');
       } finally { db.close(); }
-      const result = await search();
-      assert.equal(result.matches[0].year, '2025');
-      assert.equal(result.matches[0].page_citation, 'p. 4');
       const lookup = await createPaperKnowledgeDatabaseRuntime({}).lookupPaper({ storage_path: workspace, pmid: '1234' });
       assert.equal(lookup.paper.wiki_status, 'ready');
       assert.equal(lookup.paper.location.pdf_filename, 'example.pdf');

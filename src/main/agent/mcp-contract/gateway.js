@@ -69,9 +69,7 @@ function createAgentMcpGateway(deps = {}) {
   };
 }
 
-const createCodexAgentMcpGateway = createAgentMcpGateway;
 
 module.exports = {
-  createAgentMcpGateway,
-  createCodexAgentMcpGateway
+  createAgentMcpGateway
 };

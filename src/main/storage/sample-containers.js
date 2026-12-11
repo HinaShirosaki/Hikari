@@ -3,7 +3,7 @@
 const fs = require('fs/promises');
 const path = require('path');
 const { writeFileAtomic } = require('../lib/shared-json-file.js');
-const { asArray, cleanText, ensureObject, isUnreadableJsonFile, keepLatestById, readJsonFile, sanitizeFolderName } = require('./storage-utils');
+const { asArray, claimDestination, cleanText, ensureObject, isUnreadableJsonFile, keepLatestById, readJsonFile, sanitizeFolderName } = require('./storage-utils');
 const { namedFolder } = require('../../shared/storage-layout.mjs');
 
 // Personal inventory on disk, one file per container:
@@ -79,6 +79,10 @@ function buildContainerFile(section, container, position, linkedSamples, updated
   };
 }
 
+function containerFileName(container, id) {
+  return `${namedFolder(container.name, 'Container', id, 'container', '.json'.length)}.json`;
+}
+
 async function writeJson(filePath, payload, writtenPaths) {
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   await writeFileAtomic(fs, filePath, JSON.stringify(payload, null, 2));
@@ -120,6 +124,14 @@ async function writeSampleContainers(samplesRootPath, snapshot, updatedAt) {
 
   const writtenPaths = new Set();
   const sections = new Set([...Object.keys(inventory), ...Object.keys(inventoryFolders)]);
+  // Zones that sanitize alike share a folder, so claim every file before writing any.
+  const owners = new Map();
+  for (const section of sections) {
+    for (const container of asArray(inventory[section]).map((item) => ensureObject(item))) {
+      const id = cleanText(container.id);
+      if (id) claimDestination(owners, `${sanitizeFolderName(section, 'Zone')}/${containerFileName(container, id)}`, id, 'container');
+    }
+  }
   for (const section of sections) {
     const zonePath = path.join(samplesRootPath, sanitizeFolderName(section, 'Zone'));
     const containers = asArray(inventory[section]).map((container) => ensureObject(container));
@@ -128,7 +140,7 @@ async function writeSampleContainers(samplesRootPath, snapshot, updatedAt) {
       if (!id) {
         continue;
       }
-      const fileName = `${namedFolder(container.name, 'Container', id, 'container')}.json`;
+      const fileName = containerFileName(container, id);
       const linkedSamples = samplesByContainer.get(`${section}::${id}`) || [];
       await writeJson(path.join(zonePath, fileName), buildContainerFile(section, container, position, linkedSamples, updatedAt), writtenPaths);
     }

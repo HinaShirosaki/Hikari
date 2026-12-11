@@ -199,6 +199,36 @@ module.exports = function registerShellAndPackagingContracts(context = {}) {
       }
     });
 
+    test('a failed tutorial swap keeps the installed copy, even when it fails twice', async () => {
+      const tutorial = require(path.join(__dirname, 'src', 'main', 'lib', 'tutorial-download.js'));
+      const folder = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'hikari-tutorial-swap-'));
+      const dir = path.join(folder, 'tutorial');
+      fs.mkdirSync(dir);
+      fs.writeFileSync(path.join(dir, 'index.html'), 'installed');
+      fs.writeFileSync(path.join(dir, 'tutorial-version.json'), JSON.stringify({ commit: 'a'.repeat(40), date: '2026-11-01' }));
+      const fetchImpl = async (url) => (url.includes('api.github.com')
+        ? Response.json([{ sha: 'b'.repeat(40), commit: { committer: { date: '2026-12-01' } } }])
+        : new Response('new'));
+      const deps = { fetchImpl, extract: async (archive, target) => fs.writeFileSync(path.join(target, 'index.html'), archive) };
+      const renameSync = fs.renameSync;
+      fs.renameSync = (from, to) => {
+        if (String(from).endsWith('.download')) throw new Error('EPERM: swap blocked');
+        return renameSync(from, to);
+      };
+      try {
+        for (const attempt of [1, 2]) {
+          const result = await tutorial.installTutorial(dir, deps);
+          assert.equal(result.status, 'error');
+          assert.equal(result.installed?.commit, 'a'.repeat(40), `attempt ${attempt} reports the installed copy`);
+          assert.equal(fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), 'installed');
+        }
+        assert.deepEqual(fs.readdirSync(folder), ['tutorial'], 'no backup or staging folder is left behind');
+      } finally {
+        fs.renameSync = renameSync;
+        fs.rmSync(folder, { recursive: true, force: true });
+      }
+    });
+
     test('the MCP stdio server boots under plain Node from unpacked files only', async () => {
       // Codex launches the server with an external Node that cannot read
       // app.asar, so every file it loads must live in an unpacked directory.
