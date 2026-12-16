@@ -457,8 +457,30 @@ html[data-window-chrome='mac'] .topbar :is(input, textarea, [contenteditable]) {
   color: var(--theme-text-strong);
 }
 
-.topbar-left-rail-toggle[aria-expanded='true'] rect {
-  fill: var(--theme-accent-wash);
+.topbar-left-rail-toggle svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.8;
+}
+
+.topbar-rail-pane {
+  stroke: none;
+  fill: currentColor;
+  opacity: 0;
+}
+
+.topbar-left-rail-toggle[aria-expanded='true'] .topbar-rail-pane {
+  opacity: 0.24;
+}
+
+.topbar-rail-arrow {
+  transform-box: fill-box;
+  transform-origin: center;
+  stroke-width: 2.2;
+}
+
+.topbar-left-rail-toggle[aria-expanded='false'] .topbar-rail-arrow {
+  transform: scaleX(-1);
 }
 
 .topbar-search-shell {

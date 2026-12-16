@@ -213,7 +213,9 @@ export function createSerialDilutionController({
       </section>
     `;
 
-    const feedbackLines = feedbackMessages.map((item) => `
+    const feedbackLines = feedbackMessages
+      .filter((item) => item.message?.id !== 'dilution.needsStock' || getSerialDilutionStockValue(item.sampleId).trim())
+      .map((item) => `
       <p class="small-note ${item.type === 'error' ? 'assay-serial-dilution-error' : 'assay-serial-dilution-note'}">${item.message
         ? `${safeText(item.sampleId)}: ${plateMessage(item.message.id, item.message.params)}` : safeText(item.text)}</p>
     `).join('');

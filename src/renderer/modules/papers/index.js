@@ -1,4 +1,5 @@
 import "./localization.js";
+import { bindPaperFinder } from './paper-finder.js';
 import { createPapersPdfViewer } from './pdf-viewer/index.js';
 import { printPdfBytes } from '../print/index.js';
 import { createPapersActions } from './actions.js';
@@ -34,6 +35,7 @@ export function initPapersManagement({
   safeText,
   onCreateProtocolDraft,
   onActivePaperChanged = () => {},
+  searchWithAgent,
   onAskSelectedText = () => {},
   contextActions = null,
   document: providedDocument = null,
@@ -534,6 +536,10 @@ export function initPapersManagement({
     }
   });
 
+  bindPaperFinder({
+    document: documentRef, state, searchWithAgent, openPdfExternalWebsite,
+    openPaper: id => paperViewer.isPaperOpen(id) || actions.viewPaperPdf(id)
+  });
   actions.bindEvents();
   comments.bindEvents();
   library.bindEvents();

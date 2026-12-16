@@ -338,7 +338,6 @@ test('biology-notebook page naming uses the chosen Codex model once and skips ge
   assert.equal(directCalls[0].task, 'page-name');
   assert.equal(directCalls[0].llm.model, 'gpt-5.4');
   assert.equal(directCalls[0].llm.reasoningEffort, 'low');
-  assert.equal(directCalls[0].maxOutputTokens, 40);
   assert.equal(state.notebookEntries[0].experimentName, 'pET28a GFP SOC Transformation');
   assert.equal(state.notebookEntries[0].experimentNameSource, 'generated');
   assert.ok(state.notebookEntries[0].experimentNameGeneratedAt);

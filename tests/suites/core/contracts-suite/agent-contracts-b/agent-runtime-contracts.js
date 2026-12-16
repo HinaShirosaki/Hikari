@@ -153,64 +153,28 @@ module.exports = function registerAgentContractsBAgentRuntimeContracts(context =
       assert.equal(deprecatedPlotlyAlias.status, 'invalid_arguments');
       assert.equal(executedCalls.length, validCallCount);
     });
-    test('direct LLM module registry exposes owned module calls outside the agent chat runtime', async () => {
-      const {
-        createDirectLlmModuleRegistry,
-        registerDefaultDirectLlmModules
-      } = require(path.join(__dirname, 'src', 'main', 'lib', 'llm', 'direct-llm-module-registry.js'));
+    test('direct LLM tasks reach the Codex request surface outside the agent chat runtime', async () => {
+      const { createDirectLlmRequest } = require(path.join(__dirname, 'src', 'main', 'lib', 'llm', 'direct-llm.js'));
       const calls = [];
-      const registry = registerDefaultDirectLlmModules(createDirectLlmModuleRegistry({
+      const requestDirectLlm = createDirectLlmRequest({
         cleanText: (value) => String(value || '').trim(),
-        LLM_PROVIDERS: {
-          CODEX: 'codex',
-          OPENAI: 'openai'
-        },
-        DEFAULT_LLM_PROVIDER: 'openai',
-        normalizeLlmProvider: (provider) => String(provider || 'openai').trim(),
-        defaultLlmEndpointForProvider: () => 'https://api.openai.com/v1/responses',
-        defaultAgentModelForProvider: () => 'gpt-5',
         requestFileInput: async (input = {}) => {
           calls.push({ kind: 'file', input });
           return { ok: true, text: 'Paper summary.' };
         },
-        requestStructuredJsonPayload: async (input = {}) => {
-          calls.push({ kind: 'json', input });
-          return { ok: true, payload: { mapped: true }, text: '{"mapped":true}' };
-        },
         requestText: async (input = {}) => {
           calls.push({ kind: 'text', input });
-          return { ok: true, text: 'Clarified.' };
+          return { ok: true, payload: { mapped: true }, text: '{"mapped":true}' };
         }
-      }));
+      });
 
-      assert.equal(registry.listModules().some((entry) => entry.id === 'papers'), true);
-      assert.equal(registry.listModules().some((entry) => entry.id === 'inventory'), true);
-      assert.equal(
-        registry.listModules().some((entry) => (
-          entry.id === 'notebook'
-          && entry.tasks.some((task) => task.id === 'page-name')
-        )),
-        true
-      );
-      assert.equal(
-        registry.listModules().some((entry) => (
-          entry.id === 'protocol'
-          && entry.tasks.some((task) => task.id === 'protocol-generation')
-        )),
-        true
-      );
-
-      const summary = await registry.requestModuleLlm({
+      const summary = await requestDirectLlm({
         moduleId: 'papers',
         task: 'paper-summary',
         prompt: 'Summarize this paper.',
         pdfDataUrl: 'data:application/pdf;base64,QUJD',
         fileName: 'paper.pdf',
-        llm: {
-          provider: 'openai',
-          apiKey: 'sk-test',
-          model: 'gpt-5'
-        }
+        llm: { model: 'gpt-5.4' }
       });
 
       assert.equal(summary.ok, true);
@@ -218,44 +182,45 @@ module.exports = function registerAgentContractsBAgentRuntimeContracts(context =
       assert.equal(calls[0].kind, 'file');
       assert.equal(calls[0].input.stage, 'direct_llm_papers_paper_summary');
       assert.equal(calls[0].input.userPrompt, 'Summarize this paper.');
-      assert.equal(calls[0].input.pdfDataUrl, 'data:application/pdf;base64,QUJD');
+      assert.equal(calls[0].input.fileDataUrl, 'data:application/pdf;base64,QUJD');
+      assert.equal(calls[0].input.expectJson, false);
 
-      const mapped = await registry.requestModuleLlm({
+      // The table carries the flags the caller never sends.
+      const mapped = await requestDirectLlm({
         moduleId: 'inventory',
         task: 'chemical-header-mapping',
         prompt: 'Map these headers.',
-        llm: {
-          provider: 'codex',
-          model: 'gpt-5.4-mini',
-          reasoningEffort: 'high'
-        }
+        llm: { model: 'gpt-5.4-mini', reasoningEffort: 'high' }
       });
 
       assert.equal(mapped.ok, true);
       assert.deepEqual(mapped.payload, { mapped: true });
-      assert.equal(calls[1].kind, 'json');
-      assert.equal(calls[1].input.provider, 'codex');
+      assert.equal(calls[1].kind, 'text');
+      assert.equal(calls[1].input.expectJson, true);
       assert.equal(calls[1].input.reasoningEffort, 'high');
 
-      const missing = await registry.requestModuleLlm({
-        moduleId: 'papers',
-        task: 'not-a-real-task',
-        prompt: 'Nope',
-        llm: {
-          provider: 'openai',
-          apiKey: 'sk-test',
-          model: 'gpt-5'
-        }
+      const naming = await requestDirectLlm({
+        moduleId: 'notebook', task: 'page-name', prompt: 'Name it.', llm: {}
+      });
+      assert.equal(naming.ok, true);
+      assert.equal(calls[2].input.expectJson, false);
+
+      const purchase = await requestDirectLlm({
+        moduleId: 'selection-insights', task: 'where-to-buy', prompt: 'Where?', llm: {}
+      });
+      assert.equal(purchase.ok, true);
+      assert.equal(calls[3].input.enableWebSearch, true);
+      assert.equal(calls[3].input.expectJson, true);
+
+      const missing = await requestDirectLlm({
+        moduleId: 'papers', task: 'not-a-real-task', prompt: 'Nope', llm: {}
       });
       assert.equal(missing.ok, false);
       assert.match(missing.error, /not registered/);
+      assert.equal(calls.length, 4);
     });
     test('Codex structured requests forward their declared output schema', async () => {
-      const { createCodexAgentLlmProvider } = require(agentPath(
-        'shared',
-        'llm-providers',
-        'codex-agent-provider.js'
-      ));
+      const { createCodexLlmRequests } = require(agentPath('shared', 'codex-llm.js'));
       const calls = [];
       const schema = {
         type: 'object',
@@ -269,17 +234,16 @@ module.exports = function registerAgentContractsBAgentRuntimeContracts(context =
           }
         }
       };
-      const provider = createCodexAgentLlmProvider({
+      const codexLlm = createCodexLlmRequests({
         cleanText: (value) => String(value || '').trim(),
         requestCodexCliText: async (input = {}) => {
           calls.push(input);
           return '{"conclusion":"Recorded result.","quotes":["Recorded result."]}';
         },
-        getWorkingDirectory: () => '/tmp/hikari',
-        parseJsonObjectFromText: (raw) => JSON.parse(raw)
+        getWorkingDirectory: () => '/tmp/hikari'
       });
 
-      const result = await provider.requestText({
+      const result = await codexLlm.requestText({
         userPrompt: 'Summarize the saved result.',
         expectJson: true,
         schema

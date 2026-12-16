@@ -9,6 +9,9 @@ const { stageAssayContextTables } = require('./assay-context-tables.js');
 // attached by the user for this one message.
 const AUTOMATIC_HIDDEN_CONTEXT_KINDS = new Set(['notebook-page', 'assay-page']);
 
+// Every request runs on the signed-in Codex CLI; the label is only recorded.
+const AGENT_PROVIDER = 'codex';
+
 function createAgentControllerCore({
   deps,
   cleanText,
@@ -21,8 +24,6 @@ function createAgentControllerCore({
   lifecycleService
 } = {}) {
   const { normalizeJsonPayload, asArray } = lifecycleService;
-  // Only the Codex agent provider is wired into this controller.
-  // Non-Codex providers fall through to the disabled response below.
 
   function normalizeAttachments(rawAttachments = []) {
     return asArray(rawAttachments).map((attachment) => {
@@ -184,7 +185,7 @@ function createAgentControllerCore({
     };
   }
 
-  async function runAgentControllerCore(payload, runtime = {}) {
+  async function runAgentController(payload, runtime = {}) {
     throwIfAgentRequestAborted('Agent request stopped before controller startup.');
     const lifecycleRecorder = runtime && typeof runtime === 'object'
       ? runtime.lifecycleRecorder
@@ -286,29 +287,16 @@ function createAgentControllerCore({
         active_skills_prompt: ''
       };
 
-    const llmSource = typeof controllerUtils.resolveAgentLlmSource === 'function'
-      ? controllerUtils.resolveAgentLlmSource(payload?.llm)
-      : {
-        provider: controllerUtils.resolveAgentProvider(payload?.llm),
-        endpoint: controllerUtils.resolveAgentEndpoint(payload?.llm, ''),
-        apiKey: controllerUtils.resolveAgentApiKey(payload?.llm),
-        model: controllerUtils.resolveAgentModel(payload?.llm, '')
-      };
-    const provider = cleanText(llmSource?.provider, 80);
-    const endpoint = cleanText(llmSource?.endpoint, 2000);
-    const apiKey = cleanText(llmSource?.apiKey, 400);
-    const model = cleanText(llmSource?.model, 120);
+    const model = cleanText(controllerUtils.resolveAgentLlmSource?.(payload?.llm)?.model, 120);
     const reasoningEffort = cleanText(payload?.llm?.reasoningEffort, 40).toLowerCase();
-    if (provider === deps.LLM_PROVIDERS.CODEX) {
-      // Only the user's choice. `model` may be the app's static default, which can
-      // already be retired upstream; as the configured model it would reach
-      // `codex exec -m` on a fresh machine before Codex has fetched its catalog.
-      setCodexCliModel(cleanText(payload?.llm?.model, 120));
-      setCodexCliReasoningEffort(reasoningEffort);
-    }
+    // Only the user's choice. `model` may be the app's static default, which can
+    // already be retired upstream; as the configured model it would reach
+    // `codex exec -m` on a fresh machine before Codex has fetched its catalog.
+    setCodexCliModel(cleanText(payload?.llm?.model, 120));
+    setCodexCliReasoningEffort(reasoningEffort);
     const traceContext = controllerUtils.createAgentLlmTraceContext({
       requestId: cleanText(runtime?.requestId, 80),
-      provider,
+      provider: AGENT_PROVIDER,
       model
     });
     if (runtime && typeof runtime === 'object') {
@@ -317,92 +305,51 @@ function createAgentControllerCore({
     const projectId = cleanText(payload?.projectId, 80);
     const projectName = cleanText(payload?.projectName, 180);
     const attachments = normalizeAttachments(payload?.attachments);
-    if (provider === deps.LLM_PROVIDERS.CODEX) {
-      if (!codexAgentRuntime || typeof codexAgentRuntime.run !== 'function') {
-        return {
-          ok: false,
-          provider,
-          model: model || 'codex-default',
-          error: 'Codex agent runtime is not configured.'
-        };
-      }
-      observability.recordLifecycleEvent(lifecycleRecorder, {
-        stage: 'controller_codex_agent',
-        status: 'ok',
-        routing_intent: 'codex_agent',
-        message: 'Routing request to the Codex-owned agent lifecycle.'
-      });
-      const codexResult = await codexAgentRuntime.run({
-        provider,
-        endpoint,
-        apiKey,
-        model,
-        reasoningEffort,
-        message: effectiveMessage,
-        // Resumed turns send the user's text and attached selections; keep the
-        // composed message for first-turn setup and recovery of a missing session.
-        userMessage: resumedUserMessage,
-        // A resumed Codex session owns its own history, so Hikari's copy travels
-        // under a name that says it is only there to rebuild a lost session.
-        recoveryConversation: controllerUtils.extractConversation(payload?.conversation),
-        attachments,
-        snapshot,
-        ...(snapshotDataFilePath ? { dataFilePath: snapshotDataFilePath } : {}),
-        ...(snapshotFallbackDataFilePath ? { fallbackDataFilePath: snapshotFallbackDataFilePath } : {}),
-        traceContext,
-        projectId,
-        projectName,
-        skillPromptPayload,
-        agent: payload?.agent && typeof payload.agent === 'object' ? payload.agent : {},
-        chatSessionId: cleanText(runtime?.chatSessionId, 120),
-        codexSessionId: cleanText(runtime?.codexSessionId || runtime?.codex_session_id, 240),
-        lifecycleRecorder,
-        emitAgentProgress: runtime?.emitAgentProgress
-      });
-      throwIfAgentRequestAborted('Agent request stopped after Codex agent runtime.');
-      return codexResult;
-    }
-
-    observability.recordLifecycleEvent(lifecycleRecorder, {
-      stage: 'controller_api_agent_disabled',
-      status: 'failed',
-      message: 'Non-Codex API agent support is not part of this build.'
-    });
-    return {
-      ok: false,
-      provider: deps.LLM_PROVIDERS.CODEX,
-      model: 'codex-default',
-      error: 'API agent support is disabled. This build uses the Codex agent only.'
-    };
-  }
-
-  async function runAgentController(payload, runtime = {}) {
-    const lifecycleRecorder = runtime && typeof runtime === 'object'
-      ? runtime.lifecycleRecorder
-      : null;
-    const provider = typeof controllerUtils.resolveAgentProvider === 'function'
-      ? cleanText(controllerUtils.resolveAgentProvider(payload?.llm), 80)
-      : '';
-    const isCodexProvider = provider === deps.LLM_PROVIDERS.CODEX;
-    if (isCodexProvider) {
-      observability.recordLifecycleEvent(lifecycleRecorder, {
-        stage: 'controller_codex_agent_selected',
-        status: 'ok',
-        message: 'Using Codex-owned agent controller path.'
-      });
-      return runAgentControllerCore(payload, runtime && typeof runtime === 'object' ? runtime : {});
+    if (!codexAgentRuntime || typeof codexAgentRuntime.run !== 'function') {
+      return {
+        ok: false,
+        provider: AGENT_PROVIDER,
+        model: model || 'codex-default',
+        error: 'Codex agent runtime is not configured.'
+      };
     }
     observability.recordLifecycleEvent(lifecycleRecorder, {
-      stage: 'controller_api_agent_disabled',
-      status: 'failed',
-      message: 'The Agent workspace supports the Codex runtime only.'
+      stage: 'controller_codex_agent',
+      status: 'ok',
+      routing_intent: 'codex_agent',
+      message: 'Routing request to the Codex-owned agent lifecycle.'
     });
-    return runAgentControllerCore(payload, runtime && typeof runtime === 'object' ? runtime : {});
+    const codexResult = await codexAgentRuntime.run({
+      provider: AGENT_PROVIDER,
+      model,
+      reasoningEffort,
+      message: effectiveMessage,
+      // Resumed turns send the user's text and attached selections; keep the
+      // composed message for first-turn setup and recovery of a missing session.
+      userMessage: resumedUserMessage,
+      // A resumed Codex session owns its own history, so Hikari's copy travels
+      // under a name that says it is only there to rebuild a lost session.
+      recoveryConversation: controllerUtils.extractConversation(payload?.conversation),
+      attachments,
+      snapshot,
+      ...(snapshotDataFilePath ? { dataFilePath: snapshotDataFilePath } : {}),
+      ...(snapshotFallbackDataFilePath ? { fallbackDataFilePath: snapshotFallbackDataFilePath } : {}),
+      traceContext,
+      projectId,
+      projectName,
+      skillPromptPayload,
+      agent: payload?.agent && typeof payload.agent === 'object' ? payload.agent : {},
+      chatSessionId: cleanText(runtime?.chatSessionId, 120),
+      codexSessionId: cleanText(runtime?.codexSessionId || runtime?.codex_session_id, 240),
+      lifecycleRecorder,
+      emitAgentProgress: runtime?.emitAgentProgress
+    });
+    throwIfAgentRequestAborted('Agent request stopped after Codex agent runtime.');
+    return codexResult;
   }
 
   return {
-    runAgentController,
-    runAgentControllerCore
+    runAgentController
   };
 }
 

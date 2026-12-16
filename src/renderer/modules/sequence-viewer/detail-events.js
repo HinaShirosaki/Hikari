@@ -4,109 +4,64 @@ import { bindDetailDialogEvents } from './detail-events/dialog-bindings.js';
 
 
 export function bindSequenceViewerDetailEvents(config = {}) {
-  const elements = config?.elements || {};
-  const state = config?.state || {};
-  const getSelectedRecord = config?.getSelectedRecord || (() => null);
-  const getVisibleFeaturesForRecord = config?.getVisibleFeaturesForRecord || (() => []);
-  const clearSequenceSelection = config?.clearSequenceSelection || (() => {});
-  const hideFeatureContextMenu = config?.hideFeatureContextMenu || (() => {});
-  const hideFeatureEditor = config?.hideFeatureEditor || (() => {});
-  const hidePrimerDesignOverlay = config?.hidePrimerDesignOverlay || (() => {});
-  const hideSequenceEditDialog = config?.hideSequenceEditDialog || (() => {});
-  const hideSequenceHoverTooltip = config?.hideSequenceHoverTooltip || (() => {});
-  const showSequenceHoverTooltip = config?.showSequenceHoverTooltip || (() => {});
-  const renderActiveRecord = config?.renderActiveRecord || (() => {});
-  const renderSequence = config?.renderSequence || (() => {});
-  const updateSequenceCursor = config?.updateSequenceCursor || (() => {});
-  const renderSelectedFeatureDetail = config?.renderSelectedFeatureDetail || (() => {});
-  const setOrfViewEnabled = config?.setOrfViewEnabled || (() => {});
-  const readOrfStopCodonsFromControls = config?.readOrfStopCodonsFromControls || (() => ({}));
-  const setOrfStopCodons = config?.setOrfStopCodons || (() => {});
-  const readOrfFrameFilterFromControls = config?.readOrfFrameFilterFromControls || (() => ({}));
-  const setOrfFrameFilter = config?.setOrfFrameFilter || (() => {});
-  const setRestrictionVendorFilter = config?.setRestrictionVendorFilter || (() => {});
-  const setShowPrimers = config?.setShowPrimers || (() => {});
-  const setStatus = config?.setStatus || (() => {});
-  const resolveSequenceBoundaryFromEvent = config?.resolveSequenceBoundaryFromEvent || (() => null);
-  const resolveFeatureActionContext = config?.resolveFeatureActionContext || (() => null);
-  const renderFeatureContextMenu = config?.renderFeatureContextMenu || (() => {});
-  const resolveAminoAcidActionContext = config?.resolveAminoAcidActionContext || (() => null);
-  const renderAminoAcidContextMenu = config?.renderAminoAcidContextMenu || (() => {});
-  const renderCursorContextMenu = config?.renderCursorContextMenu || (() => {});
-  const applyCursorAction = config?.applyCursorAction || (async () => {});
-  const applyAminoAcidReplacement = config?.applyAminoAcidReplacement || (async () => {});
-  const openFeatureEditor = config?.openFeatureEditor || (() => {});
-  const openPrimerDesignOverlay = config?.openPrimerDesignOverlay || (() => {});
-  const orderDesignedPrimers = config?.orderDesignedPrimers || (() => {});
-  const saveDesignedPrimers = config?.saveDesignedPrimers || (() => {});
-  const deleteFeatureFromContext = config?.deleteFeatureFromContext || (async () => {});
-  const applyFeatureEditorChanges = config?.applyFeatureEditorChanges || (async () => {});
-  const getActiveFeatureActionContext = config?.getActiveFeatureActionContext || (() => null);
-  const openSequenceEditFromKeyboardEvent = config?.openSequenceEditFromKeyboardEvent || (() => false);
-  const applySequenceEditDialog = config?.applySequenceEditDialog || (async () => {});
-  const hasOpenSequenceEditDialog = config?.hasOpenSequenceEditDialog || (() => false);
-  const onRequestSave = config?.onRequestSave || (() => {});
-  const onRequestAnnotate = config?.onRequestAnnotate || (() => {});
-  const onRequestAlignment = config?.onRequestAlignment || (() => {});
-  const onRequestCloningDesign = config?.onRequestCloningDesign || (() => {});
-  const onSelectAlignmentSession = config?.onSelectAlignmentSession || (() => {});
-  const onConfirmProteinBuilderConstruct = config?.onConfirmProteinBuilderConstruct || (() => {});
-  const onReturnToProteinBuilder = config?.onReturnToProteinBuilder || (() => {});
-  const onReferenceRecordChanged = config?.onReferenceRecordChanged || (() => {});
-
-
+  // Each binder reads the whole context, so every callback is defaulted here
+  // once instead of being unpacked and then repacked under the same name. The
+  // defaults are load-bearing: a binder calls these from event handlers, and
+  // `getVisibleFeaturesForRecord(...)[i]` on an absent one would throw at click
+  // time rather than at bind time. The reflow selfcheck supplies three.
   const bindingContext = {
-    elements,
-    state,
-    getSelectedRecord,
-    getVisibleFeaturesForRecord,
-    clearSequenceSelection,
-    hideFeatureContextMenu,
-    hideFeatureEditor,
-    hidePrimerDesignOverlay,
-    hideSequenceEditDialog,
-    hideSequenceHoverTooltip,
-    showSequenceHoverTooltip,
-    renderActiveRecord,
-    renderSequence,
-    updateSequenceCursor,
-    renderSelectedFeatureDetail,
-    setOrfViewEnabled,
-    readOrfStopCodonsFromControls,
-    setOrfStopCodons,
-    readOrfFrameFilterFromControls,
-    setOrfFrameFilter,
-    setRestrictionVendorFilter,
-    setShowPrimers,
-    setStatus,
-    resolveSequenceBoundaryFromEvent,
-    resolveFeatureActionContext,
-    renderFeatureContextMenu,
-    resolveAminoAcidActionContext,
-    renderAminoAcidContextMenu,
-    renderCursorContextMenu,
-    applyCursorAction,
-    applyAminoAcidReplacement,
-    openFeatureEditor,
-    openPrimerDesignOverlay,
-    orderDesignedPrimers,
-    saveDesignedPrimers,
-    deleteFeatureFromContext,
-    applyFeatureEditorChanges,
-    getActiveFeatureActionContext,
-    openSequenceEditFromKeyboardEvent,
-    applySequenceEditDialog,
-    hasOpenSequenceEditDialog,
-    onRequestSave,
+    elements: config?.elements || {},
+    state: config?.state || {},
+    getSelectedRecord: config?.getSelectedRecord || (() => null),
+    getVisibleFeaturesForRecord: config?.getVisibleFeaturesForRecord || (() => []),
+    clearSequenceSelection: config?.clearSequenceSelection || (() => {}),
+    hideFeatureContextMenu: config?.hideFeatureContextMenu || (() => {}),
+    hideFeatureEditor: config?.hideFeatureEditor || (() => {}),
+    hidePrimerDesignOverlay: config?.hidePrimerDesignOverlay || (() => {}),
+    hideSequenceEditDialog: config?.hideSequenceEditDialog || (() => {}),
+    hideSequenceHoverTooltip: config?.hideSequenceHoverTooltip || (() => {}),
+    showSequenceHoverTooltip: config?.showSequenceHoverTooltip || (() => {}),
+    renderActiveRecord: config?.renderActiveRecord || (() => {}),
+    renderSequence: config?.renderSequence || (() => {}),
+    updateSequenceCursor: config?.updateSequenceCursor || (() => {}),
+    renderSelectedFeatureDetail: config?.renderSelectedFeatureDetail || (() => {}),
+    setOrfViewEnabled: config?.setOrfViewEnabled || (() => {}),
+    readOrfStopCodonsFromControls: config?.readOrfStopCodonsFromControls || (() => ({})),
+    setOrfStopCodons: config?.setOrfStopCodons || (() => {}),
+    readOrfFrameFilterFromControls: config?.readOrfFrameFilterFromControls || (() => ({})),
+    setOrfFrameFilter: config?.setOrfFrameFilter || (() => {}),
+    setRestrictionVendorFilter: config?.setRestrictionVendorFilter || (() => {}),
+    setShowPrimers: config?.setShowPrimers || (() => {}),
+    setStatus: config?.setStatus || (() => {}),
+    resolveSequenceBoundaryFromEvent: config?.resolveSequenceBoundaryFromEvent || (() => null),
+    resolveFeatureActionContext: config?.resolveFeatureActionContext || (() => null),
+    renderFeatureContextMenu: config?.renderFeatureContextMenu || (() => {}),
+    resolveAminoAcidActionContext: config?.resolveAminoAcidActionContext || (() => null),
+    renderAminoAcidContextMenu: config?.renderAminoAcidContextMenu || (() => {}),
+    renderCursorContextMenu: config?.renderCursorContextMenu || (() => {}),
+    applyCursorAction: config?.applyCursorAction || (async () => {}),
+    applyAminoAcidReplacement: config?.applyAminoAcidReplacement || (async () => {}),
+    openFeatureEditor: config?.openFeatureEditor || (() => {}),
+    openPrimerDesignOverlay: config?.openPrimerDesignOverlay || (() => {}),
+    orderDesignedPrimers: config?.orderDesignedPrimers || (() => {}),
+    saveDesignedPrimers: config?.saveDesignedPrimers || (() => {}),
+    deleteFeatureFromContext: config?.deleteFeatureFromContext || (async () => {}),
+    applyFeatureEditorChanges: config?.applyFeatureEditorChanges || (async () => {}),
+    getActiveFeatureActionContext: config?.getActiveFeatureActionContext || (() => null),
+    openSequenceEditFromKeyboardEvent: config?.openSequenceEditFromKeyboardEvent || (() => false),
+    applySequenceEditDialog: config?.applySequenceEditDialog || (async () => {}),
+    hasOpenSequenceEditDialog: config?.hasOpenSequenceEditDialog || (() => false),
+    onRequestSave: config?.onRequestSave || (() => {}),
     onSaveDnaFragment: config.onSaveDnaFragment,
-    onRequestAnnotate,
-    onRequestAlignment,
-    onRequestCloningDesign,
-    onSelectAlignmentSession,
-    onConfirmProteinBuilderConstruct,
-    onReturnToProteinBuilder,
-    onReferenceRecordChanged
+    onRequestAnnotate: config?.onRequestAnnotate || (() => {}),
+    onRequestAlignment: config?.onRequestAlignment || (() => {}),
+    onRequestCloningDesign: config?.onRequestCloningDesign || (() => {}),
+    onSelectAlignmentSession: config?.onSelectAlignmentSession || (() => {}),
+    onConfirmProteinBuilderConstruct: config?.onConfirmProteinBuilderConstruct || (() => {}),
+    onReturnToProteinBuilder: config?.onReturnToProteinBuilder || (() => {}),
+    onReferenceRecordChanged: config?.onReferenceRecordChanged || (() => {})
   };
+  const { elements, getSelectedRecord, renderSequence } = bindingContext;
 
   const { closeToolbarMenus } = bindDetailToolbarEvents(bindingContext);
   bindSequenceHostEvents(bindingContext);

@@ -86,8 +86,7 @@ function buildNotebookConclusionRequest(source) {
           items: { type: 'string' }
         }
       }
-    },
-    maxOutputTokens: 320
+    }
   };
 }
 

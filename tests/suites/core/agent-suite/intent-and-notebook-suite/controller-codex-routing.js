@@ -11,24 +11,13 @@ module.exports = function registerAgentIntentAndNotebookSuiteControllerCodexRout
       let setReasoningValue = '';
       const lifecycleStages = [];
       const controller = createAgentControllerCore({
-        deps: {
-          LLM_PROVIDERS: {
-            OPENAI: 'openai',
-            CODEX: 'codex'
-          }
-        },
+        deps: {},
         cleanText: (value, _maxLength = 2000) => {
           const text = String(value || '').trim();
           return text || '';
         },
         controllerUtils: {
-          resolveAgentLlmSource: () => ({
-            provider: 'codex',
-            endpoint: '',
-            apiKey: '',
-            model: 'gpt-5.4'
-          }),
-          resolveAgentProvider: () => 'codex',
+          resolveAgentLlmSource: () => ({ provider: 'codex', model: 'gpt-5.4' }),
           extractConversation: (conversation) => (Array.isArray(conversation) ? conversation : []),
           createAgentLlmTraceContext: () => ({
             requestId: 'req-codex-agent-controller',
@@ -135,7 +124,7 @@ module.exports = function registerAgentIntentAndNotebookSuiteControllerCodexRout
         }
       });
 
-      const result = await controller.runAgentControllerCore({
+      const result = await controller.runAgentController({
         message: 'Why was SUMO1 weak?',
         projectId: 'proj-1',
         projectName: 'Atlas',
@@ -223,7 +212,7 @@ module.exports = function registerAgentIntentAndNotebookSuiteControllerCodexRout
 
       // No model chosen: the resolved static default must not become the configured
       // model, or a fresh machine sends a retired `-m gpt-5.4` before Codex has a catalog.
-      await controller.runAgentControllerCore({
+      await controller.runAgentController({
         message: 'List my sequences.',
         llm: { provider: 'codex', model: '' }
       }, {
@@ -232,25 +221,13 @@ module.exports = function registerAgentIntentAndNotebookSuiteControllerCodexRout
       });
       assert.equal(setModelValue, '');
     });
-    test('Codex-only controller refuses API agent routing', async () => {
+    test('the controller reports a missing Codex runtime instead of answering', async () => {
       const { createAgentControllerCore } = require(path.join(__dirname, 'src', 'main', 'ipc', 'register-agent-ipc', 'agent-controller-core.js'));
-      const lifecycleStages = [];
       const controller = createAgentControllerCore({
-        deps: {
-          LLM_PROVIDERS: {
-            OPENAI: 'openai',
-            CODEX: 'codex'
-          }
-        },
+        deps: {},
         cleanText: (value, maxLength = 2000) => String(value || '').trim().slice(0, maxLength),
         controllerUtils: {
-          resolveAgentLlmSource: () => ({
-            provider: 'openai',
-            endpoint: 'https://api.openai.com/v1/responses',
-            apiKey: 'development-key',
-            model: 'gpt-test'
-          }),
-          resolveAgentProvider: () => 'openai',
+          resolveAgentLlmSource: () => ({ provider: 'codex', model: 'gpt-test' }),
           extractConversation: () => [],
           createAgentLlmTraceContext: () => ({
             rows: [],
@@ -258,9 +235,7 @@ module.exports = function registerAgentIntentAndNotebookSuiteControllerCodexRout
           })
         },
         observability: {
-          recordLifecycleEvent: (_recorder, event = {}) => {
-            lifecycleStages.push(event.stage || '');
-          }
+          recordLifecycleEvent: () => {}
         },
         codexAgentRuntime: null,
         agentToolRuntime: {
@@ -288,22 +263,18 @@ module.exports = function registerAgentIntentAndNotebookSuiteControllerCodexRout
       });
 
       const result = await controller.runAgentController({
-        message: 'Try the API agent.',
-        llm: {
-          provider: 'openai',
-          apiKey: 'development-key'
-        },
+        message: 'Answer without a runtime.',
+        llm: { model: 'gpt-test' },
         stateSnapshot: {}
       }, {
         lifecycleRecorder: {
-          requestId: 'req-api-disabled',
+          requestId: 'req-no-codex-runtime',
           events: []
         }
       });
 
       assert.equal(result.ok, false);
       assert.equal(result.provider, 'codex');
-      assert.match(result.error, /Codex agent only/);
-      assert.equal(lifecycleStages.includes('controller_api_agent_disabled'), true);
+      assert.match(result.error, /Codex agent runtime is not configured/);
     });
 };

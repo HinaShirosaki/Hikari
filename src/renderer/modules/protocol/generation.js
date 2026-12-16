@@ -96,13 +96,10 @@ function buildProtocolAgentMessage({
 }
 
 function buildProtocolAgentLlmPayload(llm = {}) {
-  const configuredProvider = trimText(llm?.provider, 80).toLowerCase();
   return {
     provider: 'codex',
-    model: configuredProvider === 'codex' ? trimText(llm?.model, 120) : '',
-    reasoningEffort: trimText(llm?.reasoningEffort, 40).toLowerCase(),
-    apiEndpoint: '',
-    apiKey: ''
+    model: trimText(llm?.model, 120),
+    reasoningEffort: trimText(llm?.reasoningEffort, 40).toLowerCase()
   };
 }
 

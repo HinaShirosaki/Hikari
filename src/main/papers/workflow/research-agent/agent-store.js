@@ -1,43 +1,32 @@
 'use strict';
 
 const { cloneJson, ensureObject } = require('../../../lib/normalize.js');
-const { normalizeTaskState, safeTimestampMs } = require('./helpers.js');
+const { normalizeTaskState } = require('./helpers.js');
 
 // ponytail: count cap, not TTL. A sub-agent lives one workflow run; 50 covers
 // many concurrent runs. Make it time-based if a run ever outlives 50 newer ones.
 const MAX_STORED_SUB_AGENTS = 50;
 
 // Reads and writes of the in-memory sub-agent records, plus the derived task
-// payload and liveness view every caller sees.
+// payload every caller sees.
+//
+// A sub-agent is an awaited in-process turn, not a child process: it starts,
+// returns, and is marked completed or failed in the same call stack. There is
+// nothing to poll, so the task record holds what happened and when, and no
+// process id, heartbeat or exit status.
 function createSubAgentStore({
   cleanText,
   now,
-  isProcessAlive,
   store
 } = {}) {
   function normalizeTask(rawTask) {
     const source = ensureObject(rawTask);
-    const processId = Number(source.process_id ?? source.processId);
     return {
       state: normalizeTaskState(source.state),
       task_type: cleanText(source.task_type || source.taskType, 120),
       summary: cleanText(source.summary, 500),
       started_at: cleanText(source.started_at || source.startedAt, 80),
-      last_heartbeat_at: cleanText(source.last_heartbeat_at || source.lastHeartbeatAt, 80),
-      last_progress_at: cleanText(source.last_progress_at || source.lastProgressAt, 80),
       finished_at: cleanText(source.finished_at || source.finishedAt, 80),
-      process_id: Number.isFinite(processId) && processId > 0 ? processId : null,
-      heartbeat_count: Number.isFinite(Number(source.heartbeat_count ?? source.heartbeatCount))
-        ? Math.max(0, Number(source.heartbeat_count ?? source.heartbeatCount))
-        : 0,
-      progress_count: Number.isFinite(Number(source.progress_count ?? source.progressCount))
-        ? Math.max(0, Number(source.progress_count ?? source.progressCount))
-        : 0,
-      exit_code: Number.isFinite(Number(source.exit_code ?? source.exitCode))
-        ? Number(source.exit_code ?? source.exitCode)
-        : null,
-      signal: cleanText(source.signal, 40),
-      timed_out: source.timed_out === true,
       metadata: cloneJson(ensureObject(source.metadata), {})
     };
   }
@@ -48,84 +37,9 @@ function createSubAgentStore({
       || normalized.task_type
       || normalized.summary
       || normalized.started_at
-      || normalized.last_heartbeat_at
-      || normalized.last_progress_at
       || normalized.finished_at
-      || normalized.process_id
-      || normalized.heartbeat_count > 0
-      || normalized.progress_count > 0
-      || normalized.exit_code !== null
-      || normalized.signal
-      || normalized.timed_out === true
       || Object.keys(normalized.metadata).length > 0;
     return hasValues ? normalized : null;
-  }
-
-  function computeLiveness(agent) {
-    const source = ensureObject(agent);
-    const status = cleanText(source.status, 40).toLowerCase();
-    const task = normalizeTask(source.task);
-    if (status !== 'active') {
-      return {
-        live: false,
-        state: 'inactive',
-        reason: 'agent_inactive'
-      };
-    }
-
-    if (task.state === 'running') {
-      if (task.process_id) {
-        const alive = isProcessAlive(task.process_id);
-        return {
-          live: alive,
-          state: alive ? 'running' : 'dead',
-          reason: alive ? 'process_alive' : 'process_exited',
-          process_id: task.process_id,
-          last_heartbeat_at: task.last_heartbeat_at,
-          last_progress_at: task.last_progress_at
-        };
-      }
-
-      if (safeTimestampMs(task.last_progress_at) || safeTimestampMs(task.last_heartbeat_at)) {
-        return {
-          live: true,
-          state: 'running',
-          reason: safeTimestampMs(task.last_progress_at) ? 'progress_observed' : 'heartbeat_observed',
-          last_heartbeat_at: task.last_heartbeat_at,
-          last_progress_at: task.last_progress_at
-        };
-      }
-
-      return {
-        live: true,
-        state: 'running',
-        reason: 'running_without_process_monitor'
-      };
-    }
-
-    if (task.state === 'completed') {
-      return {
-        live: true,
-        state: 'idle',
-        reason: 'task_completed',
-        finished_at: task.finished_at
-      };
-    }
-
-    if (task.state === 'failed') {
-      return {
-        live: true,
-        state: 'idle',
-        reason: 'task_failed',
-        finished_at: task.finished_at
-      };
-    }
-
-    return {
-      live: true,
-      state: 'idle',
-      reason: 'agent_ready'
-    };
   }
 
   function getStoredAgent(agentId) {
@@ -212,7 +126,6 @@ function createSubAgentStore({
   return {
     normalizeTask,
     buildTaskPayload,
-    computeLiveness,
     getStoredAgent,
     saveAgent,
     updateStoredAgent,

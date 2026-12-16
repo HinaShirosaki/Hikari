@@ -53,7 +53,7 @@ test('1536 long-label wells reach the scratch table through the actual renderer 
     codexAgentRuntime: { run: async value => { input = value; return { ok: true }; } },
     observability: { recordLifecycleEvent() {} }, setCodexCliModel() {}, setCodexCliReasoningEffort() {}
   });
-  await controller.runAgentControllerCore({ message: draft.messageText, agent: builder.buildAgentFlagsPayload({ hiddenContexts: draft.hiddenContexts }), llm: { provider: 'codex' } });
+  await controller.runAgentController({ message: draft.messageText, agent: builder.buildAgentFlagsPayload({ hiddenContexts: draft.hiddenContexts }), llm: { provider: 'codex' } });
   const prompt = buildCodexAgentPrompt(input);
   assert.match(prompt, /Plot every well, including AF48/);
   assert.match(prompt, /table_id="1", row_count=1536/);

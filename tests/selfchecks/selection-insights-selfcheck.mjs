@@ -5,14 +5,10 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../..');
 const require = createRequire(import.meta.url);
 
-// Direct-LLM registry owns the two selection-insight tasks.
-const { DEFAULT_DIRECT_LLM_MODULES } = require(path.join(root, 'src/main/lib/llm/direct-llm-module-registry.js'));
-const registryModule = DEFAULT_DIRECT_LLM_MODULES.find((entry) => entry.id === 'selection-insights');
-assert.ok(registryModule, 'selection-insights module registered');
-const whereToBuyTask = registryModule.tasks.find((task) => task.id === 'where-to-buy');
-assert.equal(whereToBuyTask.expectJson, true);
-assert.equal(whereToBuyTask.enableWebSearch, true);
-assert.ok(registryModule.tasks.some((task) => task.id === 'what-is-it'));
+// The direct-LLM task table owns the two selection-insight tasks.
+const { DIRECT_LLM_TASKS } = require(path.join(root, 'src/main/lib/llm/direct-llm.js'));
+assert.deepEqual(DIRECT_LLM_TASKS['selection-insights/where-to-buy'], { expectJson: true, enableWebSearch: true });
+assert.ok(DIRECT_LLM_TASKS['selection-insights/what-is-it'], 'what-is-it task registered');
 
 // Renderer requests go through hikariApi.runDirectLlmPrompt, not agentChat.
 const calls = [];

@@ -1,6 +1,6 @@
 import { i18n } from '../../lib/i18n/index.js';
 import { createPresentation } from '../../lib/i18n/presentation.js';
-import { agentAttributes, agentMessage, agentText, setAgentAttribute } from './localization.js';
+import { agentAttributes, agentMessage, agentText } from './localization.js';
 import { renderAgentChatIcon } from './icons.js';
 import { availableSlashActions, slashActionPrompt, slashActionQuery } from './slash-actions.js';
 
@@ -10,39 +10,25 @@ export function createSlashActionPicker({ input, state, onChange = () => {} } = 
   const document = input?.ownerDocument;
   const window = document?.defaultView;
   const card = input?.closest?.('.agent-composer-card');
-  const toolbar = card?.querySelector?.('.agent-composer-toolbar-start');
-  if (!toolbar || !document?.createElement || !window) return null;
-
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'ghost-btn agent-slash-action-btn';
-  button.textContent = '/';
-  button.id = `${input.id}-actions-button`;
+  if (!card || !document?.createElement || !window) return null;
   const menu = document.createElement('div');
   menu.id = `${input.id}-actions-menu`;
   menu.className = 'agent-slash-menu';
   menu.setAttribute('popover', 'manual');
   menu.hidden = true;
   const listId = `${menu.id}-list`;
-  for (const element of [button, input]) {
-    element.setAttribute('aria-haspopup', 'listbox');
-    element.setAttribute('aria-controls', listId);
-    element.setAttribute('aria-expanded', 'false');
-  }
+  input.setAttribute('aria-haspopup', 'listbox');
+  input.setAttribute('aria-controls', listId);
+  input.setAttribute('aria-expanded', 'false');
   input.setAttribute('aria-autocomplete', 'list');
-  setAgentAttribute(button, 'aria-label', 'slash.open');
-  setAgentAttribute(button, 'title', 'slash.open');
-  toolbar.insertBefore(button, toolbar.querySelector('.agent-attach-btn'));
   card.append(menu);
 
-  let open = false, fromButton = false, active = 0, actions = [];
+  let open = false, active = 0, actions = [];
 
   function close() {
     if (menu.matches(':popover-open')) menu.hidePopover();
     menu.hidden = true;
     open = false;
-    fromButton = false;
-    button.setAttribute('aria-expanded', 'false');
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
   }
@@ -77,14 +63,12 @@ export function createSlashActionPicker({ input, state, onChange = () => {} } = 
 
   function refresh({ reset = false } = {}) {
     const available = availableSlashActions(state);
-    button.disabled = input.disabled;
-    button.hidden = !available.length;
     if (input.disabled || !available.length) { close(); return; }
     if (!open) return;
     const query = slashActionQuery(input.value);
-    if (!fromButton && query === null) { close(); return; }
+    if (query === null) { close(); return; }
     const filter = query || '';
-    actions = available.filter(action => `${action.id} ${action.tool} ${agentText(action.labelKey)} ${agentText(action.descriptionKey)}`.toLowerCase().includes(filter));
+    actions = available.filter(action => `${action.id} ${agentText(action.labelKey)} ${agentText(action.descriptionKey)}`.toLowerCase().includes(filter));
     active = reset ? 0 : Math.min(active, Math.max(0, actions.length - 1));
     ui.setHtml(menu, `
       <div class="agent-slash-menu-heading">${agentMessage('slash.title')}<small>${agentMessage('slash.count', { count: actions.length })}</small></div>
@@ -97,7 +81,6 @@ export function createSlashActionPicker({ input, state, onChange = () => {} } = 
       <div class="agent-slash-menu-hint">${agentMessage('slash.keys')}</div>`);
     menu.hidden = false;
     if (!menu.matches(':popover-open')) menu.showPopover?.();
-    button.setAttribute('aria-expanded', 'true');
     input.setAttribute('aria-expanded', 'true');
     position();
     highlight();
@@ -138,25 +121,16 @@ export function createSlashActionPicker({ input, state, onChange = () => {} } = 
 
   function onInput(event) {
     if (event?.isComposing) { close(); return; }
-    fromButton = false;
     if (slashActionQuery(input.value) === null) { close(); return; }
     open = true;
-    refresh({ reset: true });
-  }
-  function onButton() {
-    if (open) { close(); input.focus(); return; }
-    fromButton = true;
-    open = true;
-    input.focus();
     refresh({ reset: true });
   }
   function onPointerDown(event) {
     if (!card.contains(event.target) && !menu.contains(event.target)) close();
   }
   function onFocus(event) {
-    if (event.target !== input && event.target !== button && !menu.contains(event.target)) close();
+    if (event.target !== input && !menu.contains(event.target)) close();
   }
-  button.addEventListener('click', onButton);
   input.addEventListener('input', onInput);
   document.addEventListener('pointerdown', onPointerDown);
   document.addEventListener('focusin', onFocus);
@@ -182,7 +156,7 @@ export function createSlashActionPicker({ input, state, onChange = () => {} } = 
   return { close, refresh, handleKeydown, selectActive, isOpen: () => open,
     destroy() {
       close(); unsubscribe(); observer.disconnect();
-      button.remove(); menu.remove();
+      menu.remove();
       input.removeEventListener('input', onInput);
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('focusin', onFocus);

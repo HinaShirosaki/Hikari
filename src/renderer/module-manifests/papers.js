@@ -54,6 +54,7 @@ export const papersManifest = {
     onActivePaperChanged: () => {
       modules?.agentChatRail?.render?.();
     },
+    searchWithAgent: message => modules?.agentChatRail?.submitExternalMessage?.(message, { waitForCompletion: true }),
     onAskSelectedText: (selection) => openPaperAgentChatWithSelection({
       modules,
       rootDocument

@@ -74,11 +74,18 @@ export async function checkLocalizedPlate({ core, i18n, check }) {
   const dilution = byId('assay-serial-dilution-overlay'); const stock = dilution.querySelector('[data-assay-serial-stock-sample]');
   check(!dilution.hidden && byId('assay-serial-dilution-title').textContent === 'Dilución seriada'
     && dilution.querySelector('th').textContent === 'Muestra' && stock.placeholder === 'p. ej. 10 mM', 'Serial dilution dialog translates');
+  check(!dilution.querySelector('.assay-serial-dilution-error'), 'Empty stock fields do not generate a list of errors');
+  stock.value = 'invalid';
+  stock.dispatchEvent(new Event('input', { bubbles: true }));
   const feedback = dilution.querySelector('.assay-serial-dilution-error');
-  check(feedback?.textContent.trim() === 'DMSO: Introduzca una concentración de stock válida para esta muestra.', 'Dilution validation translates around the literal sample ID');
-  stock.value = '20 mM'; i18n.setLocale('en');
-  check(stock.isConnected && stock.value === '20 mM' && dilution.querySelector('th').textContent === 'Sample'
+  check(feedback?.textContent.trim() === 'DMSO: Introduzca una concentración de stock válida para esta muestra.', 'Invalid stock entries still show localized feedback');
+  const draft = dilution.querySelector('[data-assay-serial-stock-sample]');
+  i18n.setLocale('en');
+  check(draft.isConnected && draft.value === 'invalid' && dilution.querySelector('th').textContent === 'Sample'
     && feedback.textContent.trim() === 'DMSO: Enter a valid stock concentration for this sample.', 'Dilution drafts survive translation');
+  draft.value = '';
+  draft.dispatchEvent(new Event('input', { bubbles: true }));
+  check(!dilution.querySelector('.assay-serial-dilution-error'), 'Clearing the stock entry removes its warning');
   byId('assay-serial-dilution-close-btn').click(); i18n.setLocale('es');
 
   // Saving in Spanish stores literal names; undo/redo still restore them.

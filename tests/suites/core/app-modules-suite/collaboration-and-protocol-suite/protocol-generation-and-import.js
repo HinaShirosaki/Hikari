@@ -165,9 +165,10 @@ test('protocol-management generates a protocol from the create editor overlay', 
       personalInfo: { hikariEmail: '' },
       storagePath: '/tmp/hikari-storage',
       llm: {
-        provider: 'openai',
-        model: 'gpt-4.1',
+        provider: 'codex',
+        model: 'gpt-5.4',
         reasoningEffort: '',
+        // Residue from an older build: it must never reach the main process.
         apiEndpoint: 'https://api.openai.com/v1/responses',
         apiKey: 'test-key'
       }
@@ -246,7 +247,9 @@ test('protocol-management generates a protocol from the create editor overlay', 
   assert.equal(document.getElementById('protocol-generate-result-overlay').hidden, false);
   assert.match(document.getElementById('protocol-generate-result-preview').innerHTML, /protocol-polish-loading-dots/);
   assert.equal(agentPayload.llm.provider, 'codex');
-  assert.equal(agentPayload.llm.model, '');
+  assert.equal(agentPayload.llm.model, 'gpt-5.4');
+  assert.equal(Object.hasOwn(agentPayload.llm, 'apiEndpoint'), false);
+  assert.equal(Object.hasOwn(agentPayload.llm, 'apiKey'), false);
   assert.equal(agentPayload.stateSnapshot.settings.storagePath, '/tmp/hikari-storage');
   assert.match(agentPayload.message, /Research online and search papers/);
   assert.match(agentPayload.message, /Generate a bacterial expression protocol from the attached methods\./);

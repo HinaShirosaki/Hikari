@@ -303,15 +303,18 @@ export function initSettings({
   pluginsReloadBtn?.addEventListener('click', () => {
     onReloadRequested?.();
   });
-  locationAddBtn.addEventListener('click', sampleInventoryController.onAddLocation);
-  sampleInventoryLocationAddBtn?.addEventListener('click', sampleInventoryController.onAddSampleInventoryLocation);
-  sampleTypeAddBtn?.addEventListener('click', sampleInventoryController.onAddSampleType);
-  sampleTypeAddInput?.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      sampleInventoryController.onAddSampleType();
-    }
-  });
+  function bindAddControl(input, button, add) {
+    button?.addEventListener('click', add);
+    input?.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.isComposing) {
+        event.preventDefault();
+        add();
+      }
+    });
+  }
+  bindAddControl(locationInput, locationAddBtn, sampleInventoryController.onAddLocation);
+  bindAddControl(sampleInventoryLocationInput, sampleInventoryLocationAddBtn, sampleInventoryController.onAddSampleInventoryLocation);
+  bindAddControl(sampleTypeAddInput, sampleTypeAddBtn, sampleInventoryController.onAddSampleType);
   sampleTypeLabelsForm?.addEventListener('submit', sampleInventoryController.onSaveSampleTypeLabels);
   preferredJournalForm?.addEventListener('submit', onSavePreferredJournal);
   preferredJournalList?.addEventListener('click', onPreferredJournalListClick);

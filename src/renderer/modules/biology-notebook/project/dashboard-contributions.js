@@ -1,5 +1,13 @@
+import {
+  createContributionCalendar,
+  formatContributionDate,
+  formatDateLocal,
+  resultTableHasContent
+} from '../../../lib/contribution-calendar.js';
+
 // The contribution heatmap: bucketing a project's activity by day and turning
-// those buckets into the week grid the dashboard renders.
+// those buckets into the week grid the dashboard renders. The calendar maths is
+// shared with the home dashboard; only these kinds and labels are the project's.
 function createDashboardContributions({
   CONTRIBUTION_WEEK_COUNT,
   asArray,
@@ -29,55 +37,14 @@ function createDashboardContributions({
     };
   }
 
-  function formatDateLocal(date) {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-
-  function dayKeyFromTimestamp(timestamp) {
-    const parsed = new Date(cleanText(timestamp));
-    if (Number.isNaN(parsed.getTime())) {
-      return '';
-    }
-    return formatDateLocal(parsed);
-  }
-
-  function addContributionActivity(dayMap, timestamp, kind, weight = 1) {
-    const dayKey = dayKeyFromTimestamp(timestamp);
-    if (!dayKey) {
-      return;
-    }
-    const amount = Math.max(1, Math.round(Number(weight) || 1));
-    const bucket = dayMap.get(dayKey) || createContributionBucket();
-    if (!Object.prototype.hasOwnProperty.call(bucket, kind)) {
-      return;
-    }
-    bucket[kind] += amount;
-    bucket.total += amount;
-    dayMap.set(dayKey, bucket);
-  }
-
-  function collectFileRecordActivity(dayMap, records, fallbackTimestamp) {
-    asArray(records).forEach((record) => {
-      addContributionActivity(
-        dayMap,
-        record?.importedAt || record?.updatedAt || fallbackTimestamp,
-        'dataUploads'
-      );
-    });
-  }
-
-  function resultTableHasContent(entry) {
-    const tables = asArray(entry?.resultTables).length ? asArray(entry.resultTables) : [entry?.resultTable].filter(Boolean);
-    return tables.some((table) => {
-      const rows = asArray(table?.rows);
-      return rows.some((row) => Object.entries(row || {}).some(([key, value]) => (
-        key !== 'id' && cleanText(value)
-      )));
-    });
-  }
+  const {
+    addContributionActivity,
+    collectFileRecordActivity,
+    buildContributionDays
+  } = createContributionCalendar({
+    createBucket: createContributionBucket,
+    weekCount: CONTRIBUTION_WEEK_COUNT
+  });
 
   function collectProjectContributionActivity({ project, notebookEntries, workflows, assays, gelAnalyses, papers, samples }) {
     const dayMap = new Map();
@@ -186,63 +153,6 @@ function createDashboardContributions({
     };
   }
 
-  function startOfWeek(date) {
-    const clone = new Date(date);
-    clone.setHours(0, 0, 0, 0);
-    clone.setDate(clone.getDate() - clone.getDay());
-    return clone;
-  }
-
-  function addDays(date, days) {
-    const clone = new Date(date);
-    clone.setDate(clone.getDate() + days);
-    return clone;
-  }
-
-  function contributionLevel(total) {
-    const count = Number(total) || 0;
-    if (count <= 0) {
-      return 0;
-    }
-    if (count === 1) {
-      return 1;
-    }
-    if (count <= 3) {
-      return 2;
-    }
-    if (count <= 6) {
-      return 3;
-    }
-    return 4;
-  }
-
-  function buildContributionDays(dayMap) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const start = startOfWeek(today);
-    start.setDate(start.getDate() - ((CONTRIBUTION_WEEK_COUNT - 1) * 7));
-    return Array.from({ length: CONTRIBUTION_WEEK_COUNT * 7 }, (_item, index) => {
-      const date = addDays(start, index);
-      const dayKey = formatDateLocal(date);
-      const bucket = dayMap.get(dayKey) || createContributionBucket();
-      return {
-        date,
-        dayKey,
-        bucket,
-        level: contributionLevel(bucket.total),
-        isFuture: date.getTime() > today.getTime()
-      };
-    });
-  }
-
-  function formatContributionDate(date) {
-    return date.toLocaleDateString([], {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric'
-    });
-  }
-
   function formatContributionPart(count, label) {
     const value = Number(count) || 0;
     if (!value) {
@@ -270,21 +180,10 @@ function createDashboardContributions({
 
   return {
     normalizeSampleType,
-    createContributionBucket,
-    formatDateLocal,
-    dayKeyFromTimestamp,
-    addContributionActivity,
-    collectFileRecordActivity,
-    resultTableHasContent,
-    collectProjectContributionActivity,
     getProjectSummary,
-    startOfWeek,
-    addDays,
-    contributionLevel,
     buildContributionDays,
-    formatContributionDate,
-    formatContributionPart,
-    contributionCellLabel
+    contributionCellLabel,
+    formatDateLocal
   };
 }
 
