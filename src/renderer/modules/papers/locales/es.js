@@ -1,5 +1,17 @@
 // Spanish preview. Missing entries use the English catalog.
 export const papersSpanish = Object.freeze({
+  "find.title": "Buscar artículos con IA",
+  "find.close": "Cerrar",
+  "find.hint": "El agente busca primero en tu biblioteca y después en Internet.",
+  "find.query": "¿Qué buscas?",
+  "find.go": "Buscar",
+  "find.local": "En tu biblioteca",
+  "find.agent": "Resultados del agente",
+  "find.empty": "Sin coincidencias inmediatas.",
+  "find.working": "Revisando la biblioteca antes de buscar en Internet…",
+  "find.done": "Búsqueda finalizada.",
+  "find.busy": "Termina la consulta actual o vacía el borrador del chat e inténtalo de nuevo.",
+  "find.failed": "Búsqueda interrumpida o no disponible. Revisa el chat e inténtalo de nuevo.",
   "library.searchPlaceholder": "Buscar artículos",
   "library.searchLabel": "Buscar carpetas, títulos, autores o DOI",
   "library.noMatches": "No hay carpetas ni artículos coincidentes.",

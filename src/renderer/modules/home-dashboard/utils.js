@@ -12,12 +12,9 @@ import {
   normalizeDashboardTimerTemplates
 } from '../app-state/dashboard-normalizers.js';
 
-export function formatDateLocal(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
+// Re-exported so the dashboard widgets that already import it from here keep
+// working; the one definition lives with the rest of the calendar maths.
+export { formatDateLocal } from '../../lib/contribution-calendar.js';
 
 // YYYY-MM-DD as a local-midnight Date (Date.parse would read it as UTC and
 // shift the day west of Greenwich). Rejects impossible dates like 02-30.

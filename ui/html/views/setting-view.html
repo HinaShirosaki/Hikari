@@ -419,52 +419,52 @@
             Keep names consistent across your lab.
           </p>
         </div>
-        <div class="stack-form">
-          <h4 data-i18n="settings.locations.inventory">
-            Inventory locations
-          </h4>
-          <div class="inline-row settings-location-entry">
-            <input id="setting-location-input" placeholder="Add approximate location"  data-i18n-placeholder="settings.locations.approximate"/>
-            <button type="button" id="setting-location-add-btn" class="ghost-btn" data-i18n="settings.locations.add">
-              Add Location
-            </button>
-          </div>
-          <div id="setting-location-list" class="stack-form">
-          </div>
-        </div>
-        <div class="stack-form">
-          <div class="settings-subsection">
-            <h4 data-i18n="settings.locations.storage">
-              Sample storage
+        <div class="settings-locations-grid">
+          <div class="settings-location-group">
+            <h4>
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg>
+              <span data-i18n="settings.locations.inventory">Inventory locations</span>
             </h4>
-            <div class="inline-row settings-location-entry settings-sample-inventory-add">
-              <input id="setting-sample-inventory-location-input" placeholder="Add sample storage location"  data-i18n-placeholder="settings.locations.newStorage"/>
-              <button type="button" id="setting-sample-inventory-location-add-btn" class="ghost-btn settings-inline-icon" aria-label="Add sample storage location" title="Add storage location" data-i18n-aria-label="settings.locations.newStorage" data-i18n-title="settings.locations.addStorage">
-                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M12 5v14M5 12h14"/>
-                </svg>
+            <div class="settings-location-entry">
+              <input id="setting-location-input" placeholder="Add approximate location" aria-label="Add approximate location"
+                data-i18n-placeholder="settings.locations.approximate" data-i18n-aria-label="settings.locations.approximate"/>
+              <button type="button" id="setting-location-add-btn" class="ghost-btn settings-inline-icon"
+                aria-label="Add Location" title="Add Location" data-i18n-aria-label="settings.locations.add" data-i18n-title="settings.locations.add">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
               </button>
             </div>
-            <div id="setting-sample-inventory-location-list" class="stack-form">
-            </div>
+            <div id="setting-location-list" class="settings-location-list"></div>
           </div>
-          <details class="settings-disclosure">
-            <summary data-i18n="settings.locations.types">
-              Sample type names
-            </summary>
-            <form id="sample-type-labels-form" class="stack-form settings-subsection">
-              <div class="inline-row settings-sample-type-add">
-                <input id="setting-sample-type-add-input" placeholder="Add sample type" aria-label="Add sample type"  data-i18n-aria-label="settings.locations.addType" data-i18n-placeholder="settings.locations.addType"/>
-                <button type="button" id="setting-sample-type-add-btn" class="ghost-btn settings-inline-icon" aria-label="Add sample type" title="Add sample type" data-i18n-aria-label="settings.locations.addType" data-i18n-title="settings.locations.addType">
-                  <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path d="M12 5v14M5 12h14"/>
-                  </svg>
-                </button>
-              </div>
-              <ul id="setting-sample-type-label-list" class="settings-sample-type-label-list">
-              </ul>
-            </form>
-          </details>
+          <div class="settings-location-group">
+            <h4>
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>
+              <span data-i18n="settings.locations.storage">Sample storage</span>
+            </h4>
+            <div class="settings-location-entry">
+              <input id="setting-sample-inventory-location-input" placeholder="Add sample storage location" aria-label="Add sample storage location"
+                data-i18n-placeholder="settings.locations.newStorage" data-i18n-aria-label="settings.locations.newStorage"/>
+              <button type="button" id="setting-sample-inventory-location-add-btn" class="ghost-btn settings-inline-icon"
+                aria-label="Add storage location" title="Add storage location" data-i18n-aria-label="settings.locations.addStorage" data-i18n-title="settings.locations.addStorage">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+            </div>
+            <div id="setting-sample-inventory-location-list" class="settings-location-list"></div>
+          </div>
+          <form id="sample-type-labels-form" class="settings-location-group">
+            <h4>
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h9l10 10-9 9L3 12ZM9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0"/></svg>
+              <span data-i18n="settings.locations.types">Sample type names</span>
+            </h4>
+            <div class="settings-location-entry">
+              <input id="setting-sample-type-add-input" placeholder="Add sample type" aria-label="Add sample type"
+                data-i18n-placeholder="settings.locations.addType" data-i18n-aria-label="settings.locations.addType"/>
+              <button type="button" id="setting-sample-type-add-btn" class="ghost-btn settings-inline-icon"
+                aria-label="Add sample type" title="Add sample type" data-i18n-aria-label="settings.locations.addType" data-i18n-title="settings.locations.addType">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+            </div>
+            <ul id="setting-sample-type-label-list" class="settings-location-list"></ul>
+          </form>
         </div>
       </section>
       <section class="settings-section" data-settings-panel="preferred-journal" hidden>

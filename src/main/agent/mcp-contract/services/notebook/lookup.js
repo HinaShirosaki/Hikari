@@ -1,68 +1,21 @@
 'use strict';
-const {
-  asArray: defaultAsArray,
-  ensureObject: defaultEnsureObject
-} = require('../../../../lib/normalize.js');
+const { createAgentLookupSupport } = require('../../../../storage/lookup-support.js');
 const { buildNotebookLookupCoverage } = require('./lookup-coverage.js');
 const { createNotebookListExecutor } = require('./list.js');
 
-function defaultCleanText(value) {
-  return String(value || '');
-}
-
 function createAgentNotebookLookupRuntime(deps = {}) {
-  const asArray = typeof deps.asArray === 'function' ? deps.asArray : defaultAsArray;
-  const cleanText = typeof deps.cleanText === 'function' ? deps.cleanText : defaultCleanText;
-  const ensureObject = typeof deps.ensureObject === 'function' ? deps.ensureObject : defaultEnsureObject;
-  const uniqueStrings = typeof deps.uniqueStrings === 'function'
-    ? deps.uniqueStrings
-    : ((values, max = 20) => [...new Set(asArray(values).map((value) => cleanText(value, 220)).filter(Boolean))].slice(0, max));
-  const buildSearchText = typeof deps.buildSearchText === 'function'
-    ? deps.buildSearchText
-    : ((values) => asArray(values).map((value) => cleanText(value, 600)).filter(Boolean).join(' ').toLowerCase());
-  const normalizeQuery = typeof deps.normalizeQuery === 'function'
-    ? deps.normalizeQuery
-    : ((value) => {
-      const query = cleanText(value, 300).toLowerCase();
-      return {
-        query,
-        tokens: query.split(/[^a-z0-9]+/i).map((token) => token.trim()).filter((token) => token.length >= 2).slice(0, 12)
-      };
-    });
-  const buildTerms = typeof deps.buildTerms === 'function'
-    ? deps.buildTerms
-    : (({ query = '', terms = [], maxTerms = 10 }) => uniqueStrings([...asArray(terms), query], maxTerms));
-  const rankRows = typeof deps.rankRows === 'function'
-    ? deps.rankRows
-    : ((rows, { terms = [], query = '', limit = 6, getSearchText, getPrimaryText } = {}) => {
-      const normalizedQuery = cleanText(query, 300).toLowerCase();
-      return asArray(rows)
-        .map((row) => {
-          const searchText = cleanText(getSearchText(row), 12000).toLowerCase();
-          const primaryText = cleanText(getPrimaryText(row), 500).toLowerCase();
-          let score = asArray(terms).reduce((total, term) => (
-            searchText.includes(cleanText(term, 220).toLowerCase()) ? total + 10 : total
-          ), 0);
-          if (normalizedQuery && primaryText === normalizedQuery) {
-            score += 40;
-          } else if (normalizedQuery && primaryText.includes(normalizedQuery)) {
-            score += 15;
-          }
-          return { ...row, _score: score };
-        })
-        .filter((row) => row._score > 0)
-        .sort((left, right) => right._score - left._score)
-        .slice(0, Math.max(1, Number(limit) || 6));
-    });
-  const buildLookupContext = typeof deps.buildLookupContext === 'function'
-    ? deps.buildLookupContext
-    : (async ({ snapshot = {} } = {}) => ({
-      hydratedSnapshot: ensureObject(snapshot),
-      migration: null,
-      warnings: [],
-      loadedDataFile: false,
-      liveNotebookBridge: { entryCount: 0, complete: false }
-    }));
+  // Every search helper comes from the one lookup support module; `deps` may
+  // replace any of them.
+  const {
+    asArray,
+    cleanText,
+    ensureObject,
+    buildSearchText,
+    normalizeQuery,
+    buildTerms,
+    rankRows,
+    buildLookupContext
+  } = createAgentLookupSupport(deps);
   const agentAppApi = deps.agentAppApi && typeof deps.agentAppApi === 'object' ? deps.agentAppApi : {};
 
   function compactContentValue(value, depth = 0) {

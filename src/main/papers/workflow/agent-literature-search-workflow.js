@@ -115,6 +115,40 @@ function createLiteratureSearchWorkflowRuntime(deps = {}) {
     }
 
     const copiedContext = buildCopiedContext(source, query);
+    // All four exits -- Codex-context and delegated sub-agent, each ok or failed
+    // -- report the same search payload. Only ok/status/error, the sub-agent
+    // fields and the summary differ, so those are the caller's to pass.
+    const buildWorkflowResult = (workflowResult, extra = {}) => {
+      const found = defaultEnsureObject(workflowResult);
+      return {
+        query,
+        sources: asArray(found.sources),
+        items: asArray(found.items),
+        citations: asArray(found.citations),
+        source_counts: cloneJson(defaultEnsureObject(found.source_counts), {}),
+        source_errors: cloneJson(defaultEnsureObject(found.source_errors), {}),
+        selected_papers: asArray(found.selected_papers),
+        downloaded_papers: asArray(found.downloaded_papers),
+        loaded_context_blocks: asArray(found.loaded_context_blocks),
+        papers_read_count: Number(found.papers_read_count) || 0,
+        sub_agent_context: found.sub_agent_context || copiedContext,
+        ...extra
+      };
+    };
+    // The bounded view of a sub-agent that leaves this workflow: enough to show
+    // what ran, without its full transcript.
+    const describeSubAgent = (record) => (record
+      ? {
+        id: cleanText(record.id, 160),
+        name: cleanText(record.name, 160),
+        status: cleanText(record.status, 40),
+        created_at: cleanText(record.created_at, 80),
+        updated_at: cleanText(record.updated_at, 80),
+        message_count: asArray(record.messages).length,
+        task: cloneJson(defaultEnsureObject(record.task), null),
+        last_response: cloneJson(defaultEnsureObject(record.last_response), null)
+      }
+      : null);
     if (source.snapshot?.literature_research) {
       const session = getLiteratureResearchSession(source.snapshot);
       const search = getCandidateSearchRuntime();
@@ -177,48 +211,26 @@ function createLiteratureSearchWorkflowRuntime(deps = {}) {
         message: cleanText(source.message, 1600) || query
       }, copiedContext);
       if (workflowResult?.ok === false) {
-        return {
+        return buildWorkflowResult(workflowResult, {
           ok: false,
           status: cleanText(workflowResult.status, 40) || 'error',
           error: cleanText(workflowResult.error, 1200) || `Literature search failed for ${query}.`,
-          query,
-          sources: asArray(workflowResult.sources),
-          items: asArray(workflowResult.items),
-          citations: asArray(workflowResult.citations),
-          source_counts: cloneJson(defaultEnsureObject(workflowResult.source_counts), {}),
-          source_errors: cloneJson(defaultEnsureObject(workflowResult.source_errors), {}),
-          selected_papers: asArray(workflowResult.selected_papers),
-          downloaded_papers: asArray(workflowResult.downloaded_papers),
-          loaded_context_blocks: asArray(workflowResult.loaded_context_blocks),
-          papers_read_count: Number(workflowResult.papers_read_count) || 0,
           sub_agent_id: cleanText(workflowResult.sub_agent_id, 160),
           sub_agent: workflowResult.sub_agent || null,
-          sub_agent_context: workflowResult.sub_agent_context || copiedContext,
           codex_paper_context: workflowResult.codex_paper_context === true,
           summary: cleanText(workflowResult.summary || workflowResult.error, 600)
             || `Literature search failed for ${query}.`
-        };
+        });
       }
-      return {
+      return buildWorkflowResult(workflowResult, {
         ok: true,
         status: 'completed',
-        query,
-        sources: asArray(workflowResult.sources),
-        items: asArray(workflowResult.items),
-        citations: asArray(workflowResult.citations),
-        source_counts: cloneJson(defaultEnsureObject(workflowResult.source_counts), {}),
-        source_errors: cloneJson(defaultEnsureObject(workflowResult.source_errors), {}),
-        selected_papers: asArray(workflowResult.selected_papers),
-        downloaded_papers: asArray(workflowResult.downloaded_papers),
-        loaded_context_blocks: asArray(workflowResult.loaded_context_blocks),
-        papers_read_count: Number(workflowResult.papers_read_count) || 0,
         sub_agent_id: cleanText(workflowResult.sub_agent_id, 160),
         sub_agent: workflowResult.sub_agent || null,
-        sub_agent_context: workflowResult.sub_agent_context || copiedContext,
         codex_paper_context: workflowResult.codex_paper_context === true,
         summary: cleanText(workflowResult.summary, 600)
           || `Completed delegated literature search for ${query}.`
-      };
+      });
     }
     if (!createSubAgentRuntime) {
       return {
@@ -312,36 +324,14 @@ function createLiteratureSearchWorkflowRuntime(deps = {}) {
       const failedSubAgentRecord = agentId
         ? subAgentRuntime.getSubAgent({ agent_id: agentId })?.agent
         : subAgentRecord;
-      return {
+      return buildWorkflowResult(workflowResult, {
         ok: false,
         status: cleanText(workflowResult.status, 40) || 'error',
         error: cleanText(workflowResult.error, 1200) || failureSummary,
-        query,
-        sources: asArray(workflowResult.sources),
-        items: asArray(workflowResult.items),
-        citations: asArray(workflowResult.citations),
-        source_counts: cloneJson(defaultEnsureObject(workflowResult.source_counts), {}),
-        source_errors: cloneJson(defaultEnsureObject(workflowResult.source_errors), {}),
-        selected_papers: asArray(workflowResult.selected_papers),
-        downloaded_papers: asArray(workflowResult.downloaded_papers),
-        loaded_context_blocks: asArray(workflowResult.loaded_context_blocks),
-        papers_read_count: Number(workflowResult.papers_read_count) || 0,
         sub_agent_id: agentId,
-        sub_agent: failedSubAgentRecord
-          ? {
-            id: cleanText(failedSubAgentRecord.id, 160),
-            name: cleanText(failedSubAgentRecord.name, 160),
-            status: cleanText(failedSubAgentRecord.status, 40),
-            created_at: cleanText(failedSubAgentRecord.created_at, 80),
-            updated_at: cleanText(failedSubAgentRecord.updated_at, 80),
-            message_count: asArray(failedSubAgentRecord.messages).length,
-            task: cloneJson(defaultEnsureObject(failedSubAgentRecord.task), null),
-            last_response: cloneJson(defaultEnsureObject(failedSubAgentRecord.last_response), null)
-          }
-          : null,
-        sub_agent_context: workflowResult.sub_agent_context || copiedContext,
+        sub_agent: describeSubAgent(failedSubAgentRecord),
         summary: failureSummary
-      };
+      });
     }
 
     if (agentId) {
@@ -364,41 +354,16 @@ function createLiteratureSearchWorkflowRuntime(deps = {}) {
       ? subAgentRuntime.getSubAgent({ agent_id: agentId })?.agent
       : subAgentRecord;
 
-    const selectedPapers = asArray(workflowResult.selected_papers);
-    const downloadedPapers = asArray(workflowResult.downloaded_papers);
-    const loadedContextBlocks = asArray(workflowResult.loaded_context_blocks);
     const summary = cleanText(workflowResult.summary || created?.summary, 600)
       || `Completed delegated literature search for ${query}.`;
 
-    return {
+    return buildWorkflowResult(workflowResult, {
       ok: true,
       status: 'completed',
-      query,
-      sources: asArray(workflowResult.sources),
-      items: asArray(workflowResult.items),
-      citations: asArray(workflowResult.citations),
-      source_counts: cloneJson(defaultEnsureObject(workflowResult.source_counts), {}),
-      source_errors: cloneJson(defaultEnsureObject(workflowResult.source_errors), {}),
-      selected_papers: selectedPapers,
-      downloaded_papers: downloadedPapers,
-      loaded_context_blocks: loadedContextBlocks,
-      papers_read_count: Number(workflowResult.papers_read_count) || 0,
       sub_agent_id: agentId,
-      sub_agent: completedSubAgentRecord
-        ? {
-          id: cleanText(completedSubAgentRecord.id, 160),
-          name: cleanText(completedSubAgentRecord.name, 160),
-          status: cleanText(completedSubAgentRecord.status, 40),
-          created_at: cleanText(completedSubAgentRecord.created_at, 80),
-          updated_at: cleanText(completedSubAgentRecord.updated_at, 80),
-          message_count: asArray(completedSubAgentRecord.messages).length,
-          task: cloneJson(defaultEnsureObject(completedSubAgentRecord.task), null),
-          last_response: cloneJson(defaultEnsureObject(completedSubAgentRecord.last_response), null)
-        }
-        : null,
-      sub_agent_context: workflowResult.sub_agent_context || copiedContext,
+      sub_agent: describeSubAgent(completedSubAgentRecord),
       summary
-    };
+    });
   }
 
   return {

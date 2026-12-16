@@ -4,7 +4,7 @@ const {
   defaultSafeParseJson,
   createAgentLlmRuntimeHelpers
 } = require('../../lib/llm/runtime-helpers.js');
-const { createAgentLlmProviderBridge } = require('../../agent/shared/agent-llm-provider-bridge.js');
+const { createCodexLlmRequests } = require('../../agent/shared/codex-llm.js');
 const { runPythonSandbox } = require('../../assay/python/runner.js');
 const { buildInventorySearchTerms } = require('../../agent/shared/agent-inventory-search-terms.js');
 const observability = require('../../agent/shared/agent-observability');
@@ -39,43 +39,13 @@ const { createAgentNotebookLookupRuntime } = require('../../agent/mcp-contract/s
 const { createAgentLookupSupport } = require('../../storage/lookup-support.js');
 const { createAgentRuntimeSupport } = require('../../agent/runtime/agent-runtime-support.js');
 const { createAgentSubAppApi } = require('../../agent/runtime/agent-sub-app-api.js');
-const {
-  createDirectLlmModuleRegistry,
-  registerDefaultDirectLlmModules
-} = require('../../lib/llm/direct-llm-module-registry.js');
+const { createDirectLlmRequest } = require('../../lib/llm/direct-llm.js');
 const { asArray, createUniqueStrings } = require('../../lib/value-utils.js');
 const { STORAGE } = require('../../../shared/ipc/channels');
 
 function createMainAgentServices(deps = {}) {
   const cleanText = typeof deps.cleanText === 'function' ? deps.cleanText : defaultCleanText;
   const safeParseJson = typeof deps.safeParseJson === 'function' ? deps.safeParseJson : defaultSafeParseJson;
-  const LLM_PROVIDERS = deps.LLM_PROVIDERS && typeof deps.LLM_PROVIDERS === 'object'
-    ? deps.LLM_PROVIDERS
-    : {};
-  const DEFAULT_LLM_PROVIDER = typeof deps.DEFAULT_LLM_PROVIDER === 'string'
-    ? deps.DEFAULT_LLM_PROVIDER
-    : '';
-  const DEFAULT_LLM_ENDPOINTS = deps.DEFAULT_LLM_ENDPOINTS && typeof deps.DEFAULT_LLM_ENDPOINTS === 'object'
-    ? deps.DEFAULT_LLM_ENDPOINTS
-    : {};
-  const DEFAULT_AGENT_MODELS = deps.DEFAULT_AGENT_MODELS && typeof deps.DEFAULT_AGENT_MODELS === 'object'
-    ? deps.DEFAULT_AGENT_MODELS
-    : {};
-  const inferLlmProviderFromEndpoint = typeof deps.inferLlmProviderFromEndpoint === 'function'
-    ? deps.inferLlmProviderFromEndpoint
-    : null;
-  const normalizeLlmProvider = typeof deps.normalizeLlmProvider === 'function'
-    ? deps.normalizeLlmProvider
-    : null;
-  const normalizeAgentLlmProvider = typeof deps.normalizeAgentLlmProvider === 'function'
-    ? deps.normalizeAgentLlmProvider
-    : null;
-  const defaultLlmEndpointForProvider = typeof deps.defaultLlmEndpointForProvider === 'function'
-    ? deps.defaultLlmEndpointForProvider
-    : null;
-  const defaultAgentModelForProvider = typeof deps.defaultAgentModelForProvider === 'function'
-    ? deps.defaultAgentModelForProvider
-    : null;
   const requestCodexCliText = typeof deps.requestCodexCliText === 'function'
     ? deps.requestCodexCliText
     : (async () => '');
@@ -118,29 +88,18 @@ function createMainAgentServices(deps = {}) {
   const llmTraceRecorderRef = {
     current: async () => {}
   };
-  const llmProviderBridge = createAgentLlmProviderBridge({
-    LLM_PROVIDERS,
+  const codexLlm = createCodexLlmRequests({
     asArray,
     cleanText,
-    safeParseJson,
     recordAgentLlmTrace: (...args) => llmTraceRecorderRef.current(...args),
     requestCodexCliText,
-    getCodexCliWorkingDirectory
+    getWorkingDirectory: getCodexCliWorkingDirectory
   });
 
   const controllerUtils = createAgentControllerUtils({
-    LLM_PROVIDERS,
-    DEFAULT_LLM_PROVIDER,
-    DEFAULT_LLM_ENDPOINTS,
-    DEFAULT_AGENT_MODELS,
-    inferLlmProviderFromEndpoint,
-    normalizeLlmProvider,
-    normalizeAgentLlmProvider,
-    defaultLlmEndpointForProvider,
-    defaultAgentModelForProvider,
     asArray,
     cleanText,
-    llmProviderBridge
+    ...codexLlm
   });
   llmTraceRecorderRef.current = controllerUtils.recordAgentLlmTrace;
   const sharedAgentLlmDeps = {
@@ -148,29 +107,17 @@ function createMainAgentServices(deps = {}) {
     cleanText,
     uniqueStrings,
     safeParseJson,
-    llmProviderBridge,
+    ...codexLlm,
     recordAgentLlmTrace: controllerUtils.recordAgentLlmTrace
   };
   const agentLlmRuntimeHelpers = createAgentLlmRuntimeHelpers({
     ...sharedAgentLlmDeps
   });
-  const paperIntakeProvider = DEFAULT_LLM_PROVIDER || LLM_PROVIDERS.CODEX;
-  const requestPaperIntakeStructuredJson = (options = {}) => (
-    agentLlmRuntimeHelpers.requestStructuredJsonPayload({
-      ...options,
-      provider: cleanText(options.provider, 80) || paperIntakeProvider
-    })
-  );
-  const directLlmRegistry = registerDefaultDirectLlmModules(createDirectLlmModuleRegistry({
+  const requestDirectLlm = createDirectLlmRequest({
     cleanText,
-    LLM_PROVIDERS,
-    defaultAgentModelForProvider,
     requestText: agentLlmRuntimeHelpers.requestText,
-    requestStructuredJsonPayload: agentLlmRuntimeHelpers.requestStructuredJsonPayload,
-    requestImageInput: agentLlmRuntimeHelpers.requestImageInput,
-    requestFileInput: agentLlmRuntimeHelpers.requestFileInput,
-    requestWebSearch: agentLlmRuntimeHelpers.requestWebSearch
-  }));
+    requestFileInput: agentLlmRuntimeHelpers.requestFileInput
+  });
 
   const agentRuntimeRegistry = createAgentRuntimeRegistry({
     cleanText
@@ -348,7 +295,6 @@ function createMainAgentServices(deps = {}) {
   });
   const paperKnowledgeDatabaseRuntime = createPaperKnowledgeDatabaseRuntime({
     ...sharedAgentLlmDeps,
-    requestStructuredJsonPayload: requestPaperIntakeStructuredJson,
     pdfTextExtractionRuntime
   });
   const webSearchRuntime = createWebSearchRuntime({
@@ -421,7 +367,7 @@ function createMainAgentServices(deps = {}) {
     paperKnowledgeDatabaseRuntime,
     paperDownloadRuntime,
     literatureSearchWorkflowRuntime,
-    directLlmRegistry
+    requestDirectLlm
   };
 }
 

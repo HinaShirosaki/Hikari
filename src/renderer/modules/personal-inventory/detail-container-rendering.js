@@ -148,16 +148,16 @@ export function createContainerDetailRenderer({
                 : ''}
               <button type="button" class="ghost-btn container-csv-icon-btn" data-container-import-csv="${safeText(container.id)}" data-section="${safeText(section)}" ${sampleAttributes({ 'aria-label': 'container.importCsv', 'data-hover-caption': 'container.importCsv' })}>
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M12 15V3"></path>
-                  <path d="m7 8 5-5 5 5"></path>
-                  <path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"></path>
+                  <path d="M12 3v12"></path>
+                  <path d="m7 10 5 5 5-5"></path>
+                  <path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"></path>
                 </svg>
               </button>
               <button type="button" class="ghost-btn container-csv-icon-btn" data-container-export-csv="${safeText(container.id)}" data-section="${safeText(section)}" ${sampleAttributes({ 'aria-label': 'container.exportCsv', 'data-hover-caption': 'container.exportCsv' })}>
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M12 3v12"></path>
-                  <path d="m7 10 5 5 5-5"></path>
-                  <path d="M4 19v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"></path>
+                  <path d="M12 15V3"></path>
+                  <path d="m7 8 5-5 5 5"></path>
+                  <path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"></path>
                 </svg>
               </button>
               <input type="file" accept=".csv,text/csv" data-container-import-input="${safeText(container.id)}" hidden />

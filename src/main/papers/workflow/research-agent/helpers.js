@@ -8,24 +8,6 @@ function defaultCleanText(value) {
   return String(value || '');
 }
 
-function safeTimestampMs(value) {
-  const parsed = Date.parse(String(value || '').trim());
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
-function defaultIsProcessAlive(processId) {
-  const pid = Number(processId);
-  if (!Number.isFinite(pid) || pid <= 0) {
-    return false;
-  }
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return error?.code === 'EPERM' || error?.code === 'EACCES';
-  }
-}
-
 function createSubAgentId() {
   return `subagent-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
 }
@@ -90,8 +72,6 @@ function buildCodexSubAgentPrompt(input = {}) {
 module.exports = {
   defaultAsArray,
   defaultCleanText,
-  safeTimestampMs,
-  defaultIsProcessAlive,
   createSubAgentId,
   normalizeMessage,
   normalizeTurnResult,

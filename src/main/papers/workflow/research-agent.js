@@ -3,8 +3,7 @@
 const {
   createSubAgentId,
   defaultAsArray,
-  defaultCleanText,
-  defaultIsProcessAlive
+  defaultCleanText
 } = require('./research-agent/helpers.js');
 const { createSubAgentStore } = require('./research-agent/agent-store.js');
 const { createSubAgentLifecycle } = require('./research-agent/lifecycle.js');
@@ -16,18 +15,16 @@ function createAgentSubAgentRuntime(deps = {}) {
   const now = typeof deps.now === 'function' ? deps.now : (() => new Date().toISOString());
   const createId = typeof deps.createId === 'function' ? deps.createId : createSubAgentId;
   const runSubAgentTurn = typeof deps.runSubAgentTurn === 'function' ? deps.runSubAgentTurn : (async () => ({}));
-  const isProcessAlive = typeof deps.isProcessAlive === 'function' ? deps.isProcessAlive : defaultIsProcessAlive;
   const store = deps.store instanceof Map ? deps.store : new Map();
 
   const {
     normalizeTask,
     buildTaskPayload,
-    computeLiveness,
     getStoredAgent,
     saveAgent,
     updateStoredAgent,
     applyTurnMetadataToAgent
-  } = createSubAgentStore({ cleanText, now, isProcessAlive, store });
+  } = createSubAgentStore({ cleanText, now, store });
 
   const {
     createSubAgent,
@@ -42,7 +39,6 @@ function createAgentSubAgentRuntime(deps = {}) {
     getStoredAgent,
     saveAgent,
     buildTaskPayload,
-    computeLiveness,
     applyTurnMetadataToAgent
   });
 
@@ -55,7 +51,6 @@ function createAgentSubAgentRuntime(deps = {}) {
     now,
     normalizeTask,
     buildTaskPayload,
-    computeLiveness,
     updateStoredAgent
   });
 

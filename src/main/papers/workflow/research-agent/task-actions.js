@@ -2,14 +2,12 @@
 
 const { cloneJson, ensureObject } = require('../../../lib/normalize.js');
 
-// The task lifecycle a sub-agent reports through: start, heartbeat, complete,
-// fail.
+// The task lifecycle a sub-agent reports through: start, then complete or fail.
 function createSubAgentTaskActions({
   cleanText,
   now,
   normalizeTask,
   buildTaskPayload,
-  computeLiveness,
   updateStoredAgent
 } = {}) {
   function startSubAgentTask(input = {}) {
@@ -23,7 +21,6 @@ function createSubAgentTaskActions({
       };
     }
     const startedAt = cleanText(source.started_at || source.startedAt, 80) || now();
-    const processId = Number(source.process_id ?? source.processId);
     const updated = updateStoredAgent(agentId, (agent) => {
       agent.task = {
         state: 'running',
@@ -31,15 +28,7 @@ function createSubAgentTaskActions({
           || cleanText(agent?.metadata?.task_type, 120),
         summary: cleanText(source.summary, 500),
         started_at: startedAt,
-        last_heartbeat_at: startedAt,
-        last_progress_at: '',
         finished_at: '',
-        process_id: Number.isFinite(processId) && processId > 0 ? processId : null,
-        heartbeat_count: 1,
-        progress_count: 0,
-        exit_code: null,
-        signal: '',
-        timed_out: false,
         metadata: cloneJson(ensureObject(source.metadata), {})
       };
       return agent;
@@ -56,8 +45,7 @@ function createSubAgentTaskActions({
       status: 'running',
       agent: {
         ...updated,
-        task: buildTaskPayload(updated.task),
-        liveness: computeLiveness(updated)
+        task: buildTaskPayload(updated.task)
       },
       summary: cleanText(source.summary, 240) || `Started task for sub-agent ${agentId}.`
     };
@@ -80,14 +68,7 @@ function createSubAgentTaskActions({
         ...currentTask,
         state: 'completed',
         summary: cleanText(source.summary, 500) || currentTask.summary,
-        last_heartbeat_at: finishedAt,
-        last_progress_at: cleanText(source.last_progress_at || source.lastProgressAt, 80) || currentTask.last_progress_at,
         finished_at: finishedAt,
-        exit_code: Number.isFinite(Number(source.exit_code ?? source.exitCode))
-          ? Number(source.exit_code ?? source.exitCode)
-          : currentTask.exit_code,
-        signal: cleanText(source.signal, 40) || currentTask.signal,
-        timed_out: source.timed_out === true || currentTask.timed_out === true,
         metadata: {
           ...cloneJson(ensureObject(currentTask.metadata), {}),
           ...cloneJson(ensureObject(source.metadata), {})
@@ -107,8 +88,7 @@ function createSubAgentTaskActions({
       status: 'completed',
       agent: {
         ...updated,
-        task: buildTaskPayload(updated.task),
-        liveness: computeLiveness(updated)
+        task: buildTaskPayload(updated.task)
       },
       summary: cleanText(source.summary, 240) || `Completed task for sub-agent ${agentId}.`
     };
@@ -131,14 +111,7 @@ function createSubAgentTaskActions({
         ...currentTask,
         state: 'failed',
         summary: cleanText(source.summary || source.error, 500) || currentTask.summary,
-        last_heartbeat_at: finishedAt,
-        last_progress_at: cleanText(source.last_progress_at || source.lastProgressAt, 80) || currentTask.last_progress_at,
         finished_at: finishedAt,
-        exit_code: Number.isFinite(Number(source.exit_code ?? source.exitCode))
-          ? Number(source.exit_code ?? source.exitCode)
-          : currentTask.exit_code,
-        signal: cleanText(source.signal, 40) || currentTask.signal,
-        timed_out: source.timed_out === true || currentTask.timed_out === true,
         metadata: {
           ...cloneJson(ensureObject(currentTask.metadata), {}),
           ...cloneJson(ensureObject(source.metadata), {})
@@ -158,8 +131,7 @@ function createSubAgentTaskActions({
       status: 'failed',
       agent: {
         ...updated,
-        task: buildTaskPayload(updated.task),
-        liveness: computeLiveness(updated)
+        task: buildTaskPayload(updated.task)
       },
       summary: cleanText(source.summary || source.error, 240) || `Marked task failed for sub-agent ${agentId}.`
     };

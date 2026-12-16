@@ -448,75 +448,51 @@ module.exports = function registerAgentLiteraturePaperAndSubAgentSuitePaperAnaly
       assert.equal(invalidCreate.ok, false);
       assert.match(String(invalidCreate.error || ''), /system_prompt/i);
     });
-    test('sub-agent runtime tracks liveness from process state instead of timeout-only age checks', async () => {
+    test('sub-agent task records what happened and when, with no process bookkeeping', async () => {
       let createIndex = 0;
       const runtime = agentSubAgent.createAgentSubAgentRuntime({
         now: () => '2026-03-22T10:10:00.000Z',
-        createId: () => {
-          createIndex += 1;
-          return `subagent-live-${createIndex}`;
-        },
-        isProcessAlive: (processId) => Number(processId) === 4312,
-        runSubAgentTurn: async ({ phase }) => ({
-          assistant_message: `${phase} ok`,
-          summary: `${phase} ok`
-        })
+        createId: () => `subagent-task-${++createIndex}`,
+        runSubAgentTurn: async ({ phase }) => ({ assistant_message: `${phase} ok`, summary: `${phase} ok` })
       });
 
-      await runtime.createSubAgent({
-        system_prompt: 'Track one task.',
-        message: 'Start tracking.'
-      });
-      runtime.startSubAgentTask({
-        agent_id: 'subagent-live-1',
+      await runtime.createSubAgent({ system_prompt: 'Track one task.', message: 'Start tracking.' });
+      const started = runtime.startSubAgentTask({
+        agent_id: 'subagent-task-1',
         task_type: 'analysis',
         started_at: '2026-03-22T08:00:00.000Z',
-        process_id: 4312,
-        summary: 'Analysis still running.'
+        summary: 'Analysis running.'
       });
-      const processBacked = runtime.getSubAgent({
-        agent_id: 'subagent-live-1'
+      assert.equal(started.status, 'running');
+      assert.deepEqual(started.agent.task, {
+        state: 'running',
+        task_type: 'analysis',
+        summary: 'Analysis running.',
+        started_at: '2026-03-22T08:00:00.000Z',
+        finished_at: '',
+        metadata: {}
       });
-      assert.equal(processBacked.ok, true);
-      assert.equal(processBacked.agent.liveness.live, true);
-      assert.equal(processBacked.agent.liveness.state, 'running');
-      assert.equal(processBacked.agent.liveness.reason, 'process_alive');
 
-      await runtime.createSubAgent({
-        system_prompt: 'Track one task.',
-        message: 'Start tracking.'
+      const completed = runtime.completeSubAgentTask({
+        agent_id: 'subagent-task-1',
+        summary: 'Analysis done.',
+        metadata: { papers_read_count: 2 }
       });
-      runtime.startSubAgentTask({
-        agent_id: 'subagent-live-2',
-        task_type: 'analysis',
-        started_at: '2026-03-22T08:00:00.000Z',
-        summary: 'Long run with no OS pid exposed yet.'
-      });
-      const noPid = runtime.getSubAgent({
-        agent_id: 'subagent-live-2'
-      });
-      assert.equal(noPid.ok, true);
-      assert.equal(noPid.agent.liveness.live, true);
-      assert.equal(noPid.agent.liveness.state, 'running');
-      assert.equal(noPid.agent.liveness.reason, 'heartbeat_observed');
+      assert.equal(completed.status, 'completed');
+      assert.equal(completed.agent.task.state, 'completed');
+      assert.equal(completed.agent.task.summary, 'Analysis done.');
+      assert.equal(completed.agent.task.started_at, '2026-03-22T08:00:00.000Z');
+      assert.equal(completed.agent.task.finished_at, '2026-03-22T10:10:00.000Z');
+      assert.deepEqual(completed.agent.task.metadata, { papers_read_count: 2 });
 
-      await runtime.createSubAgent({
-        system_prompt: 'Track one task.',
-        message: 'Start tracking.'
-      });
-      runtime.startSubAgentTask({
-        agent_id: 'subagent-live-3',
-        task_type: 'analysis',
-        started_at: '2026-03-22T08:00:00.000Z',
-        process_id: 9999,
-        summary: 'This worker exited unexpectedly.'
-      });
-      const dead = runtime.getSubAgent({
-        agent_id: 'subagent-live-3'
-      });
-      assert.equal(dead.ok, true);
-      assert.equal(dead.agent.liveness.live, false);
-      assert.equal(dead.agent.liveness.state, 'dead');
-      assert.equal(dead.agent.liveness.reason, 'process_exited');
+      await runtime.createSubAgent({ system_prompt: 'Track one task.', message: 'Start tracking.' });
+      runtime.startSubAgentTask({ agent_id: 'subagent-task-2', task_type: 'analysis' });
+      const failed = runtime.failSubAgentTask({ agent_id: 'subagent-task-2', error: 'The source refused the request.' });
+      assert.equal(failed.status, 'failed');
+      assert.equal(failed.agent.task.state, 'failed');
+      assert.equal(failed.agent.task.summary, 'The source refused the request.');
+      assert.equal(failed.agent.task.finished_at, '2026-03-22T10:10:00.000Z');
+
+      assert.equal(runtime.failSubAgentTask({ agent_id: 'missing' }).status, 'missing');
     });
 };

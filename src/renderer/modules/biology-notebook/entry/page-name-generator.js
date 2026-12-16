@@ -53,12 +53,11 @@ export function resolveNotebookExperimentNameSource(entry = null, protocol = nul
 }
 
 export function buildSmallNotebookNamingLlm(llm = {}) {
-  const provider = String(llm?.provider || '').trim().toLowerCase();
   return {
     ...llm,
-    provider,
+    provider: 'codex',
     model: String(llm?.model || '').trim(),
-    reasoningEffort: provider === 'codex' ? 'low' : ''
+    reasoningEffort: 'low'
   };
 }
 
@@ -117,8 +116,7 @@ export async function generateNotebookPageName({ llm, protocol, values = {} } = 
     moduleId: 'notebook',
     task: 'page-name',
     prompt: buildNotebookPageNamePrompt({ protocol, values }),
-    systemPrompt: 'You name completed biology notebook experiments. Follow the requested output format exactly.',
-    maxOutputTokens: 40
+    systemPrompt: 'You name completed biology notebook experiments. Follow the requested output format exactly.'
   });
   const name = normalizeGeneratedNotebookPageName(rawName);
   if (!name) {

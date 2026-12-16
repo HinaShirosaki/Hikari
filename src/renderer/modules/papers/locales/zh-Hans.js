@@ -1,5 +1,17 @@
 // Simplified Chinese preview. Missing entries use the English catalog.
 export const papersSimplifiedChinese = Object.freeze({
+  "find.title": "AI 找论文",
+  "find.close": "关闭",
+  "find.hint": "智能体会先搜索你的文献库，再联网查找。",
+  "find.query": "你想找什么？",
+  "find.go": "搜索",
+  "find.local": "本地文献库",
+  "find.agent": "智能体结果",
+  "find.empty": "暂未找到匹配的关键词。",
+  "find.working": "正在检查本地文献，随后将联网搜索…",
+  "find.done": "搜索结束。",
+  "find.busy": "请先完成当前任务或清空聊天草稿，再重试。",
+  "find.failed": "搜索中断或不可用。请检查智能体聊天后重试。",
   "library.searchPlaceholder": "搜索论文",
   "library.searchLabel": "搜索文件夹、标题、作者或 DOI",
   "library.noMatches": "没有匹配的文件夹或论文。",

@@ -11,7 +11,7 @@ module.exports = function registerAppAgentChatCoreSuiteScopedChatContext(context
     test,
     shared
   } = scope;
-test('agent-chat sends settings API key to main process and stores assistant response', async () => {
+test('agent-chat sends the chosen model to main process, never a stored key, and stores assistant response', async () => {
   const document = createMockDocument([
     'agent-project-select',
     'agent-chat-history',
@@ -310,8 +310,9 @@ test('agent-chat sends settings API key to main process and stores assistant res
   await flushAsync();
 
   assert.equal(payloadSeen.llm.model, 'gpt-5');
-  assert.equal(payloadSeen.llm.apiEndpoint, 'https://api.openai.com/v1/responses');
-  assert.equal(payloadSeen.llm.apiKey, 'sk-local-key');
+  // Codex owns its own endpoint and sign-in, so neither leaves the renderer.
+  assert.equal(Object.hasOwn(payloadSeen.llm, 'apiEndpoint'), false);
+  assert.equal(Object.hasOwn(payloadSeen.llm, 'apiKey'), false);
   assert.equal(Object.hasOwn(payloadSeen.agent, 'deepResearchEnabled'), false);
   assert.equal(payloadSeen.projectId, 'p1');
   assert.equal(payloadSeen.stateSnapshot.data_file_path, '/tmp/hikari-data.json');

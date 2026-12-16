@@ -2,29 +2,20 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteProviderBridg
   const scope = context.scope || {};
   const __dirname = context.__dirname || process.cwd();
   const { assert, path, test } = scope;
-    test('provider bridge routes codex multimodal file requests through the Codex agent surface', async () => {
-      const { createAgentLlmProviderBridge } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'shared',
-        'agent-llm-provider-bridge.js'
-      ));
+    const codexLlmPath = () => path.join(__dirname, 'src', 'main', 'agent', 'shared', 'codex-llm.js');
+    const runtimeHelpersPath = () => path.join(__dirname, 'src', 'main', 'lib', 'llm', 'runtime-helpers.js');
+
+    test('codex file requests stage the document and ask for JSON only', async () => {
+      const { createCodexLlmRequests } = require(codexLlmPath());
       const calls = [];
-      const bridge = createAgentLlmProviderBridge({
-        LLM_PROVIDERS: {
-          CODEX: 'codex',
-          OPENAI: 'openai'
-        },
+      const codexLlm = createCodexLlmRequests({
         requestCodexCliText: async (input = {}) => {
           calls.push(input);
           return '{"selected":true}';
         }
       });
 
-      const result = await bridge.requestFileInput({
-        provider: 'codex',
+      const result = await codexLlm.requestFileInput({
         model: 'gpt-5.4-mini',
         stage: 'paper_context_selection',
         systemPrompt: 'Return valid JSON only.',
@@ -44,54 +35,29 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteProviderBridg
       assert.match(calls[0].prompt, /Return valid JSON only\./);
       assert.match(calls[0].prompt, /Pick the best excerpt\./);
     });
-    test('provider bridge rejects retired API-provider web search requests', async () => {
-      const { createAgentLlmProviderBridge } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'shared',
-        'agent-llm-provider-bridge.js'
-      ));
+    test('a codex request without its promised attachment is refused before the CLI runs', async () => {
+      const { createCodexLlmRequests } = require(codexLlmPath());
       const calls = [];
-      const bridge = createAgentLlmProviderBridge({
-        LLM_PROVIDERS: {
-          CODEX: 'codex'
-        },
+      const codexLlm = createCodexLlmRequests({
         requestCodexCliText: async () => {
           calls.push('called');
           return '{}';
         }
       });
 
-      const result = await bridge.requestWebSearch({
-        provider: 'openai',
-        endpoint: 'https://api.openai.com/v1/responses',
-        apiKey: 'test-key',
-        model: 'gpt-5',
-        stage: 'purchase_search',
-        query: 'SS320 competent cells',
-        maxResults: 3,
-        allowedDomains: ['vendor.test']
-      });
+      const missingFile = await codexLlm.requestFileInput({ stage: 'paper_context_selection', userPrompt: 'Pick one.' });
+      const missingImage = await codexLlm.requestImageInput({ stage: 'gel_read', userPrompt: 'Read the lanes.' });
 
-      assert.equal(result.ok, false);
+      assert.equal(missingFile.ok, false);
+      assert.match(missingFile.error, /file input is required/);
+      assert.equal(missingImage.ok, false);
+      assert.match(missingImage.error, /image input is required/);
       assert.equal(calls.length, 0);
     });
-    test('provider bridge routes codex web search through the Codex agent web-search surface', async () => {
-      const { createAgentLlmProviderBridge } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'shared',
-        'agent-llm-provider-bridge.js'
-      ));
+    test('codex web search turns on web access and normalizes the results', async () => {
+      const { createCodexLlmRequests } = require(codexLlmPath());
       const calls = [];
-      const bridge = createAgentLlmProviderBridge({
-        LLM_PROVIDERS: {
-          CODEX: 'codex'
-        },
+      const codexLlm = createCodexLlmRequests({
         requestCodexCliText: async (input = {}) => {
           calls.push(input);
           return JSON.stringify({
@@ -108,8 +74,7 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteProviderBridg
         }
       });
 
-      const result = await bridge.requestWebSearch({
-        provider: 'codex',
+      const result = await codexLlm.requestWebSearch({
         model: 'gpt-5.4-mini',
         query: 'SS320 competent cells',
         maxResults: 2
@@ -122,41 +87,19 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteProviderBridg
       assert.equal(calls[0].enableWebSearch, true);
       assert.match(calls[0].prompt, /Search query:/);
     });
-    test('runtime helpers wire codex structured requests through the shared Codex agent provider surface', async () => {
-      const { createAgentLlmProviderBridge } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'shared',
-        'agent-llm-provider-bridge.js'
-      ));
-      const { createAgentLlmRuntimeHelpers } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'lib',
-        'llm',
-        'runtime-helpers.js'
-      ));
+    test('runtime helpers send structured JSON requests to the Codex transport', async () => {
+      const { createCodexLlmRequests } = require(codexLlmPath());
+      const { createAgentLlmRuntimeHelpers } = require(runtimeHelpersPath());
 
       const calls = [];
-      const bridge = createAgentLlmProviderBridge({
-        LLM_PROVIDERS: {
-          CODEX: 'codex'
-        },
+      const helpers = createAgentLlmRuntimeHelpers(createCodexLlmRequests({
         requestCodexCliText: async (input = {}) => {
           calls.push(input);
           return '{"primary_intent":"general_science_question","needs_clarification":false,"clarifying_question":"","clarification_options":[],"entities":{"projects":[],"samples":[],"proteins":[],"genes":[],"reagents":[],"vendors":[],"inventory_queries":[],"record_queries":[],"assays":[],"gels":[],"papers":[],"protocols":[],"notebooks":[],"purchase_requirements":[]},"reasoning_summary":"Parsed intent.","confidence":"high","reasoning_effort":1}';
         }
-      });
-      const helpers = createAgentLlmRuntimeHelpers({
-        llmProviderBridge: bridge
-      });
+      }));
 
       const result = await helpers.requestStructuredJsonPayload({
-        provider: 'codex',
-        endpoint: '',
         model: 'gpt-5.4-mini',
         stage: 'structured_payload',
         systemPrompt: 'Return valid JSON only.',
@@ -173,59 +116,26 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteProviderBridg
       assert.equal(calls.length, 1);
       assert.equal(Object.prototype.hasOwnProperty.call(calls[0], 'endpoint'), false);
       assert.equal(Object.prototype.hasOwnProperty.call(calls[0], 'apiKey'), false);
+      assert.equal(calls[0].model, 'gpt-5.4-mini');
       assert.equal(calls[0].enableWebSearch, true);
       assert.match(calls[0].prompt, /Return valid JSON only\./);
       assert.match(calls[0].prompt, /User asks a science question\./);
     });
-    test('runtime helpers reject retired API-provider structured requests', async () => {
-      const { createAgentLlmProviderBridge } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'agent',
-        'shared',
-        'agent-llm-provider-bridge.js'
-      ));
-      const { createAgentLlmRuntimeHelpers } = require(path.join(
-        __dirname,
-        'src',
-        'main',
-        'lib',
-        'llm',
-        'runtime-helpers.js'
-      ));
+    test('runtime helpers built without a transport answer with an error instead of throwing', async () => {
+      const { createAgentLlmRuntimeHelpers } = require(runtimeHelpersPath());
+      const helpers = createAgentLlmRuntimeHelpers({});
 
-      const calls = [];
-      const bridge = createAgentLlmProviderBridge({
-        LLM_PROVIDERS: {
-          CODEX: 'codex'
-        },
-        requestCodexCliText: async () => {
-          calls.push('called');
-          return '{}';
-        }
-      });
-      const helpers = createAgentLlmRuntimeHelpers({
-        llmProviderBridge: bridge
-      });
-
-      const result = await helpers.requestStructuredJsonPayload({
-        provider: 'openai',
-        endpoint: 'https://api.openai.com/v1/responses',
-        apiKey: 'test-key',
-        model: 'gpt-5',
+      const structured = await helpers.requestStructuredJsonPayload({
         stage: 'protocol_generation',
-        systemPrompt: 'Return valid JSON only.',
         userPrompt: 'Generate a protocol.',
-        enableWebSearch: true,
-        schema: {
-          type: 'object',
-          additionalProperties: true
-        }
+        defaultError: 'Structured payload provider is not configured.'
       });
+      const search = await helpers.requestWebSearch({ query: 'anything' });
 
-      assert.equal(result.ok, false);
-      assert.equal(calls.length, 0);
+      assert.equal(structured.ok, false);
+      assert.equal(structured.error, 'Structured payload provider is not configured.');
+      assert.equal(search.ok, false);
+      assert.equal(search.error, 'Web search is not configured.');
     });
     test('web search runtime returns provider-backed results for literature search', async () => {
       const { createWebSearchRuntime } = require(path.join(__dirname, 'src', 'main', 'papers', 'search', 'web-search.js'));
@@ -238,8 +148,8 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteProviderBridg
             ok: true,
             results: [
               {
-                title: 'OpenAI result',
-                url: 'https://example.org/openai-result',
+                title: 'Web result',
+                url: 'https://example.org/web-result',
                 summary: 'External source.',
                 source_domain: 'example.org'
               }
@@ -250,14 +160,13 @@ module.exports = function registerAgentContextMemoryAndRuntimeSuiteProviderBridg
       });
 
       const result = await runtime.searchWebResults({
-        provider: 'openai',
         query: 'recent protein folding benchmark',
         limit: 4
       });
 
       assert.equal(result.results.length, 1);
       assert.equal(calls.length, 1);
-      assert.equal(calls[0].provider, 'openai');
+      assert.equal(calls[0].query, 'recent protein folding benchmark');
       assert.equal(calls[0].maxResults, 4);
     });
 

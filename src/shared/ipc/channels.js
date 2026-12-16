@@ -168,7 +168,6 @@ const LLM = Object.freeze({
   CODEX_SET_REASONING_EFFORT: 'llm:codex-set-reasoning-effort',
   CODEX_DESKTOP_MCP_PROMPT: 'llm:codex-desktop-mcp-prompt',
   CODEX_GENERATE: 'llm:codex-generate',
-  DIRECT_MODULES: 'llm:direct-modules',
   DIRECT_GENERATE: 'llm:direct-generate'
 });
 

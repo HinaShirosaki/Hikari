@@ -1,5 +1,17 @@
 // Japanese preview. Missing entries use the English catalog.
 export const papersJapanese = Object.freeze({
+  "find.title": "AI で論文を探す",
+  "find.close": "閉じる",
+  "find.hint": "エージェントはライブラリを検索してからオンラインで探します。",
+  "find.query": "何をお探しですか？",
+  "find.go": "検索",
+  "find.local": "ライブラリ内",
+  "find.agent": "エージェントの結果",
+  "find.empty": "キーワードに一致する論文はありません。",
+  "find.working": "保存済みの論文を確認してからオンラインで検索します…",
+  "find.done": "検索終了。",
+  "find.busy": "現在の処理を完了するか、チャットの下書きを消して再試行してください。",
+  "find.failed": "検索できませんでした。チャットを確認して再試行してください。",
   "library.searchPlaceholder": "論文を検索",
   "library.searchLabel": "フォルダー、タイトル、著者、DOI を検索",
   "library.noMatches": "一致するフォルダーや論文はありません。",

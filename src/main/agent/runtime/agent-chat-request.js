@@ -12,6 +12,14 @@ const { createPersistedDisplayRowBuilders } = require('../context/chat-log/persi
 const { isAgentRequestAbortError, runWithAgentRequestContext } = require('../../lib/llm/request-context.js');
 const { AGENT_PROGRESS_EVENT } = require('../../../shared/ipc/channels.js');
 
+// First match wins, exactly as the nested ternary this replaced did; every
+// response type is named by the result field that selects it.
+const RESPONSE_TYPE_KEYS = Object.freeze([
+  'notebook_append', 'notebook_draft', 'protocol_to_notebook', 'skill_command', 'codex_agent',
+  'purchase_recommendation', 'inventory_lookup', 'notebook_lookup', 'general_science_question',
+  'project_science_question', 'result_analysis'
+]);
+
 function createAgentChatRequestHandler({
   activeRequests,
   getCodexPermissionsForEvent,
@@ -117,6 +125,60 @@ function createAgentChatRequestHandler({
     const llmSource = typeof controllerUtils.resolveAgentLlmSource === 'function'
       ? controllerUtils.resolveAgentLlmSource(normalizedPayload?.llm)
       : null;
+    // Success and failure persist and return the same thing: the same artifact
+    // meta on the assistant message, the same lifecycle + trace + log + message
+    // rows, and the same payload with chat_session attached when there is one.
+    // Only the log entry, the timestamp and the payload base differ.
+    async function finishRequest({ buildAssistantMessage, logEntry, timestamp, payload }) {
+      const session = sessionService.getSession();
+      if (session?.id) {
+        const assistantMessage = buildAssistantMessage();
+        const activityTraceRows = buildPersistedActivityTraceRows(lifecycleRecorder.events);
+        const codexCliDisplayRows = buildPersistedCodexCliDisplayRows(lifecycleRecorder.events);
+        if (htmlArtifacts.length || imageArtifacts.length || plotlyArtifacts.length
+          || paperEvidence.length || activityTraceRows.length || codexCliDisplayRows.length) {
+          assistantMessage.meta = {
+            ...(assistantMessage.meta && typeof assistantMessage.meta === 'object' ? assistantMessage.meta : {}),
+            ...(paperEvidence.length ? { paper_evidence: paperEvidence } : {}),
+            ...(htmlArtifacts.length ? { html_artifacts: htmlArtifacts } : {}),
+            ...(imageArtifacts.length ? { image_artifacts: imageArtifacts } : {}),
+            ...(plotlyArtifacts.length ? { plotly_graph_artifacts: plotlyArtifacts } : {}),
+            ...(activityTraceRows.length ? { activity_trace_rows: activityTraceRows } : {}),
+            ...(codexCliDisplayRows.length ? { codex_cli_display_rows: codexCliDisplayRows } : {})
+          };
+        }
+        const withSession = (entry) => ({ ...entry, session_id: session.id });
+        await sessionService.appendRows(sessionService.sortChatSessionRows([
+          ...asArray(lifecycleRecorder.events).map(withSession),
+          ...asArray(controllerRuntime?.traceContext?.entries).map(withSession),
+          withSession(logEntry),
+          withSession({
+            type: 'assistant-message',
+            message_id: cleanText(assistantMessage.id, 120),
+            timestamp: cleanText(assistantMessage.createdAt, 80) || timestamp,
+            direction: 'llm->user',
+            text: cleanText(assistantMessage.text, 24000),
+            meta: assistantMessage.meta
+          })
+        ]), {
+          llm: normalizedPayload?.llm,
+          projectId: cleanText(normalizedPayload?.projectId, 80),
+          projectName: cleanText(normalizedPayload?.projectName, 180)
+        });
+      }
+      const chatSession = sessionService.getSession();
+      return {
+        ...payload,
+        paper_evidence: paperEvidence,
+        html_artifacts: htmlArtifacts,
+        image_artifacts: imageArtifacts,
+        plotly_graph_artifacts: plotlyArtifacts,
+        request_id: requestId,
+        client_request_id: clientRequestId,
+        ...(chatSession ? { chat_session: chatSession } : {})
+      };
+    }
+
     const abortController = new AbortController();
     if (clientRequestId) {
       activeRequests.set(clientRequestId, {
@@ -203,27 +265,7 @@ function createAgentChatRequestHandler({
         observability.recordLifecycleEvent(lifecycleRecorder, {
           stage: 'response_emitted',
           status: result?.ok === true ? 'ok' : 'error',
-          response_type: result?.notebook_append
-            ? 'notebook_append'
-            : (result?.notebook_draft
-            ? 'notebook_draft'
-            : (result?.protocol_to_notebook
-              ? 'protocol_to_notebook'
-              : (result?.skill_command
-                ? 'skill_command'
-              : (result?.codex_agent
-                ? 'codex_agent'
-              : (result?.purchase_recommendation
-                ? 'purchase_recommendation'
-              : (result?.inventory_lookup
-                ? 'inventory_lookup'
-                : (result?.notebook_lookup
-                  ? 'notebook_lookup'
-                  : (result?.general_science_question
-                    ? 'general_science_question'
-                    : (result?.project_science_question
-                      ? 'project_science_question'
-                    : (result?.result_analysis ? 'result_analysis' : 'agent_result')))))))))),
+          response_type: RESPONSE_TYPE_KEYS.find((key) => result?.[key]) || 'agent_result',
           routing_intent: cleanText(result?.parser?.primary_intent, 80) || 'unclear',
           failure_reasons: failureReasons,
           message: result?.ok === true
@@ -239,75 +281,19 @@ function createAgentChatRequestHandler({
           failure_reasons: failureReasons,
           ...controllerUtils.summarizeAgentResultForLog(result)
         };
-        if (sessionService.getSession()?.id) {
-          const assistantMessage = agentChatLogRuntime.buildAssistantMessageFromResult({
+        // Awaited here so a failed save reaches the catch below, and the request
+        // stays registered as active until its rows are written.
+        return await finishRequest({
+          buildAssistantMessage: () => agentChatLogRuntime.buildAssistantMessageFromResult({
             result,
             requestText: cleanText(normalizedPayload?.message, 3000),
             messageId: `assistant-${requestId}`,
             timestamp: responseTimestamp
-          });
-          const activityTraceRows = buildPersistedActivityTraceRows(lifecycleRecorder.events);
-          const codexCliDisplayRows = buildPersistedCodexCliDisplayRows(lifecycleRecorder.events);
-          if (htmlArtifacts.length || imageArtifacts.length || plotlyArtifacts.length || paperEvidence.length || activityTraceRows.length || codexCliDisplayRows.length) {
-            assistantMessage.meta = {
-              ...(assistantMessage.meta && typeof assistantMessage.meta === 'object' ? assistantMessage.meta : {}),
-              ...(paperEvidence.length ? { paper_evidence: paperEvidence } : {}),
-              ...(htmlArtifacts.length ? { html_artifacts: htmlArtifacts } : {}),
-              ...(imageArtifacts.length ? { image_artifacts: imageArtifacts } : {}),
-              ...(plotlyArtifacts.length ? { plotly_graph_artifacts: plotlyArtifacts } : {}),
-              ...(activityTraceRows.length ? { activity_trace_rows: activityTraceRows } : {}),
-              ...(codexCliDisplayRows.length ? { codex_cli_display_rows: codexCliDisplayRows } : {})
-            };
-          }
-          const traceEntries = asArray(controllerRuntime?.traceContext?.entries);
-          await sessionService.appendRows(sessionService.sortChatSessionRows([
-            ...asArray(lifecycleRecorder.events).map((entry) => ({
-              ...entry,
-              session_id: sessionService.getSession().id
-            })),
-            ...traceEntries.map((entry) => ({
-              ...entry,
-              session_id: sessionService.getSession().id
-            })),
-            {
-              ...resultLogEntry,
-              session_id: sessionService.getSession().id
-            },
-            {
-              type: 'assistant-message',
-              session_id: sessionService.getSession().id,
-              message_id: cleanText(assistantMessage.id, 120),
-              timestamp: cleanText(assistantMessage.createdAt, 80) || responseTimestamp,
-              direction: 'llm->user',
-              text: cleanText(assistantMessage.text, 24000),
-              meta: assistantMessage.meta
-            }
-          ]), {
-            llm: normalizedPayload?.llm,
-            projectId: cleanText(normalizedPayload?.projectId, 80),
-            projectName: cleanText(normalizedPayload?.projectName, 180)
-          });
-        }
-        return sessionService.getSession()
-          ? {
-            ...result,
-            paper_evidence: paperEvidence,
-            html_artifacts: htmlArtifacts,
-            image_artifacts: imageArtifacts,
-            plotly_graph_artifacts: plotlyArtifacts,
-            request_id: requestId,
-            client_request_id: clientRequestId,
-            chat_session: sessionService.getSession()
-          }
-          : {
-            ...result,
-            paper_evidence: paperEvidence,
-            html_artifacts: htmlArtifacts,
-            image_artifacts: imageArtifacts,
-            plotly_graph_artifacts: plotlyArtifacts,
-            request_id: requestId,
-            client_request_id: clientRequestId
-          };
+          }),
+          logEntry: resultLogEntry,
+          timestamp: responseTimestamp,
+          payload: result
+        });
       } catch (error) {
         const errorMessage = String(error?.message || error);
         const canceled = isAgentRequestAbortError(error);
@@ -332,8 +318,8 @@ function createAgentChatRequestHandler({
           failure_reasons: failureReasons,
           error: cleanText(errorMessage, 2000)
         };
-        if (sessionService.getSession()?.id) {
-          const assistantMessage = canceled
+        return await finishRequest({
+          buildAssistantMessage: () => (canceled
             ? agentChatLogRuntime.buildAssistantMessageFromCancellation({
               message: errorMessage,
               requestText: cleanText(normalizedPayload?.message, 3000),
@@ -345,73 +331,11 @@ function createAgentChatRequestHandler({
               requestText: cleanText(normalizedPayload?.message, 3000),
               messageId: `assistant-${requestId}`,
               timestamp: errorTimestamp
-            });
-          const activityTraceRows = buildPersistedActivityTraceRows(lifecycleRecorder.events);
-          const codexCliDisplayRows = buildPersistedCodexCliDisplayRows(lifecycleRecorder.events);
-          if (htmlArtifacts.length || imageArtifacts.length || plotlyArtifacts.length || paperEvidence.length || activityTraceRows.length || codexCliDisplayRows.length) {
-            assistantMessage.meta = {
-              ...(assistantMessage.meta && typeof assistantMessage.meta === 'object' ? assistantMessage.meta : {}),
-              ...(paperEvidence.length ? { paper_evidence: paperEvidence } : {}),
-              ...(htmlArtifacts.length ? { html_artifacts: htmlArtifacts } : {}),
-              ...(imageArtifacts.length ? { image_artifacts: imageArtifacts } : {}),
-              ...(plotlyArtifacts.length ? { plotly_graph_artifacts: plotlyArtifacts } : {}),
-              ...(activityTraceRows.length ? { activity_trace_rows: activityTraceRows } : {}),
-              ...(codexCliDisplayRows.length ? { codex_cli_display_rows: codexCliDisplayRows } : {})
-            };
-          }
-          const traceEntries = asArray(controllerRuntime?.traceContext?.entries);
-          await sessionService.appendRows(sessionService.sortChatSessionRows([
-            ...asArray(lifecycleRecorder.events).map((entry) => ({
-              ...entry,
-              session_id: sessionService.getSession().id
             })),
-            ...traceEntries.map((entry) => ({
-              ...entry,
-              session_id: sessionService.getSession().id
-            })),
-            {
-              ...errorLogEntry,
-              session_id: sessionService.getSession().id
-            },
-            {
-              type: 'assistant-message',
-              session_id: sessionService.getSession().id,
-              message_id: cleanText(assistantMessage.id, 120),
-              timestamp: cleanText(assistantMessage.createdAt, 80) || errorTimestamp,
-              direction: 'llm->user',
-              text: cleanText(assistantMessage.text, 24000),
-              meta: assistantMessage.meta
-            }
-          ]), {
-            llm: normalizedPayload?.llm,
-            projectId: cleanText(normalizedPayload?.projectId, 80),
-            projectName: cleanText(normalizedPayload?.projectName, 180)
-          });
-        }
-        return sessionService.getSession()
-          ? {
-            ok: false,
-            canceled,
-            paper_evidence: paperEvidence,
-            html_artifacts: htmlArtifacts,
-            image_artifacts: imageArtifacts,
-            plotly_graph_artifacts: plotlyArtifacts,
-            error: errorMessage,
-            request_id: requestId,
-            client_request_id: clientRequestId,
-            chat_session: sessionService.getSession()
-          }
-          : {
-            ok: false,
-            canceled,
-            paper_evidence: paperEvidence,
-            html_artifacts: htmlArtifacts,
-            image_artifacts: imageArtifacts,
-            plotly_graph_artifacts: plotlyArtifacts,
-            error: errorMessage,
-            request_id: requestId,
-            client_request_id: clientRequestId
-          };
+          logEntry: errorLogEntry,
+          timestamp: errorTimestamp,
+          payload: { ok: false, canceled, error: errorMessage }
+        });
       }
     } finally {
       unsubscribePaperEvidence();

@@ -15,8 +15,9 @@ const { DEFAULT_MARKDOWN_CHAR_LIMIT, buildReviewSkipResult, cleanText, firstSent
  * Required deps (any of these forms):
  *   - store: a pre-built intake store (from createIntakeStore), OR
  *   - workspacePath + fs: so the pipeline builds its own store.
- *   - An LLM bridge: either deps.llmProviderBridge, or override functions such
- *     as deps.requestStructuredJsonPayload (matches createAgentLlmRuntimeHelpers).
+ *   - The Codex request functions (deps.requestText / requestFileInput /
+ *     requestImageInput), or an override such as deps.requestStructuredJsonPayload
+ *     (both match createAgentLlmRuntimeHelpers).
  *
  * Optional deps:
  *   - resolveProjectIdsForPaper / listKnownPaperIds / matchProjectName — forwarded

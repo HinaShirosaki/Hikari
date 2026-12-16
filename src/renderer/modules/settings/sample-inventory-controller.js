@@ -74,6 +74,13 @@ export function createSampleInventorySettingsController({
     });
   }
 
+  const trashIcon = `<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>
+  </svg>`;
+  const lockIcon = `<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+  </svg>`;
+
   function renderLocationList() {
     const locations = state.settings.inventoryLocations || [];
     if (!locations.length) {
@@ -81,9 +88,10 @@ export function createSampleInventorySettingsController({
       return;
     }
     i18nUi.setHtml(locationList, locations.map((location, index) => `
-      <div class="card-actions">
+      <div class="settings-location-row">
         <span>${escapeHtml(location)}</span>
-        <button type="button" class="danger-btn" data-location-delete="${index}">${settingsMessage('locations.delete')}</button>
+        <button type="button" class="ghost-btn settings-inline-icon" data-location-delete="${index}"
+          ${settingsAttributes({ 'aria-label': 'locations.deleteLabel', title: 'locations.deleteLocation' }, { name: location })}>${trashIcon}</button>
       </div>
     `).join(''));
     locationList.querySelectorAll('[data-location-delete]').forEach((button) => {
@@ -148,11 +156,15 @@ export function createSampleInventorySettingsController({
     }
     i18nUi.setHtml(sampleInventoryLocationList, locations.map((location, index) => {
       const count = containerCount(location);
+      const protectedLocation = count > 0 || locations.length === 1;
+      const title = count > 0 ? 'locations.protected' : 'locations.deleteLocation';
       return `
-        <div class="settings-edit-row settings-sample-inventory-location-row">
+        <div class="settings-location-row settings-storage-row">
           <input value="${escapeHtml(location)}" data-sample-inventory-location-input="${index}" ${settingsAttributes({ 'aria-label': 'locations.rowLabel' }, { index: index + 1 })} />
           <span class="small-note">${settingsMessage('locations.containers', { count })}</span>
-          <button type="button" class="danger-btn settings-inline-icon settings-inline-icon-danger" data-sample-inventory-location-delete="${index}" ${settingsAttributes({ 'aria-label': 'locations.deleteLabel', title: count > 0 ? 'locations.protected' : 'locations.deleteLocation' }, { name: location })}${count > 0 ? ' disabled' : ''}><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          <button type="button" class="ghost-btn settings-inline-icon" data-sample-inventory-location-delete="${index}"
+            ${settingsAttributes({ 'aria-label': 'locations.deleteLabel', title }, { name: location })}
+            ${protectedLocation ? 'disabled' : ''}>${protectedLocation ? lockIcon : trashIcon}</button>
         </div>
       `;
     }).join(''));
@@ -176,12 +188,11 @@ export function createSampleInventorySettingsController({
       const sampleCount = (state.samples || []).filter((sample) => normalizeSampleType(sample?.type) === entry.type).length;
       const deleteTitle = sampleCount > 0 ? 'locations.protectedType' : 'locations.removeType';
       const removeButton = entry.isCustom
-        ? `<button type="button" class="ghost-btn settings-sample-type-remove" data-sample-type-delete="${escapeHtml(entry.type)}" ${settingsAttributes({ 'aria-label': 'locations.removeTypeLabel', title: deleteTitle }, { name: entry.label })}${sampleCount > 0 ? ' disabled' : ''}><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`
-        : '<span class="settings-sample-type-remove" aria-hidden="true"></span>';
+        ? `<button type="button" class="ghost-btn settings-inline-icon" data-sample-type-delete="${escapeHtml(entry.type)}" ${settingsAttributes({ 'aria-label': 'locations.removeTypeLabel', title: deleteTitle }, { name: entry.label })}${sampleCount > 0 ? ' disabled' : ''}>${sampleCount > 0 ? lockIcon : trashIcon}</button>`
+        : '';
       return `
-      <li class="settings-sample-type-label-row">
-        <span class="settings-sample-type-label-bullet" aria-hidden="true"></span>
-        <input class="settings-sample-type-label-input" data-sample-type-label="${escapeHtml(entry.type)}" value="${escapeHtml(entry.label)}" placeholder="${escapeHtml(entry.defaultLabel)}" ${settingsAttributes({ 'aria-label': 'locations.typeLabel' }, { name: entry.defaultLabel })} />
+      <li class="settings-location-row">
+        <input data-sample-type-label="${escapeHtml(entry.type)}" value="${escapeHtml(entry.label)}" placeholder="${escapeHtml(entry.defaultLabel)}" ${settingsAttributes({ 'aria-label': 'locations.typeLabel' }, { name: entry.defaultLabel })} />
         ${removeButton}
       </li>
     `;

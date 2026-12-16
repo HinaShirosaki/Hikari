@@ -41,7 +41,7 @@ module.exports = function registerAgentIntentAndNotebookSuiteControllerSkillDisp
         asArray: (value) => Array.isArray(value) ? value : []
       }
     });
-    const result = await controller.runAgentControllerCore({
+    const result = await controller.runAgentController({
       message: '/skill command-line pwd',
       stateSnapshot: {},
       llm: { provider: 'codex' }

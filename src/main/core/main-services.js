@@ -21,17 +21,6 @@ const {
   setCodexCliReasoningEffort,
   requestCodexCliText
 } = require('../lib/codex-cli-provider');
-const {
-  LLM_PROVIDERS,
-  DEFAULT_LLM_PROVIDER,
-  DEFAULT_LLM_ENDPOINTS,
-  DEFAULT_AGENT_MODELS,
-  inferLlmProviderFromEndpoint,
-  normalizeLlmProvider,
-  normalizeAgentLlmProvider,
-  defaultLlmEndpointForProvider,
-  defaultAgentModelForProvider
-} = require('../generated/codex-model-catalog.generated.js');
 const { defaultCleanText } = require('../lib/llm/runtime-helpers.js');
 const { appendLogWithRotation } = require('../agent/shared/agent-observability');
 const { createMainAppPaths } = require('../lib/app-paths.js');
@@ -173,19 +162,10 @@ function createMainServices(context = {}) {
 
   const npmUpdater = createNpmUpdaterService({ app, dialog, getMainWindow });
 
-  // Provider-neutral agent foundation. Codex is constructed afterwards (it
-  // needs the MCP service), so sub-agent delegation resolves it lazily.
+  // Codex is constructed afterwards (it needs the MCP service), so sub-agent
+  // delegation resolves it lazily.
   let codex = null;
   const agents = createMainAgentServices({
-    LLM_PROVIDERS,
-    DEFAULT_LLM_PROVIDER,
-    DEFAULT_LLM_ENDPOINTS,
-    DEFAULT_AGENT_MODELS,
-    inferLlmProviderFromEndpoint,
-    normalizeLlmProvider,
-    normalizeAgentLlmProvider,
-    defaultLlmEndpointForProvider,
-    defaultAgentModelForProvider,
     cleanText,
     requestCodexCliText,
     getCodexCliWorkingDirectory: appPaths.getCodexCliWorkingDirectory,
@@ -207,9 +187,9 @@ function createMainServices(context = {}) {
       return codex.runSubAgentTurn(input);
     }
   });
-  requestProjectMemoryConclusion = (input = {}) => agents.directLlmRegistry.requestModuleLlm({
+  requestProjectMemoryConclusion = (input = {}) => agents.requestDirectLlm({
     ...input,
-    reasoningEffort: 'low'
+    llm: { reasoningEffort: 'low' }
   });
   const transformPaperRecordsWithAgentRuntime = createPaperImportTransformer({
     getCodexLoginStatus,
@@ -372,7 +352,6 @@ function createMainServices(context = {}) {
       getDefaultDataFilePath: appPaths.getDefaultDataFilePath
     }),
     ipcMain,
-    LLM_PROVIDERS,
     cleanText,
     controllerUtils: agents.controllerUtils,
     observability: agents.observability,
@@ -427,7 +406,7 @@ function createMainServices(context = {}) {
     setCodexCliReasoningEffort,
     requestCodexCliText,
     getCodexDesktopMcpSetupPrompt: codex.getCodexDesktopMcpSetupPrompt,
-    directLlmRegistry: agents.directLlmRegistry,
+    requestDirectLlm: agents.requestDirectLlm,
     getCodexCliWorkingDirectory: appPaths.getCodexCliWorkingDirectory,
     errorReporting,
     updater: npmUpdater,
