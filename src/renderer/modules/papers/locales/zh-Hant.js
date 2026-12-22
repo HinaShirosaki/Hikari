@@ -1,5 +1,17 @@
 // Traditional Chinese preview. Missing entries use the English catalog.
 export const papersTraditionalChinese = Object.freeze({
+  "find.title": "AI 找論文",
+  "find.close": "關閉",
+  "find.hint": "代理程式會先搜尋你的文獻庫，再上網查找。",
+  "find.query": "你想找什麼？",
+  "find.go": "搜尋",
+  "find.local": "本機文獻庫",
+  "find.agent": "代理程式結果",
+  "find.empty": "暫未找到相符的關鍵字。",
+  "find.working": "正在檢查本機文獻，隨後將上網搜尋…",
+  "find.done": "搜尋結束。",
+  "find.busy": "請先完成目前的任務或清空聊天草稿，再重試。",
+  "find.failed": "搜尋中斷或無法使用。請檢查代理程式聊天後重試。",
   "library.searchPlaceholder": "搜尋論文",
   "library.searchLabel": "搜尋資料夾、標題、作者或 DOI",
   "library.noMatches": "沒有相符的資料夾或論文。",

@@ -13,7 +13,6 @@ function createSubAgentLifecycle({
   getStoredAgent,
   saveAgent,
   buildTaskPayload,
-  computeLiveness,
   applyTurnMetadataToAgent
 } = {}) {
   async function createSubAgent(input = {}) {
@@ -173,8 +172,7 @@ function createSubAgentLifecycle({
       status: 'found',
       agent: {
         ...agent,
-        task: buildTaskPayload(agent.task),
-        liveness: computeLiveness(agent)
+        task: buildTaskPayload(agent.task)
       }
     };
   }

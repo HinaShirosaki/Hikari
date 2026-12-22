@@ -17,16 +17,14 @@ async function requestDirectLlm({
   prompt,
   fileName = '',
   pdfDataUrl = '',
-  imageDataUrl = '',
   attachments = [],
   expectJson = false,
   schema = null,
-  systemPrompt = '',
-  maxOutputTokens = undefined
+  systemPrompt = ''
 }) {
   const api = getDirectLlmApi();
   if (!api?.runDirectLlmPrompt) {
-    throw new Error('Direct LLM registry is unavailable in this build.');
+    throw new Error('Direct LLM requests are unavailable in this build.');
   }
 
   const result = await api.runDirectLlmPrompt({
@@ -35,12 +33,10 @@ async function requestDirectLlm({
     prompt,
     fileName,
     pdfDataUrl,
-    imageDataUrl,
     attachments,
     expectJson,
     ...(schema && typeof schema === 'object' ? { schema } : {}),
     ...(systemPrompt ? { systemPrompt } : {}),
-    ...(Number.isFinite(Number(maxOutputTokens)) ? { maxOutputTokens: Number(maxOutputTokens) } : {}),
     llm: buildDirectLlmSettings(llm)
   });
   if (!result?.ok) {

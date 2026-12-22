@@ -3,6 +3,11 @@ import { createPresentation } from "../../lib/i18n/presentation.js";
 const i18nUi = createPresentation("home");
 import { getGelAnalyses } from '../../lib/gel-records.js';
 import { formatDateLocal, normalizeNotebookState } from './utils.js';
+import {
+  createContributionCalendar,
+  formatContributionDate,
+  resultTableHasContent
+} from '../../lib/contribution-calendar.js';
 
 // GitHub-style contribution heatmap covering the past 18 weeks. Aggregates
 // notebook entries, completed protocol steps, file uploads, analysis notes,
@@ -45,51 +50,12 @@ export function initContributionWidget({ state, safeText, elements }) {
     };
   }
 
-  function dayKeyFromTimestamp(timestamp) {
-    const parsed = new Date(String(timestamp || '').trim());
-    if (Number.isNaN(parsed.getTime())) {
-      return '';
-    }
-    return formatDateLocal(parsed);
-  }
-
-  function addContributionActivity(dayMap, timestamp, kind, weight = 1) {
-    const dayKey = dayKeyFromTimestamp(timestamp);
-    if (!dayKey) {
-      return;
-    }
-    const amount = Math.max(1, Math.round(Number(weight) || 1));
-    const bucket = dayMap.get(dayKey) || createContributionBucket();
-    if (!Object.prototype.hasOwnProperty.call(bucket, kind)) {
-      return;
-    }
-    bucket[kind] += amount;
-    bucket.total += amount;
-    dayMap.set(dayKey, bucket);
-  }
-
-  function resultTableHasContent(entry) {
-    const tables = Array.isArray(entry?.resultTables) && entry.resultTables.length
-      ? entry.resultTables
-      : [entry?.resultTable].filter(Boolean);
-    return tables.some((table) => {
-      const rows = Array.isArray(table?.rows) ? table.rows : [];
-      return rows.some((row) => Object.entries(row || {}).some(([key, value]) => (
-        key !== 'id' && String(value || '').trim()
-      )));
-    });
-  }
-
-  function collectFileRecordActivity(dayMap, records, fallbackTimestamp) {
-    const fileRecords = Array.isArray(records) ? records : [];
-    fileRecords.forEach((record) => {
-      addContributionActivity(
-        dayMap,
-        record?.importedAt || record?.updatedAt || fallbackTimestamp,
-        'dataUploads'
-      );
-    });
-  }
+  // 18 weeks of history, one bucket per day.
+  const {
+    addContributionActivity,
+    collectFileRecordActivity,
+    buildContributionDays
+  } = createContributionCalendar({ createBucket: createContributionBucket, weekCount: 18 });
 
   function collectNotebookContribution(dayMap) {
     (Array.isArray(state.notebookEntries) ? state.notebookEntries : []).forEach((entry) => {
@@ -181,64 +147,6 @@ export function initContributionWidget({ state, safeText, elements }) {
     collectAnalysisContribution(dayMap);
     collectQuickLogContribution(dayMap);
     return dayMap;
-  }
-
-  function startOfWeek(date) {
-    const clone = new Date(date);
-    clone.setHours(0, 0, 0, 0);
-    clone.setDate(clone.getDate() - clone.getDay());
-    return clone;
-  }
-
-  function addDays(date, days) {
-    const clone = new Date(date);
-    clone.setDate(clone.getDate() + days);
-    return clone;
-  }
-
-  function contributionLevel(total) {
-    const count = Number(total) || 0;
-    if (count <= 0) {
-      return 0;
-    }
-    if (count === 1) {
-      return 1;
-    }
-    if (count <= 3) {
-      return 2;
-    }
-    if (count <= 6) {
-      return 3;
-    }
-    return 4;
-  }
-
-  function buildContributionDays(dayMap) {
-    const weekCount = 18;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const start = startOfWeek(today);
-    start.setDate(start.getDate() - ((weekCount - 1) * 7));
-    return Array.from({ length: weekCount * 7 }, (_item, index) => {
-      const date = addDays(start, index);
-      const dayKey = formatDateLocal(date);
-      const bucket = dayMap.get(dayKey) || createContributionBucket();
-      return {
-        date,
-        dayKey,
-        bucket,
-        level: contributionLevel(bucket.total),
-        isFuture: date.getTime() > today.getTime()
-      };
-    });
-  }
-
-  function formatContributionDate(date) {
-    return date.toLocaleDateString([], {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric'
-    });
   }
 
   function formatContributionPart(count, label) {

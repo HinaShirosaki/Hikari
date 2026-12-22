@@ -103,17 +103,12 @@ export function createAgentPayloadBuilder({
   }
 
   function buildAgentLlmPayload() {
-    const provider = String(state.settings?.llm?.provider || '').trim();
+    // The normalizer forces Codex and strips any stored endpoint or key, so the
+    // request carries only what the user can still choose.
     return {
-      provider,
+      provider: String(state.settings?.llm?.provider || '').trim(),
       model: String(state.settings?.llm?.model || '').trim(),
-      reasoningEffort: String(state.settings?.llm?.reasoningEffort || '').trim().toLowerCase(),
-      apiEndpoint: provider === 'codex'
-        ? ''
-        : String(state.settings?.llm?.apiEndpoint || '').trim(),
-      apiKey: provider === 'codex'
-        ? ''
-        : String(state.settings?.llm?.apiKey || '').trim()
+      reasoningEffort: String(state.settings?.llm?.reasoningEffort || '').trim().toLowerCase()
     };
   }
 

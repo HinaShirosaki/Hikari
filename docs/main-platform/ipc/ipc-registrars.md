@@ -142,9 +142,9 @@ Settings/system endpoints from the `LLM` and `SYSTEM` groups.
 - `llm:codex-status`, `llm:codex-catalog`, `llm:codex-login`, `llm:codex-clear-login`
 - `llm:codex-set-model`, `llm:codex-set-reasoning-effort`, `llm:codex-generate`
 - `llm:codex-desktop-mcp-prompt` — writes the live Hikari MCP config block and returns the prompt that **Settings > Codex > Connect Codex Desktop** copies (`agent/codex-agent/desktop-mcp-prompt.js`)
-- `llm:direct-modules`, `llm:direct-generate`
+- `llm:direct-generate`
 
-The Codex endpoints wrap the Codex CLI provider helpers. The direct endpoints expose the registered module-level LLM surface (`lib/llm/direct-llm-module-registry.js`) for app modules that need provider-backed text/file generation without entering the agent chat controller.
+The Codex endpoints wrap the Codex CLI provider helpers. `llm:direct-generate` runs one named module task from the direct-LLM table (`lib/llm/direct-llm.js`) for app modules that need text or file generation without entering the agent chat controller.
 
 **System (`SYSTEM.*`):**
 

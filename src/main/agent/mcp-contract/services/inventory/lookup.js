@@ -2,180 +2,32 @@
 
 const { createInventorySnapshotSearch } = require('./snapshot-search.js');
 const { createInventorySqliteSearch } = require('./sqlite-search.js');
+const { createAgentLookupSupport } = require('../../../../storage/lookup-support.js');
 const {
-  asArray: defaultAsArray,
-  ensureObject: defaultEnsureObject
-} = require('../../../../lib/normalize.js');
-
-function defaultCleanText(value) {
-  return String(value || '');
-}
+  buildInventorySearchTerms: defaultBuildInventorySearchTerms
+} = require('../../../shared/agent-inventory-search-terms.js');
 
 const ALL_INVENTORY_KINDS = ['chemical', 'personal_container', 'personal_sample'];
 
 function createAgentInventoryLookupRuntime(deps = {}) {
-  const asArray = typeof deps.asArray === 'function' ? deps.asArray : defaultAsArray;
-  const cleanText = typeof deps.cleanText === 'function' ? deps.cleanText : defaultCleanText;
-  const ensureObject = typeof deps.ensureObject === 'function' ? deps.ensureObject : defaultEnsureObject;
-  const uniqueStrings = typeof deps.uniqueStrings === 'function'
-    ? deps.uniqueStrings
-    : ((values, max = 20) => {
-      const seen = new Set();
-      const out = [];
-      asArray(values).forEach((value) => {
-        const normalized = cleanText(value, 220);
-        if (!normalized) {
-          return;
-        }
-        const key = normalized.toLowerCase();
-        if (seen.has(key) || out.length >= max) {
-          return;
-        }
-        seen.add(key);
-        out.push(normalized);
-      });
-      return out;
-    });
-  const buildSearchText = typeof deps.buildSearchText === 'function'
-    ? deps.buildSearchText
-    : ((values) => values
-      .map((value) => cleanText(value, 600))
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase());
-  const normalizeQuery = typeof deps.normalizeQuery === 'function'
-    ? deps.normalizeQuery
-    : ((value) => ({
-      query: cleanText(value, 300).toLowerCase(),
-      tokens: cleanText(value, 300)
-        .toLowerCase()
-        .split(/[^a-z0-9]+/i)
-        .map((token) => token.trim())
-        .filter((token) => token.length >= 2)
-        .slice(0, 12)
-    }));
-  const buildTerms = typeof deps.buildTerms === 'function'
-    ? deps.buildTerms
-    : (({ query = '', terms = [], maxTerms = 10 }) => uniqueStrings([
-      ...asArray(terms),
-      cleanText(query, 220)
-    ], maxTerms));
-  const rankRows = typeof deps.rankRows === 'function'
-    ? deps.rankRows
-    : ((rows, {
-      terms = [],
-      query = '',
-      limit = 6,
-      getSearchText = (row) => row?.search_text || '',
-      getPrimaryText = (row) => row?.name || row?.title || ''
-    } = {}) => {
-      const { query: normalizedQuery } = normalizeQuery(query);
-      const normalizedTerms = asArray(terms).map((term) => cleanText(term, 220).toLowerCase()).filter(Boolean);
-      return asArray(rows)
-        .map((row) => {
-          const searchText = String(getSearchText(row) || '').toLowerCase();
-          const primaryText = String(getPrimaryText(row) || '').toLowerCase();
-          let score = normalizedTerms.reduce((acc, term) => (
-            searchText.includes(term) ? acc + 10 : acc
-          ), 0);
-          if (normalizedQuery && primaryText === normalizedQuery) {
-            score += 40;
-          } else if (normalizedQuery && primaryText.includes(normalizedQuery)) {
-            score += 15;
-          }
-          if (normalizedQuery && searchText.includes(normalizedQuery)) {
-            score += 8;
-          }
-          return {
-            ...row,
-            _score: score
-          };
-        })
-        .filter((row) => row._score > 0)
-        .sort((left, right) => right._score - left._score)
-        .slice(0, Math.max(1, Number(limit) || 6));
-    });
-  const buildLookupContext = typeof deps.buildLookupContext === 'function'
-    ? deps.buildLookupContext
-    : (async ({
-      dataFilePath = '',
-      fallbackDataFilePath = '',
-      snapshot = {}
-    } = {}) => ({
-      dataFilePath: cleanText(dataFilePath, 2000),
-      fallbackDataFilePath: cleanText(fallbackDataFilePath, 2000),
-      sqlitePath: '',
-      hydratedSnapshot: ensureObject(snapshot),
-      bundlePaths: {}
-    }));
-  const withSqliteDatabase = typeof deps.withSqliteDatabase === 'function'
-    ? deps.withSqliteDatabase
-    : (async () => ({
-      ok: false,
-      reason: 'sqlite_unavailable',
-      result: null
-    }));
-  const readSqliteTables = typeof deps.readSqliteTables === 'function'
-    ? deps.readSqliteTables
-    : (() => new Set());
-  const collectLikeMatches = typeof deps.collectLikeMatches === 'function'
-    ? deps.collectLikeMatches
-    : ((db, {
-      tableName,
-      selectColumns,
-      terms = [],
-      rowLimit = 40,
-      tableAvailable = true,
-      mapRow,
-      dedupeKey
-    }) => {
-      if (!tableAvailable || !db || typeof db.prepare !== 'function') {
-        return [];
-      }
-      const rowsByKey = new Map();
-      const normalizedTerms = asArray(terms).map((term) => cleanText(term, 220).toLowerCase()).filter(Boolean);
-      normalizedTerms.forEach((term) => {
-        const stmt = db.prepare(
-          `SELECT ${selectColumns.join(', ')} FROM ${tableName} WHERE lower(search_text) LIKE ? LIMIT ?`
-        );
-        try {
-          stmt.bind([`%${term}%`, Math.max(1, Number(rowLimit) || 40)]);
-          while (stmt.step()) {
-            const mapped = mapRow(stmt.getAsObject(), term);
-            const key = dedupeKey(mapped);
-            if (!key) {
-              continue;
-            }
-            const existing = rowsByKey.get(key);
-            if (!existing) {
-              rowsByKey.set(key, {
-                ...mapped,
-                matched_terms: [term]
-              });
-            } else {
-              existing.matched_terms = uniqueStrings([...existing.matched_terms, term], 8);
-            }
-          }
-        } finally {
-          stmt.free();
-        }
-      });
-      return [...rowsByKey.values()];
-    });
+  // Every search helper comes from the one lookup support module; `deps` may
+  // replace any of them.
+  const {
+    asArray,
+    cleanText,
+    ensureObject,
+    uniqueStrings,
+    buildSearchText,
+    rankRows,
+    buildTerms,
+    buildLookupContext,
+    withSqliteDatabase,
+    readSqliteTables,
+    collectLikeMatches
+  } = createAgentLookupSupport(deps);
   const buildInventorySearchTerms = typeof deps.buildInventorySearchTerms === 'function'
     ? deps.buildInventorySearchTerms
-    : (({
-      inventorySearch = {},
-      fallbackQuery = '',
-      maxTerms = 10
-    } = {}) => {
-      const source = ensureObject(inventorySearch);
-      return buildTerms({
-        query: fallbackQuery,
-        terms: asArray(source.candidate_terms),
-        maxTerms
-      });
-    });
+    : defaultBuildInventorySearchTerms;
   const {
     resolvePersonalSections,
     buildContainerMapFromSnapshot,

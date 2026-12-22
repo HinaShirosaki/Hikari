@@ -76,141 +76,63 @@ function createAgentLlmRuntimeHelpers(deps = {}) {
   const safeParseJson = typeof deps.safeParseJson === 'function'
     ? deps.safeParseJson
     : defaultSafeParseJson;
-  const requestAssistantTextOverride = typeof deps.requestAssistantText === 'function'
-    ? deps.requestAssistantText
-    : null;
-  const requestTextOverride = typeof deps.requestText === 'function'
-    ? deps.requestText
-    : null;
-  const requestImageInputOverride = typeof deps.requestImageInput === 'function'
-    ? deps.requestImageInput
-    : null;
-  const requestFileInputOverride = typeof deps.requestFileInput === 'function'
-    ? deps.requestFileInput
-    : null;
-  const requestStructuredJsonPayloadOverride = typeof deps.requestStructuredJsonPayload === 'function'
-    ? deps.requestStructuredJsonPayload
-    : null;
-  const requestWebSearchOverride = typeof deps.requestWebSearch === 'function'
-    ? deps.requestWebSearch
-    : null;
   const recordAgentLlmTrace = typeof deps.recordAgentLlmTrace === 'function'
     ? deps.recordAgentLlmTrace
     : (async () => {});
-  const llmProviderBridge = deps.llmProviderBridge && typeof deps.llmProviderBridge === 'object'
-    ? deps.llmProviderBridge
+  // The Codex request functions (agent/shared/codex-llm.js) in the app, stubs in
+  // tests. A missing one answers { ok: false } rather than throwing, so a module
+  // built without an LLM still runs its non-LLM paths.
+  const transport = (name, fallbackError) => {
+    const candidate = deps[name];
+    return typeof candidate === 'function'
+      ? candidate
+      : (async (options = {}) => ({ ok: false, error: cleanText(options.defaultError, 600) || fallbackError }));
+  };
+  const callText = transport('requestText', 'Text generation is not configured.');
+  const callAssistantText = typeof deps.requestAssistantText === 'function' ? deps.requestAssistantText : null;
+  const callImageInput = transport('requestImageInput', 'Image input is not configured.');
+  const callFileInput = transport('requestFileInput', 'File input is not configured.');
+  const callWebSearch = transport('requestWebSearch', 'Web search is not configured.');
+  const callStructuredJsonPayload = typeof deps.requestStructuredJsonPayload === 'function'
+    ? deps.requestStructuredJsonPayload
     : null;
 
+  // The model the user picked travels with the request context, so a tool-side
+  // call made deep in a turn asks the same model the chat does.
   function resolveLlmRequestOptions(options = {}) {
-    const requestContextSource = getAgentRequestContext()?.llmSource
-      && typeof getAgentRequestContext().llmSource === 'object'
-      ? getAgentRequestContext().llmSource
-      : {};
+    const contextSource = getAgentRequestContext()?.llmSource;
     const boundSource = options.llmSource && typeof options.llmSource === 'object'
       ? options.llmSource
       : (options.source && typeof options.source === 'object' ? options.source : {});
-    const source = {
-      ...requestContextSource,
-      ...boundSource
-    };
-    const resolvedSource = {
-      provider: cleanText(options.provider, 80) || cleanText(source.provider, 80),
-      endpoint: cleanText(options.endpoint, 2000) || cleanText(source.endpoint, 2000),
-      apiKey: cleanText(options.apiKey, 400) || cleanText(source.apiKey, 400),
-      model: cleanText(options.model, 120) || cleanText(source.model, 120)
-    };
-    const resolved = {
-      ...options,
-      ...resolvedSource,
-      llmSource: resolvedSource
-    };
+    const model = cleanText(options.model, 120)
+      || cleanText(boundSource.model, 120)
+      || cleanText(contextSource && typeof contextSource === 'object' ? contextSource.model : '', 120);
+    const resolved = { ...options, model, llmSource: { model } };
     delete resolved.source;
     return resolved;
   }
 
-  function getCurrentLlmSource() {
-    const requestContextSource = getAgentRequestContext()?.llmSource
-      && typeof getAgentRequestContext().llmSource === 'object'
-      ? getAgentRequestContext().llmSource
-      : {};
-    return {
-      provider: cleanText(requestContextSource.provider, 80),
-      endpoint: cleanText(requestContextSource.endpoint, 2000),
-      apiKey: cleanText(requestContextSource.apiKey, 400),
-      model: cleanText(requestContextSource.model, 120)
-    };
-  }
-
-  function getCurrentLlmProvider() {
-    return cleanText(getCurrentLlmSource().provider, 80);
-  }
-
-  function getBridgeMethod(methodName) {
-    if (!llmProviderBridge || typeof llmProviderBridge !== 'object') {
-      return null;
-    }
-    const candidate = llmProviderBridge[methodName];
-    if (typeof candidate !== 'function') {
-      return null;
-    }
-    return candidate.bind(llmProviderBridge);
-  }
-
-  function buildMissingBridgeResult(options = {}, fallbackError = 'LLM API bridge is not configured.') {
-    return {
-      ok: false,
-      error: cleanText(options.defaultError, 600) || fallbackError
-    };
-  }
-
   async function requestText(options = {}) {
-    const requestOptions = resolveLlmRequestOptions(options);
-    if (requestTextOverride) {
-      return requestTextOverride(requestOptions);
-    }
-    const bridgeRequestText = getBridgeMethod('requestText');
-    if (!bridgeRequestText) {
-      return buildMissingBridgeResult(requestOptions, 'Text generation bridge is not configured.');
-    }
-    return bridgeRequestText(requestOptions);
+    return callText(resolveLlmRequestOptions(options));
   }
 
   async function requestAssistantText(options = {}) {
     const requestOptions = resolveLlmRequestOptions(options);
-    if (requestAssistantTextOverride) {
-      return requestAssistantTextOverride(requestOptions);
-    }
-    return requestText(requestOptions);
+    return callAssistantText ? callAssistantText(requestOptions) : callText(requestOptions);
   }
 
   async function requestImageInput(options = {}) {
-    const requestOptions = resolveLlmRequestOptions(options);
-    if (requestImageInputOverride) {
-      return requestImageInputOverride(requestOptions);
-    }
-    const bridgeRequestImageInput = getBridgeMethod('requestImageInput');
-    if (!bridgeRequestImageInput) {
-      return buildMissingBridgeResult(requestOptions, 'Image input bridge is not configured.');
-    }
-    return bridgeRequestImageInput(requestOptions);
+    return callImageInput(resolveLlmRequestOptions(options));
   }
 
   async function requestFileInput(options = {}) {
-    const requestOptions = resolveLlmRequestOptions(options);
-    if (requestFileInputOverride) {
-      return requestFileInputOverride(requestOptions);
-    }
-    const bridgeRequestFileInput = getBridgeMethod('requestFileInput');
-    if (!bridgeRequestFileInput) {
-      return buildMissingBridgeResult(requestOptions, 'File input bridge is not configured.');
-    }
-    return bridgeRequestFileInput(requestOptions);
+    return callFileInput(resolveLlmRequestOptions(options));
   }
 
   async function requestStructuredJsonPayload(options = {}) {
     const requestOptions = resolveLlmRequestOptions(options);
-    if (requestStructuredJsonPayloadOverride) {
-      return requestStructuredJsonPayloadOverride(requestOptions);
+    if (callStructuredJsonPayload) {
+      return callStructuredJsonPayload(requestOptions);
     }
     const normalizedFileData = cleanText(requestOptions.fileDataUrl || requestOptions.pdfDataUrl, 240000);
     const normalizedImageData = cleanText(requestOptions.imageDataUrl || requestOptions.imageUrl, 240000);
@@ -235,36 +157,7 @@ function createAgentLlmRuntimeHelpers(deps = {}) {
   }
 
   async function requestWebSearch(options = {}) {
-    const requestOptions = resolveLlmRequestOptions(options);
-    if (requestWebSearchOverride) {
-      return requestWebSearchOverride(requestOptions);
-    }
-    const bridgeRequestWebSearch = getBridgeMethod('requestWebSearch');
-    if (!bridgeRequestWebSearch) {
-      return buildMissingBridgeResult(requestOptions, 'Web search bridge is not configured.');
-    }
-    return bridgeRequestWebSearch(requestOptions);
-  }
-
-  function createScopedLlmApi(source = {}) {
-    const boundSource = source && typeof source === 'object' ? source : {};
-    const bindOptions = (options = {}) => ({
-      ...options,
-      llmSource: {
-        ...boundSource,
-        ...(options.llmSource && typeof options.llmSource === 'object' ? options.llmSource : {}),
-        ...(options.source && typeof options.source === 'object' ? options.source : {})
-      }
-    });
-
-    return {
-      requestText: (options = {}) => requestText(bindOptions(options)),
-      requestAssistantText: (options = {}) => requestAssistantText(bindOptions(options)),
-      requestImageInput: (options = {}) => requestImageInput(bindOptions(options)),
-      requestFileInput: (options = {}) => requestFileInput(bindOptions(options)),
-      requestStructuredJsonPayload: (options = {}) => requestStructuredJsonPayload(bindOptions(options)),
-      requestWebSearch: (options = {}) => requestWebSearch(bindOptions(options))
-    };
+    return callWebSearch(resolveLlmRequestOptions(options));
   }
 
   return {
@@ -273,10 +166,7 @@ function createAgentLlmRuntimeHelpers(deps = {}) {
     uniqueStrings,
     safeParseJson,
     recordAgentLlmTrace,
-    getCurrentLlmSource,
-    getCurrentLlmProvider,
     resolveLlmRequestOptions,
-    createScopedLlmApi,
     requestText,
     requestAssistantText,
     requestImageInput,

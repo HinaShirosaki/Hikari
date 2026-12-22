@@ -65,7 +65,7 @@ async function main() {
     controllerUtils: { buildAgentLogRequestId: () => 'electron-plate-request', extractConversation: () => [],
       summarizeLlmForAgentLog: () => ({}), summarizeAgentResultForLog: () => ({ ok: true }) },
     observability, agentChatLogRuntime: chatLog, getAgentChatSessionStoragePath: () => temp,
-    lifecycleService: createAgentLifecycleService({ cleanText }), runAgentController: core.runAgentControllerCore });
+    lifecycleService: createAgentLifecycleService({ cleanText }), runAgentController: core.runAgentController });
   ipcMain.handle(AGENT.CHAT_LOG_CREATE_SESSION, (_event, payload) => chatLog.createSession({ ...payload, storagePath: temp }));
   const preload = path.join(temp, 'preload.cjs');
   fs.writeFileSync(preload, `const {contextBridge,ipcRenderer}=require('electron');contextBridge.exposeInMainWorld('hikariApi',{

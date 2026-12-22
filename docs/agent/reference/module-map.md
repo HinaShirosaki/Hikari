@@ -43,11 +43,11 @@ This map covers the live files under `src/main/agent`. Main composition is under
 | `runtime/tool-artifacts/protocol-generation.js` | provider-neutral protocol artifact normalization and aggregation |
 | `runtime/tool-artifacts/plotly-graph.js` | provider-neutral Plotly artifact normalization and extraction |
 | `runtime/artifact-recovery/protocol-generation.js` | prose-to-protocol recovery and direct-tool retry orchestration |
-| `shared/agent-controller-utils.js` | provider/model settings and trace helpers |
+| `shared/agent-controller-utils.js` | the request's model plus trace and log helpers |
 | `shared/agent-observability.js` | lifecycle recording, failure classification, log rotation |
 | `shared/agent-runtime-registry.js` | small runtime-factory registry |
-| `shared/agent-llm-provider-bridge.js`, `shared/llm-providers/` | Codex CLI requests used by deterministic sub-tools |
-| `shared/controller-utils/` | provider settings, result summaries, and tracing helpers behind `agent-controller-utils.js` |
+| `shared/codex-llm.js` | the one place that turns a request into a `codex exec` prompt, for deterministic sub-tools |
+| `shared/controller-utils/` | result summaries and tracing helpers behind `agent-controller-utils.js` |
 | `shared/agent-inventory-search-terms.js` | the one inventory search-term builder |
 | `html-output/preview-service.js` | the sandboxed `hikari-html://` protocol and `agent:html-preview` handler |
 

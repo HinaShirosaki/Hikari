@@ -32,9 +32,7 @@ function registerSystemIpc(deps = {}) {
   const getCodexDesktopMcpSetupPrompt = typeof deps.getCodexDesktopMcpSetupPrompt === 'function'
     ? deps.getCodexDesktopMcpSetupPrompt
     : null;
-  const directLlmRegistry = deps.directLlmRegistry && typeof deps.directLlmRegistry === 'object'
-    ? deps.directLlmRegistry
-    : null;
+  const requestDirectLlm = typeof deps.requestDirectLlm === 'function' ? deps.requestDirectLlm : null;
   const cleanText = typeof deps.cleanText === 'function'
     ? deps.cleanText
     : ((value, _maxLength = 2400) => {
@@ -271,30 +269,15 @@ function registerSystemIpc(deps = {}) {
     }
   });
 
-  ipcMain.handle(LLM.DIRECT_MODULES, async () => {
-    if (!directLlmRegistry || typeof directLlmRegistry.listModules !== 'function') {
-      return {
-        ok: false,
-        modules: [],
-        error: 'Direct LLM module registry is unavailable.'
-      };
-    }
-    return {
-      ok: true,
-      modules: directLlmRegistry.listModules()
-    };
-  });
-
   ipcMain.handle(LLM.DIRECT_GENERATE, async (_event, payload) => {
-    if (!directLlmRegistry || typeof directLlmRegistry.requestModuleLlm !== 'function') {
+    if (!requestDirectLlm) {
       return {
         ok: false,
-        error: 'Direct LLM module registry is unavailable.'
+        error: 'Direct LLM requests are unavailable.'
       };
     }
     try {
-      const normalizedPayload = normalizeJsonPayload(payload, {});
-      return await directLlmRegistry.requestModuleLlm(normalizedPayload);
+      return await requestDirectLlm(normalizeJsonPayload(payload, {}));
     } catch (error) {
       return {
         ok: false,

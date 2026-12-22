@@ -292,7 +292,7 @@ function createAgentLookupSupport(deps = {}) {
     return [...rowsByKey.values()];
   }
 
-  return {
+  const helpers = {
     asArray,
     cleanText,
     ensureObject,
@@ -308,6 +308,15 @@ function createAgentLookupSupport(deps = {}) {
     mergeRowsByKey,
     querySqlRows
   };
+  // Any helper may be replaced by the caller, so a lookup runtime can take this
+  // whole set and still let a test swap one part -- buildLookupContext, say, to
+  // keep the lookup off disk.
+  Object.keys(helpers).forEach((key) => {
+    if (typeof deps[key] === 'function') {
+      helpers[key] = deps[key];
+    }
+  });
+  return helpers;
 }
 
 module.exports = {

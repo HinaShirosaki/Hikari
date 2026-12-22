@@ -316,6 +316,7 @@ export function createAgentRequestController(deps) {
         void sessionManager.refreshPersistentSessions({ force: true, loadCurrent: false });
       }
       setRequestStatus(request, agentUi(response.userQuestion?.question ? 'status.waiting' : 'status.complete'));
+      return { ok: true, clientRequestId, sessionId: requestSessionId, assistantText: response.assistantText };
     } catch (error) {
       if (wasRequestCanceled(clientRequestId)) {
         return;
@@ -345,7 +346,6 @@ export function createAgentRequestController(deps) {
         renderHistoryView();
       }
     }
-    return { ok: true, clientRequestId, sessionId: requestSessionId };
   }
 
   async function stopMessage() {

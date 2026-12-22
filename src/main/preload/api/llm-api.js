@@ -23,7 +23,6 @@ function createLlmApi(ipcRenderer) {
       ipcRenderer.invoke(LLM.CODEX_DESKTOP_MCP_PROMPT, payload)
     ),
     runCodexLlmPrompt: (payload) => ipcRenderer.invoke(LLM.CODEX_GENERATE, payload),
-    getDirectLlmModules: () => ipcRenderer.invoke(LLM.DIRECT_MODULES),
     runDirectLlmPrompt: (payload) => ipcRenderer.invoke(LLM.DIRECT_GENERATE, payload)
   };
 }
