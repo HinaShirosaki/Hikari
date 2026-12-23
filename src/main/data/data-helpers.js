@@ -99,6 +99,7 @@ function createMainDataHelpers(deps = {}) {
   async function persistSnapshotUnlocked({
     targetPath,
     snapshot,
+    deletedProtocolIds,
     ensureDirectory = false,
     includeFilePathOnError = false,
     writeDataFile = true,
@@ -115,6 +116,7 @@ function createMainDataHelpers(deps = {}) {
       const bundleSync = await syncBundleFromSnapshot({
         dataFilePath: targetPath,
         snapshot,
+        deletedProtocolIds,
         fallbackDataFilePath
       });
       if (writeDataFile) {
@@ -230,7 +232,7 @@ function createMainDataHelpers(deps = {}) {
     });
   }
 
-  async function autoSaveDataFile({ data, filePath }) {
+  async function autoSaveDataFile({ data, filePath, deletedProtocolIds = [] }) {
     if (!data) {
       return { ok: false, error: 'Missing data payload.' };
     }
@@ -242,6 +244,7 @@ function createMainDataHelpers(deps = {}) {
     const result = await persistSnapshot({
       targetPath: target.targetPath,
       snapshot,
+      deletedProtocolIds,
       ensureDirectory: true,
       includeFilePathOnError: true,
       writeDataFile: target.writeDataFile,

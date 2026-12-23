@@ -1,9 +1,14 @@
 'use strict';
 
 const path = require('node:path');
-const { resolveSqlJsWasmJsPath } = require('./sqljs-path.js');
 
-const SQLJS_WASM_JS_PATH = resolveSqlJsWasmJsPath(__dirname);
+// vendor/ sits beside src/ in a checkout and in the packaged app alike.
+//
+// Why vendored sql.js and not node:sqlite: experiment-query-worker.js runs SQL
+// the agent writes, and its time limit works by terminating the worker. That
+// stops wasm within milliseconds. A native node:sqlite query ignores it and
+// keeps a core busy until the app quits, and node:sqlite has no interrupt.
+const SQLJS_WASM_JS_PATH = path.join(__dirname, '..', '..', '..', 'vendor', 'sqljs', 'sql-wasm.js');
 let sqlJsInitPromise = null;
 
 async function loadSqlJs() {

@@ -15,6 +15,7 @@ const { hydrateInventoryFromSqliteSnapshot, mergePaperExperimentLinks, mergePape
 async function hydrateSnapshotFromBundle({
   dataFilePath,
   snapshot,
+  documentCache,
   fallbackDataFilePath = '',
   bundlePaths: explicitBundlePaths = null
 } = {}) {
@@ -38,7 +39,7 @@ async function hydrateSnapshotFromBundle({
     };
   }
 
-  const protocolSidecar = await readProtocolDirectory(bundlePaths.protocolsPath);
+  const protocolSidecar = await readProtocolDirectory(bundlePaths.protocolsPath, documentCache);
   if (protocolSidecar.error) migration.warnings.push(protocolSidecar.error);
   if (protocolSidecar.ok) {
     nextSnapshot.protocols = Array.isArray(protocolSidecar.data)
@@ -102,6 +103,7 @@ async function hydrateSnapshotFromBundle({
       migration.warnings.push(primerLibrary.error);
     }
     const projectHydrated = await hydrateProjectRootFromStoragePath({
+      documentCache,
       storagePath: storageRootPath,
       knownProjects: nextSnapshot.projects
     });
@@ -118,6 +120,7 @@ async function hydrateSnapshotFromBundle({
     }
 
     const workflowHydrated = await hydrateWorkflowRootFromStoragePath({
+      documentCache,
       storagePath: storageRootPath
     });
     asArray(workflowHydrated.warnings).forEach((warning) => {

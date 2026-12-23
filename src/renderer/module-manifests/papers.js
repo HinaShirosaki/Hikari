@@ -33,6 +33,7 @@ export const papersManifest = {
   init: initPapersManagement,
   viewKey: 'PAPERS',
   bootOrder: 110,
+  deferInitialRender: true,
   createOptions: ({
     state,
     persist,

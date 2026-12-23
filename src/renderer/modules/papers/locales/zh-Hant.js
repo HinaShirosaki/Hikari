@@ -1,6 +1,7 @@
 // Traditional Chinese preview. Missing entries use the English catalog.
 export const papersTraditionalChinese = Object.freeze({
   "find.title": "AI 找論文",
+  "find.short": "AI",
   "find.close": "關閉",
   "find.hint": "代理程式會先搜尋你的文獻庫，再上網查找。",
   "find.query": "你想找什麼？",
@@ -19,7 +20,6 @@ export const papersTraditionalChinese = Object.freeze({
   "citation.notLocated": "已開啟論文，但未能在 PDF 中定位引用段落。",
 
   "library.title": "論文",
-  "library.count": "{count} 篇論文",
   "library.import": "匯入",
   "library.upload": "匯入 PDF",
   "library.processing": "處理中",

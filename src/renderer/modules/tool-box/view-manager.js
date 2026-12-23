@@ -1,4 +1,4 @@
-import { setToolText, toolNotice, toolUi } from './localization.js';
+import { toolNotice, toolUi } from './localization.js';
 
 export function initToolBoxViewManager(options = {}) {
   const rootDocument = options?.document || globalThis?.document || null;
@@ -24,12 +24,7 @@ export function initToolBoxViewManager(options = {}) {
       .catch((error) => {
         colonyToolInitPromise = null;
         console.error('Failed to initialize colony counter tool:', error);
-        const colonyStatus = rootDocument.getElementById('colony-status');
-        if (colonyStatus) {
-          setToolText(colonyStatus, 'colony.toolFailed');
-          toolNotice(toolUi('colony.toolFailed'), { type: 'error' });
-          colonyStatus.classList.add('is-error');
-        }
+        toolNotice(toolUi('colony.toolFailed'), { type: 'error' });
       });
 
     return colonyToolInitPromise;

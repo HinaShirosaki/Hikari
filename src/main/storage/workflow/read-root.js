@@ -52,7 +52,7 @@ async function readWorkflowFolders(workflowRootPath) {
   return result(true);
 }
 
-async function readNotebookEntriesForWorkflowFolder(workflowFolderPath, warnings = [], alerts = []) {
+async function readNotebookEntriesForWorkflowFolder(workflowFolderPath, warnings = [], alerts = [], documentCache) {
   const notebookRoot = path.join(workflowFolderPath, 'Notebook');
   const out = [];
   const seen = new Set();
@@ -78,7 +78,7 @@ async function readNotebookEntriesForWorkflowFolder(workflowFolderPath, warnings
       const filePath = absPath.replace(/\.json(?:\.pending)?$/, '.md');
       if (seen.has(filePath)) continue;
       seen.add(filePath);
-      const payload = await readRecordDocument(filePath, 'notebook');
+      const payload = await readRecordDocument(filePath, 'notebook', documentCache);
       warnings.push(...payload.warnings);
       alerts.push(...payload.alerts);
       if (!payload.ok) {

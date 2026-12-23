@@ -1,6 +1,7 @@
 // Japanese preview. Missing entries use the English catalog.
 export const papersJapanese = Object.freeze({
   "find.title": "AI で論文を探す",
+  "find.short": "AI",
   "find.close": "閉じる",
   "find.hint": "エージェントはライブラリを検索してからオンラインで探します。",
   "find.query": "何をお探しですか？",
@@ -19,7 +20,6 @@ export const papersJapanese = Object.freeze({
   "citation.notLocated": "論文を開きましたが、PDF 内の引用箇所が見つかりませんでした。",
 
   "library.title": "論文",
-  "library.count": "{count} 件の論文",
   "library.import": "インポート",
   "library.upload": "PDF をインポート",
   "library.processing": "処理中",

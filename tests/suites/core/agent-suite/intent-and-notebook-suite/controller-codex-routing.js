@@ -207,7 +207,7 @@ module.exports = function registerAgentIntentAndNotebookSuiteControllerCodexRout
       assert.equal(codexRunInput.snapshot.data_file_path, '');
       assert.equal(Object.prototype.hasOwnProperty.call(codexRunInput, 'dataFilePath'), false);
       assert.equal(Object.prototype.hasOwnProperty.call(codexRunInput, 'fallbackDataFilePath'), false);
-      assert.equal(lifecycleStages.includes('controller_codex_agent'), true);
+      assert.deepEqual(lifecycleStages, ['controller_codex_agent_selected', 'controller_codex_agent']);
       assert.equal(lifecycleStages.includes('controller_intent_only'), false);
 
       // No model chosen: the resolved static default must not become the configured

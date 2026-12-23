@@ -56,17 +56,26 @@ async function main() {
     };
     window.pointer = (type, x, y, extra = {}) => byId('colony-preview-canvas').dispatchEvent(new MouseEvent(type,
       { bubbles: true, cancelable: true, button: 0, ...point(x, y), ...extra }));
-    await loadPlate();
+    window.notice = () => document.querySelector('[data-hikari-transient-toast]:not([hidden])');
+    window.previewTop = () => byId('colony-preview-canvas').getBoundingClientRect().top;
   })()`);
   const checks = [];
   const check = async (code, message) => { assert.ok(await run(`return (${code});`), message); checks.push(message); console.log(message); };
+  await check(`!document.querySelector('#tool-colony-counter-view .tool-head-note') &&
+    byId('colony-status').getAttribute('role') === 'status' && getComputedStyle(byId('colony-status')).position === 'absolute' &&
+    byId('colony-status').getBoundingClientRect().width <= 1`, 'Instructions remain available to screen readers without an inline row');
+  await run(`byId('colony-preview-canvas').click();`);
+  await check(`notice()?.dataset.noticeType === 'error' && notice().textContent === 'Load an image before counting.' && !byId('colony-status').textContent`, 'Errors appear once in the app notice');
+  await run(`notice().hidden = true; await loadPlate(); window.plateTop = previewTop();`);
   await check(`byId('colony-counter-form').checkValidity()`, 'Default form values satisfy native validation');
   await run(`pointer('click', 300, 240); pointer('click', 700, 480); byId('colony-run-btn').click();`);
-  await check(`byId('colony-status').textContent === 'Colony count saved: 2'`, 'Save Count accepts the actual form submission');
-  await run(`byId('colony-mask-rectangle-btn').click();`);
+  await check(`notice()?.textContent === 'Colony count saved: 2' && previewTop() === plateTop`, 'Save Count confirms through a transient notice without moving the plate');
+  await run(`notice().hidden = true; byId('colony-mask-rectangle-btn').click();`);
+  await check(`previewTop() === plateTop && !notice()`, 'Drawing a mask keeps the plate still without a notification');
   await check(`byId('colony-mask-rectangle-btn').getAttribute('aria-pressed') === 'true' && !byId('colony-start-mask-btn').hidden && byId('colony-preview-canvas').style.cursor === 'crosshair'`, 'Rectangle toolbar action immediately arms drawing');
   await run(`pointer('mousedown', 200, 160); pointer('mousemove', 400, 320); pointer('mouseup', 400, 320); pointer('click', 400, 320);`);
   await check(`byId('colony-summary').textContent.includes('1 of 2 markers')`, 'Window-level mask gestures apply and suppress their trailing click');
+  await check(`previewTop() === plateTop && !notice()`, 'Applying a mask keeps the plate still without a notification');
   await run(`byId('colony-mask-circle-btn').click(); byId('colony-mask-circle-btn').click();`);
   await check(`byId('colony-mask-circle-btn').getAttribute('aria-pressed') === 'true' && byId('colony-mask-rectangle-btn').getAttribute('aria-pressed') === 'false'`, 'Repeated shape clicks keep drawing armed');
   await run(`byId('colony-mask-rectangle-btn').click();`);
@@ -100,10 +109,11 @@ async function main() {
 
   // Exercise the unchanged bundled inference path, then reset while a run is pending.
   await run(`byId('colony-auto-count-btn').click();`);
-  await check(`byId('colony-preview-canvas').getAttribute('aria-busy') === 'true' && byId('colony-auto-count-btn').disabled`, 'Inference marks the preview busy and blocks duplicate submissions');
+  await check(`byId('colony-preview-canvas').getAttribute('aria-busy') === 'true' && byId('colony-auto-count-btn').disabled &&
+    byId('colony-auto-count-btn').textContent === 'Loading colony model and counting...'`, 'Inference shows progress on the disabled Auto Count button');
   await check(`byId('colony-mask-rectangle-btn').disabled && byId('colony-mask-circle-btn').disabled`, 'Mask toolbar locks during inference');
   await run(`await waitFor(() => !byId('colony-auto-count-btn').disabled);`);
-  await check(`byId('colony-summary').textContent.includes('Model colonies counted:') && !byId('colony-status').classList.contains('is-error')`, 'Bundled ONNX inference completes and produces a count');
+  await check(`byId('colony-summary').textContent.includes('Model colonies counted:') && byId('colony-auto-count-btn').textContent === 'Auto Count' && !notice()`, 'Bundled ONNX inference completes and restores the button');
   await run(`byId('colony-auto-count-btn').click(); byId('colony-reset-btn').click();
     await waitFor(() => byId('colony-preview-canvas').getAttribute('aria-busy') === 'false');`);
   await check(`byId('colony-source-canvas').width === 0 && byId('colony-summary').textContent === '' && byId('colony-status').textContent.startsWith('Choose or drop')`, 'A pending real inference cannot repopulate a reset counter');

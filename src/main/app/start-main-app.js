@@ -7,7 +7,7 @@ const fs = require('node:fs/promises');
 
 const { createMainWindow } = require('../windows/create-main-window');
 const { createMainServices } = require('../core/main-services');
-const { SYSTEM } = require('../../shared/ipc/channels');
+const { STORAGE, SYSTEM } = require('../../shared/ipc/channels');
 
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..', '..');
 
@@ -43,6 +43,24 @@ function startMainApp() {
     getMainWindow: () => mainWindow
   });
 
+  function showMainWindow() {
+    if (mainWindow && !mainWindow.isVisible() && !mainWindow.isMinimized()) {
+      mainWindow.show();
+      return true;
+    }
+    return false;
+  }
+
+  function hideMainWindow(window) {
+    if (!window.isFullScreen()) {
+      window.hide();
+      return;
+    }
+    // Hiding a full-screen window leaves its empty black Space behind.
+    window.once('leave-full-screen', () => window.hide());
+    window.setFullScreen(false);
+  }
+
   function createWindow() {
     allowWindowClose = false;
     closeRequestPending = false;
@@ -64,6 +82,13 @@ function startMainApp() {
         }
         event.preventDefault();
         if (closeRequestPending) {
+          return;
+        }
+        // On macOS the close button leaves the app running, so keep the loaded
+        // workspace and any drafts for an instant reopen from the Dock.
+        // Quitting still goes through the save handshake below.
+        if (process.platform === 'darwin' && !appQuitPending) {
+          hideMainWindow(window);
           return;
         }
         closeRequestPending = true;
@@ -133,9 +158,15 @@ function startMainApp() {
       // the user's answer without the hung-window fallback.
       return;
     }
+    if (action === 'prompt') {
+      // Quitting with the window hidden: the question must be on screen.
+      showMainWindow();
+      return;
+    }
     closeRequestPending = false;
     if (action !== 'quit') {
       appQuitPending = false;
+      showMainWindow();
       return;
     }
     allowWindowClose = true;
@@ -167,7 +198,12 @@ function startMainApp() {
       await mainServices.start();
 
       app.on('activate', () => {
-        if (BrowserWindow.getAllWindows().length === 0) {
+        if (mainWindow) {
+          if (showMainWindow()) {
+            // Show the existing window first. No disk read or reload blocks it.
+            mainWindow.webContents.send(STORAGE.WORKSPACE_REOPENED);
+          }
+        } else {
           createWindow();
         }
       });

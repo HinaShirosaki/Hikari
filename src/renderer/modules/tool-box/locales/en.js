@@ -156,7 +156,6 @@ export const toolsEnglish = Object.freeze({
   "bench.reaction.incompatible": "stock and final concentration must use matching unit types",
   "bench.reaction.higher": "final concentration cannot be higher than stock",
   "colony.title": "Colony Counter",
-  "colony.description": "Count colonies on a plate image, by model or by hand.",
   "colony.preview": "Annotated Colonies",
   "colony.image": "Plate Image",
   "colony.section.result": "Result",

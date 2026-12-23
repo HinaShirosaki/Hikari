@@ -445,7 +445,7 @@ module.exports = function registerModuleServicesSuite(context = {}) {
 
       elements.get('unsaved-changes-close-btn').click();
       assert.equal(elements.get('unsaved-changes-overlay').hidden, true);
-      assert.deepEqual(responses, ['pending', 'cancel']);
+      assert.deepEqual(responses, ['pending', 'prompt', 'cancel']);
 
       service.handleCloseRequested();
       assert.equal(elements.get('unsaved-changes-overlay').hidden, false);
@@ -453,7 +453,7 @@ module.exports = function registerModuleServicesSuite(context = {}) {
       await service.saveAndQuit();
 
       assert.deepEqual(savedKeys, ['protocol', 'assay']);
-      assert.deepEqual(responses, ['pending', 'cancel', 'pending', 'quit']);
+      assert.deepEqual(responses, ['pending', 'prompt', 'cancel', 'pending', 'prompt', 'quit']);
       assert.equal(elements.get('unsaved-changes-overlay').hidden, true);
 
       // Unchecked editors stay dirty: the app quits and drops their work.
@@ -472,7 +472,7 @@ module.exports = function registerModuleServicesSuite(context = {}) {
 
       assert.deepEqual(savedKeys, ['protocol']);
       assert.equal(dirty.get('assay'), true);
-      assert.deepEqual(responses, ['pending', 'cancel', 'pending', 'quit', 'pending', 'quit']);
+      assert.deepEqual(responses, ['pending', 'prompt', 'cancel', 'pending', 'prompt', 'quit', 'pending', 'prompt', 'quit']);
 
       // Nothing checked leaves the primary action unavailable.
       dirty.set('protocol', true);

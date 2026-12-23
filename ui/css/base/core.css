@@ -122,6 +122,7 @@ body {
 }
 
 .app-loading-cover {
+  --icon-finish: 65ms;
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -130,12 +131,11 @@ body {
   background: var(--theme-loading-background);
   pointer-events: all;
   opacity: 1;
-  transition: opacity 260ms ease, visibility 260ms ease;
+  transition: opacity 100ms ease var(--icon-finish);
 }
 
 .app-loading-cover.is-hidden {
   opacity: 0;
-  visibility: hidden;
   pointer-events: none;
 }
 
@@ -160,25 +160,35 @@ body {
   position: absolute;
   inset: 0;
   opacity: 1;
-  /* Complete the reveal within the shell's existing 700ms minimum cover time. */
-  animation: hikari-loading-fill 650ms ease-in-out both;
+  /* Ease towards the star while loading. Reserve its tip for app-ready,
+     even when the renderer takes longer than the initial transition. */
+  clip-path: inset(31% 0 0);
+  transition: clip-path 8s cubic-bezier(0.035, 0.68, 0.2, 0.92);
 }
 
-@keyframes hikari-loading-fill {
-  0%,
-  8% {
-    /* The square SVG's artwork runs from roughly 16% to 82% vertically. */
+@starting-style {
+  .app-loading-cover__icon--lit {
     clip-path: inset(82% 0 0);
   }
+}
 
-  100% {
-    clip-path: inset(16% 0 0);
-  }
+/* Retarget the running transition from its current value. The cover starts
+   fading on the same frame that the icon reaches full brightness. */
+.app-loading-cover.is-hidden .app-loading-cover__icon--lit {
+  clip-path: inset(16% 0 0);
+  opacity: 1;
+  transition-duration: var(--icon-finish);
+  transition-timing-function: ease-in-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .app-loading-cover,
   .app-loading-cover__icon--lit {
-    animation: none;
+    transition: none;
+  }
+
+  .app-loading-cover__icon--lit {
+    opacity: 1;
     clip-path: none;
   }
 }

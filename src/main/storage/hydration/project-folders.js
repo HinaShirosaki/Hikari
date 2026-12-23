@@ -2,7 +2,7 @@
 
 const fs = require('fs/promises');
 const path = require('path');
-const { asArray, cleanText, ensureObject } = require('../storage-utils');
+const { asArray, cleanText, ensureObject, forEachInBatches } = require('../storage-utils');
 const { readRecordDocument } = require('../record-markdown/document-storage');
 const { buildProjectFolderDisplayName, buildProjectFolderFallbackId, buildProjectIdResolverByFolder, parseProjectMemoryMarkdown, pickLatestTimestamp } = require('./project-memory.js');
 const { isPermissionDeniedError } = require('./sqlite-inventory.js');
@@ -25,7 +25,7 @@ async function readNotebookEntriesForProjectFolder(projectFolderPath, defaults =
   const notebookEntries = [];
   const warnings = [];
   const alerts = [];
-  const seen = new Set();
+  const documents = new Set();
   const defaultProjectId = cleanText(defaults.projectId, 220);
   const defaultProjectName = cleanText(defaults.projectName, 320);
 
@@ -49,34 +49,41 @@ async function readNotebookEntriesForProjectFolder(projectFolderPath, defaults =
         continue;
       }
       const filePath = absPath.replace(/\.json(?:\.pending)?$/, '.md');
-      if (seen.has(filePath)) continue;
-      seen.add(filePath);
-      const payload = await readRecordDocument(filePath, 'notebook');
-      warnings.push(...payload.warnings);
-      alerts.push(...payload.alerts);
-      if (!payload.ok) {
-        if (payload.exists && payload.error) {
-          warnings.push(payload.error);
-        }
-        continue;
-      }
-      const notebookEntry = ensureObject(payload.data?.notebookEntry);
-      const notebookId = cleanText(notebookEntry.id, 220);
-      if (!notebookId) {
-        continue;
-      }
-      notebookEntries.push({
-        ...notebookEntry,
-        id: notebookId,
-        projectId: cleanText(notebookEntry.projectId, 220) || defaultProjectId,
-        projectName: cleanText(notebookEntry.projectName, 320) || defaultProjectName,
-        storageFolder: path.dirname(absPath),
-        storageDocumentFile: payload.markdownLoaded ? 'page.md' : 'page.json'
-      });
+      documents.add(filePath);
     }
   }
 
   await walk(notebookRootPath);
+  // A page and its legacy companions share one read. Merge in discovery
+  // order so concurrent reads cannot change project defaults or duplicate IDs.
+  const files = [...documents];
+  const pages = [];
+  await forEachInBatches(files, async (filePath, index) => {
+    pages[index] = await readRecordDocument(filePath, 'notebook', defaults.documentCache);
+  });
+  for (const [index, payload] of pages.entries()) {
+    warnings.push(...payload.warnings);
+    alerts.push(...payload.alerts);
+    if (!payload.ok) {
+      if (payload.exists && payload.error) {
+        warnings.push(payload.error);
+      }
+      continue;
+    }
+    const notebookEntry = ensureObject(payload.data?.notebookEntry);
+    const notebookId = cleanText(notebookEntry.id, 220);
+    if (!notebookId) {
+      continue;
+    }
+    notebookEntries.push({
+      ...notebookEntry,
+      id: notebookId,
+      projectId: cleanText(notebookEntry.projectId, 220) || defaultProjectId,
+      projectName: cleanText(notebookEntry.projectName, 320) || defaultProjectName,
+      storageFolder: path.dirname(files[index]),
+      storageDocumentFile: payload.markdownLoaded ? 'page.md' : 'page.json'
+    });
+  }
   return {
     notebookEntries,
     warnings,
@@ -86,6 +93,7 @@ async function readNotebookEntriesForProjectFolder(projectFolderPath, defaults =
 
 async function hydrateProjectRootFromStoragePath({
   storagePath = '',
+  documentCache,
   knownProjects = []
 } = {}) {
   const resolvedStoragePath = cleanText(storagePath, 2400);
@@ -153,6 +161,7 @@ async function hydrateProjectRootFromStoragePath({
 
     try {
       const hydratedProject = await readNotebookEntriesForProjectFolder(projectFolderPath, {
+        documentCache,
         projectId: fallbackProjectId,
         projectName: fallbackProjectName
       });

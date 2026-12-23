@@ -4,12 +4,14 @@ const i18nUi = createPresentation("samples");
 import { bindSingleSampleEvents } from './single-sample-events.js';
 import { bindStructureButtons } from './structure-bindings.js';
 import { bindWellSampleEvents } from './well-sample-events.js';
+import { bindWellHoverPreview } from './well-hover-preview.js';
 
 export function installPersonalInventoryRendering(ctx) {
   const { helpers, safeText, state, uiState } = ctx;
   const { inventorySections } = ctx.elements;
 
 function renderSections() {
+  ctx.hideWellHoverPreview?.();
   ctx.renderAddContainerLocationOptions();
   ctx.renderAddContainerTypeFields();
   const activeSection = uiState.selectedContainer?.section || helpers.getPreferredSection();
@@ -40,6 +42,7 @@ function renderSections() {
     });
   });
     bindWellSampleEvents(ctx);
+    bindWellHoverPreview(ctx);
     bindSingleSampleEvents(ctx);
     bindStructureButtons(ctx);
   }

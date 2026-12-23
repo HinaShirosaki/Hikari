@@ -1317,6 +1317,19 @@ module.exports = function registerStorageAndImportContractsStorageBundleHydratio
         assert.equal(writtenPaths[0], path.join(storageRoot, 'hikari-chemicals.index.sqlite'));
         assert.equal(writtenPaths[0].includes('escaped.sqlite'), false);
 
+        // Mid-switch, the new folder's chemicals must not replace the old folder's.
+        const switching = await handlers.get(STORAGE.SYNC_SQLITE_BUNDLE)(null, {
+          mode: 'chemical',
+          snapshot: { labInventory: { chemicals: [] }, settings: { storagePath: path.join(tempDir, 'next-root') } }
+        });
+        assert.equal(switching.skipped, true);
+        assert.equal(writtenPaths.length, 1);
+        await handlers.get(STORAGE.SYNC_SQLITE_BUNDLE)(null, {
+          mode: 'chemical',
+          snapshot: { labInventory: { chemicals: [] }, settings: { storagePath: `${storageRoot}/` } }
+        });
+        assert.equal(writtenPaths.length, 2);
+
         // With no storage root on record there is nothing to write into.
         const orphanHandlers = new Map();
         registerDataIpc({
@@ -1350,7 +1363,7 @@ module.exports = function registerStorageAndImportContractsStorageBundleHydratio
           sqlitePath: escapePath
         });
         assert.equal(refused.ok, false);
-        assert.equal(writtenPaths.length, 1, 'nothing may be written without a recorded storage root');
+        assert.equal(writtenPaths.length, 2, 'nothing may be written without a recorded storage root');
       } finally {
         await fsPromises.rm(tempDir, { recursive: true, force: true });
       }

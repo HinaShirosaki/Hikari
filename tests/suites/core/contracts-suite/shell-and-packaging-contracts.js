@@ -63,11 +63,10 @@ module.exports = function registerShellAndPackagingContracts(context = {}) {
       assert.equal(options.webPreferences.preload, '/app/preload.js');
     });
 
-    test('main sql.js helpers resolve the bundled vendor asset from package-safe paths', () => {
-      const { resolveSqlJsWasmJsPath } = require(path.join(__dirname, 'src', 'main', 'lib', 'sqljs-path.js'));
-      const resolved = resolveSqlJsWasmJsPath(path.join(__dirname, 'src', 'main', 'storage'));
-      assert.equal(resolved.endsWith(path.join('vendor', 'sqljs', 'sql-wasm.js')), true);
-      assert.equal(fs.existsSync(resolved), true);
+    test('sql.js loads from the vendor folder beside src', () => {
+      const { SQLJS_WASM_JS_PATH } = require(path.join(__dirname, 'src', 'main', 'lib', 'sqlite.js'));
+      assert.equal(SQLJS_WASM_JS_PATH, path.join(__dirname, 'vendor', 'sqljs', 'sql-wasm.js'));
+      assert.equal(fs.existsSync(SQLJS_WASM_JS_PATH), true);
     });
 
     test('forge config prunes dev deps and ignores build artifacts', () => {

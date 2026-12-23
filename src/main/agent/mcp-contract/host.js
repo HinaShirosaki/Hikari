@@ -2,9 +2,6 @@
 
 const crypto = require('node:crypto');
 const http = require('node:http');
-const { McpServer } = require('@modelcontextprotocol/sdk/server/mcp.js');
-const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/server/streamableHttp.js');
-const { z } = require('zod');
 const { ensureObject } = require('../../lib/normalize.js');
 const { getLiteratureResearchSession } = require('../../papers/workflow/literature-research-session.js');
 const { hasLiteratureResearchJob } = require('../../papers/workflow/literature-research-jobs.js');
@@ -197,6 +194,10 @@ function createAgentMcpHost(deps = {}) {
   }
 
   function createMcpServer() {
+    // Keep the SDK and schema libraries off the window startup path. Node
+    // caches them after the first authenticated request.
+    const { McpServer } = require('@modelcontextprotocol/sdk/server/mcp.js');
+    const { z } = require('zod');
     const mcpServer = new McpServer(
       { name: SERVER_NAME, version: SERVER_VERSION },
       {
@@ -245,6 +246,7 @@ function createAgentMcpHost(deps = {}) {
     const mcpServer = agent
       ? require('./stdio-server.js').createAgentMcpStdioServer({ env: requestEnv(request), runTool: runAppToolInProcess })
       : createMcpServer();
+    const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/server/streamableHttp.js');
     const transport = new StreamableHTTPServerTransport({
       enableJsonResponse: true,
       sessionIdGenerator: undefined

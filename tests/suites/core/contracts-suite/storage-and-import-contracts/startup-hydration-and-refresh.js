@@ -38,7 +38,7 @@ module.exports = function registerStorageAndImportContractsStartupHydrationAndRe
       // One notice: a second notice would replace the first on screen.
       assert.deepEqual(JSON.parse(JSON.stringify(reported)), [{ source: 'renderer:notice', message: `${alert}\n\n${second}` }]);
     });
-    test('storage root refresh clears cached module data before importing a changed root', async () => {
+    test('changing the storage root clears cached module data only once the new root has been read', async () => {
       const { createStorageImportController } = loadEsmStyleModule(
         path.join(__dirname, 'src', 'renderer', 'app', 'storage-import.js'),
         { window: {} }
@@ -114,18 +114,16 @@ module.exports = function registerStorageAndImportContractsStartupHydrationAndRe
       assert.equal(result.ok, true);
       assert.equal(result.refreshed, true);
       assert.equal(ensuredPath, '/new/root');
-      assert.deepEqual(stateAtImport.projects, []);
-      assert.deepEqual(stateAtImport.protocols, []);
-      assert.deepEqual(stateAtImport.notebookEntries, []);
-      assert.deepEqual(stateAtImport.papers, []);
-      assert.deepEqual(stateAtImport.assays, []);
-      assert.deepEqual(stateAtImport.gelAnalyses, []);
-      assert.deepEqual(stateAtImport.samples, []);
-      assert.deepEqual(stateAtImport.agentChat.sessions, []);
-      assert.equal(stateAtImport.settings.storagePath, '/new/root');
-      assert.equal(stateAtImport.settings.llm.apiKey, 'keep-this-key');
-      assert.equal(stateAtImport.settings.dashboard.quickLogDraft, '');
-      assert.equal(stateAtImport.settings.dashboard.quickLogEntries.length, 0);
+      // The old workspace stays whole while the new folder is read.
+      assert.equal(stateAtImport.projects.some((project) => project.id === 'old-project'), true);
+      assert.notEqual(stateAtImport.settings.storagePath, '/new/root');
+      assert.equal(state.settings.storagePath, '/new/root');
+      assert.equal(state.notebookEntries.length, 0);
+      assert.equal(state.papers.length, 0);
+      assert.equal(state.assays.length, 0);
+      assert.equal(state.gelAnalyses.length, 0);
+      assert.equal(state.samples.length, 0);
+      assert.equal(state.agentChat.sessions.length, 0);
       assert.equal(state.projects.some((project) => project.id === 'old-project'), false);
       assert.equal(state.projects.some((project) => project.id === 'new-project'), true);
       assert.equal(state.protocols.some((protocol) => protocol.id === 'new-protocol'), true);
@@ -135,7 +133,7 @@ module.exports = function registerStorageAndImportContractsStartupHydrationAndRe
       assert.equal(state.settings.storageImport.summary.quickLogEntries, 1);
       assert.equal(persistedSnapshot.projects.some((project) => project.id === 'new-project'), true);
     });
-    test('startup storage hydration syncs sidecars for imported project state', async () => {
+    test('startup hydrates the local cache without writing sidecars before the workspace opens', async () => {
       const { createStorageImportController } = loadEsmStyleModule(
         path.join(__dirname, 'src', 'renderer', 'app', 'storage-import.js'),
         { window: {} }
@@ -175,11 +173,15 @@ module.exports = function registerStorageAndImportContractsStartupHydrationAndRe
 
       const result = await controller.hydrateStateFromStorageRoot();
       assert.equal(result.ok, true);
-      assert.equal(result.sidecarSync.ok, true);
+      assert.equal(result.sidecarSync, null);
+      assert.equal(autoSavedPayload, null);
+      assert.equal(persistedState.projects.some((project) => project.name === 'Atlas'), true);
+
+      const setup = await controller.runStorageRootImport('/existing/root', { syncSidecars: true });
+      assert.equal(setup.sidecarSync.ok, true);
       assert.equal(autoSavedPayload.filePath, '');
       assert.equal(autoSavedPayload.data.settings.storagePath, '/existing/root');
       assert.equal(autoSavedPayload.data.projects.some((project) => project.name === 'Atlas'), true);
-      assert.equal(persistedState.projects.some((project) => project.name === 'Atlas'), true);
     });
     test('startup hydration recovers the workspace root when localStorage lost it', async () => {
       const { createStorageImportController } = loadEsmStyleModule(
@@ -294,5 +296,47 @@ module.exports = function registerStorageAndImportContractsStartupHydrationAndRe
       assert.match(persistedText, /agent-chat-result/);
       assert.match(persistedText, /agent-chat-error/);
       assert.equal(persistedText.includes(apiKey), false, 'saved chat sessions must not carry the key');
+    });
+    test('agent chat holds a request open until its reply is saved, and answers when the reply cannot be built', async () => {
+      const { createAgentChatRequestHandler } = require(path.join(__dirname, 'src', 'main', 'agent', 'runtime', 'agent-chat-request.js'));
+      const { createAgentLifecycleService } = require(path.join(__dirname, 'src', 'main', 'ipc', 'register-agent-ipc', 'agent-lifecycle-service.js'));
+      const { createAgentControllerUtils } = require(path.join(__dirname, 'src', 'main', 'agent', 'shared', 'agent-controller-utils.js'));
+      const observability = require(path.join(__dirname, 'src', 'main', 'agent', 'shared', 'agent-observability.js'));
+      const cleanText = (value) => String(value || '').trim();
+      const activeRequests = new Map();
+      const openWhileSaving = [];
+      let replyError = null;
+      const handleAgentChat = createAgentChatRequestHandler({
+        activeRequests,
+        cleanText,
+        controllerUtils: createAgentControllerUtils({ cleanText }),
+        observability,
+        agentChatLogRuntime: {
+          ensureSession: async () => ({ session: { id: 'chat-1' } }),
+          appendRows: async () => {
+            await new Promise((resolve) => { setImmediate(resolve); });
+            openWhileSaving.push(activeRequests.has('client-1'));
+            return { session: { id: 'chat-1' } };
+          },
+          buildAssistantMessageFromResult: () => {
+            if (replyError) throw replyError;
+            return { id: 'assistant-1', text: 'Done.' };
+          },
+          buildAssistantMessageFromError: ({ errorMessage }) => ({ id: 'assistant-1', text: errorMessage })
+        },
+        getAgentChatSessionStoragePath: () => '/unused',
+        lifecycleService: createAgentLifecycleService({ cleanText }),
+        runAgentController: async () => ({ ok: true, codex_agent: { answer: 'Done.' } })
+      });
+
+      const saved = await handleAgentChat({}, { message: 'Go.', clientRequestId: 'client-1' });
+      assert.equal(saved.ok, true);
+      assert.deepEqual(openWhileSaving, [true, true], 'the user row, then the reply rows');
+      assert.equal(activeRequests.size, 0);
+
+      replyError = new Error('Unreadable reply.');
+      const failed = await handleAgentChat({}, { message: 'Go.', clientRequestId: 'client-1' });
+      assert.equal(failed.ok, false);
+      assert.equal(failed.error, 'Unreadable reply.');
     });
 };

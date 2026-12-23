@@ -4,18 +4,10 @@ This folder holds renderer module declarations for Hikari's manifest-driven modu
 
 A manifest owns one module's init function, registry key, options factory, optional view routes, and optional boot render order. `../core/module-runtime.js` consumes the full manifest list, supplies the shared runtime context, and builds registration plus render dispatch from these declarations.
 
-Current manifest groups:
+`index.js` loads all feature manifests concurrently and logs any failed import. `rendererModuleManifests` keeps the successful imports in declaration order. The runtime uses that order to initialize controllers, so a module can rely on already registered dependencies.
 
-- `foundationModuleManifests`: Biology Notebook (including project ownership) and protocol modules that other features consult early.
-- `collaborationModuleManifests`: agent chat, scoped chat rail, workflow, and papers.
-- `inventoryModuleManifests`: inventory and sample workspace modules.
-- `analysisModuleManifests`: the assay (Plate) module. Gel is a bundled plugin now, not a manifest.
-- `sequenceModuleManifests`: sequence viewer initialization.
-- `utilityModuleManifests`: Tools, Settings, and the Home dashboard.
-- `rendererModuleManifests`: the full ordered list used for module initialization and view render dispatch.
+When adding a module, create a focused `<module>.js` manifest and add a `['./<module>.js', '<name>Manifest']` row to `entries` in `index.js`. Use `viewKey`, `viewKeys`, `viewId`, or `viewIds` to declare routes, and `navigationAliases` when a secondary route should highlight another app entry.
 
-Each group is loaded with `loadManifests(...)`, which imports every manifest on its own so one that fails to load is logged and skipped instead of breaking the renderer.
-
-When adding a module, create a focused `<module>.js` manifest and add a `['./<module>.js', '<name>Manifest']` row to the right group in `index.js`. Use `viewKey`, `viewKeys`, `viewId`, or `viewIds` to declare routes, and `navigationAliases` when a secondary route should highlight another app entry. Add `bootOrder` only when the module needs to render during `renderAll()`; the runtime uses `renderAll` if present and otherwise falls back to `render`.
+A numeric `bootOrder` includes a module in full workspace refreshes. The runtime uses `renderAll` if present and otherwise calls `render`. At launch, navigation handles the selected `viewKey` and lists marked `deferInitialRender: true` wait for their view to open. Use that flag only for views whose rendering has no required startup effects. An explicit `renderAll` always runs during workspace initialization.
 
 History ownership is bound before `createOptions` runs. Each module API receives `history`; its `persist` callback is permanently bound to that owner, including asynchronous completions. Declare `historyStateKeys` for related visible-state refreshes and optionally `renderHistory` for editor reconciliation. `historyOwner` joins implementations that share one user-facing module (Inventory). History restore does not use `bootOrder`; see [the module contract](../../../docs/module-development/03-module-contract.md).

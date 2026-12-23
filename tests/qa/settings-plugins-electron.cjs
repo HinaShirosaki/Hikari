@@ -224,14 +224,14 @@ async function run() {
   await evaluate('qaDirty = true; qaGuard.handleCloseRequested()');
   check(await evaluate('document.getElementById("unsaved-changes-title").textContent === "Save changes before quitting?" && document.getElementById("unsaved-changes-save-btn").textContent === "Save & quit"'), 'Normal close retains quit wording');
   await click('unsaved-changes-cancel-btn');
-  check(await evaluate('qaResponses.join(",") === "pending,cancel"'), 'Normal close retains the main-process handshake');
+  check(await evaluate('qaResponses.join(",") === "pending,prompt,cancel"'), 'Normal close retains the main-process handshake');
   await evaluate('document.querySelector("[data-plugin-remove][data-plugin-id=github-demo]").click()');
   check(await evaluate('qaState.settings.plugins.length === 1') && (await fs.stat(installedPath)).isDirectory(), 'Removing a GitHub plugin retains its checkout like a folder installation');
 
   await evaluate('qaDirty = false; qaResponses.length = 0');
   failStorage = true;
   await evaluate('qaGuard.handleCloseRequested()');
-  check(await evaluate('qaResponses.join() === "pending" && !document.getElementById("unsaved-changes-overlay").hidden && document.getElementById("unsaved-changes-status").textContent.includes("Disk full")'), 'A clean quit with a storage failure stays open with the actual error');
+  check(await evaluate('qaResponses.join() === "pending,prompt" && !document.getElementById("unsaved-changes-overlay").hidden && document.getElementById("unsaved-changes-status").textContent.includes("Disk full")'), 'A clean quit with a storage failure stays open with the actual error');
   await evaluate('qaGuard.handleCloseRequested()');
   check(await evaluate('document.getElementById("unsaved-changes-status").textContent.includes("Disk full")'), 'Repeated quit preserves the storage failure');
   await click('unsaved-changes-cancel-btn');

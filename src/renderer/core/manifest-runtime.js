@@ -131,9 +131,9 @@ function getManifestBootOrder(manifest) {
   return Number.isFinite(bootOrder) ? bootOrder : null;
 }
 
-// Boot-time full render. Only manifests that declare a numeric bootOrder take
-// part; ties keep manifest-array order.
-export function renderModuleManifests(manifests, context) {
+// On launch, showView will render the selected view. Some hidden lists can
+// wait for navigation too. Keep full refreshes for later workspace switches.
+export function renderModuleManifests(manifests, context, { startupViewId } = {}) {
   manifests
     .map((manifest, index) => ({
       manifest,
@@ -143,6 +143,9 @@ export function renderModuleManifests(manifests, context) {
     .filter((entry) => entry.bootOrder !== null)
     .sort((first, second) => first.bootOrder - second.bootOrder || first.index - second.index)
     .forEach(({ manifest }) => {
+      if (startupViewId && typeof manifest.renderAll !== 'function') {
+        if (manifest.deferInitialRender || context.views?.[manifest.viewKey] === startupViewId) return;
+      }
       const render = typeof manifest.renderAll === 'function'
         ? manifest.renderAll
         : manifest.render;

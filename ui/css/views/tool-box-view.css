@@ -704,14 +704,6 @@
   margin-left: auto;
 }
 
-.colony-image-status {
-  min-height: 1.4em;
-}
-
-.colony-image-status:empty {
-  display: none;
-}
-
 .colony-crop-menu-popup {
   position: absolute;
   z-index: 70;

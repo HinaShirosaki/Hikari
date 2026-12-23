@@ -157,7 +157,6 @@ export const toolsJapanese = Object.freeze({
   "bench.reaction.incompatible": "ストック濃度と最終濃度には同じ種類の単位が必要です",
   "bench.reaction.higher": "最終濃度はストック濃度を超えられません",
   "colony.title": "コロニー計数",
-  "colony.description": "プレート画像上のコロニーをモデルまたは手動で数えます。",
   "colony.preview": "注釈付きコロニー",
   "colony.image": "プレート画像",
   "colony.section.result": "結果",

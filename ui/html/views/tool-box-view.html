@@ -518,8 +518,8 @@
       <div id="tool-colony-counter-view" class="panel tool-subview" hidden>
         <header class="tool-head">
           <h3 data-i18n="tools.colony.title">Colony Counter</h3>
-          <p class="tool-head-note" data-i18n="tools.colony.description">Count colonies on a plate image, by model or by hand.</p>
         </header>
+        <span id="colony-status" class="sr-only" role="status" aria-live="polite"></span>
 
         <div class="colony-counter-shell">
           <div class="colony-workspace-plate">
@@ -560,7 +560,6 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8 16-4-4 8-8 8 8-6 6H10zm0 0 8-8M14 20h7"></path></svg>
               </button>
             </div>
-            <span id="colony-status" class="small-note colony-image-status" role="status" aria-live="polite"></span>
             <div id="colony-cropper-shell" class="colony-cropper-shell" hidden>
               <img id="colony-cropper-image" class="colony-cropper-image" data-i18n-alt="tools.colony.cropPreview" alt="Colony cropper preview" />
             </div>

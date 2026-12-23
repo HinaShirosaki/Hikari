@@ -4,15 +4,14 @@ This walkthrough follows the browser-side boot path from `src/renderer/renderer.
 
 ## Entry
 
-`src/renderer/renderer.js` installs four small global helpers and then boots the app:
+`src/renderer/renderer.js` starts the workspace read and imports the core while the browser loads the deferred vendor scripts. It waits for both the core and `DOMContentLoaded` before creating controllers that need those libraries. The entry point also installs four shared helpers.
 
 - `installRendererErrorReporting()` (`app/error-reporting.js`) — forwards uncaught errors and rejections to main's `Logs/errors.log`
 - `installIconButtonCaptions()` (`app/icon-button-captions.js`) — hover captions for icon-only buttons, taken from their `aria-label`/`title` or `data-icon-caption`
 - `installSearchFieldLens()` (`lib/search-field-lens.js`) — wraps every `<input type="search">` in the shared rounded field with a magnifier button
-- `startHikariCore()` (`core/start-hikari-core.js`)
 - `installDialogLayout()` (`app/dialog-layout.js`) — keeps dialogs clear of the topbar (`--app-dialog-safe-top`)
 
-Before any of that, `bootstrap/index-shell.js` (loaded by the generated `index.html`) restores the saved appearance so the first paint uses the right theme.
+Before any of that, the generated `index.html` loads `bootstrap/appearance-before-paint.js` to restore the saved theme. `bootstrap/index-shell.js` manages the opening cover and reports boot failures.
 
 ## Why The Core Matters
 
@@ -30,21 +29,30 @@ Most feature code lives under `src/renderer/modules/`, while `src/renderer/core/
 
 ## Boot sequence
 
-The boot path is straightforward once you read it as a pipeline instead of a monolith:
+Workspace I/O can finish before or after controller initialization. Only `initApp()` applies the launch snapshot to live state.
 
-1. `loadState()` from `modules/app-state/index.js` creates the mutable renderer `state` from `localStorage`. `app/localization.js` then synchronizes the document language and explicitly marked UI labels with the saved locale (English by default, with a Spanish preview). See [incremental i18n](i18n.md).
+1. `loadState()` reads the local cache. `core/workspace-startup.js` subscribes to protocol and paper saves before requesting the workspace through `app/storage-read.js`. If the cache has no folder, the main process checks its saved pointer. The feature manifests load concurrently. Once their code and the vendor libraries are ready, `startHikariCore()` applies the saved [locale](i18n.md).
 2. The plugin bridge (`app/plugin-bridge.js`) and the plugin service registry (`app/plugin-services.js`) are created, and `installPlugins(...)` (`app/plugin-loader.js`) adds each enabled plugin's view and registry entry. This happens first because the navigation shell and search maps snapshot `APP_REGISTRY` and the `.view` sections.
 3. `APP_REGISTRY` and `APP_DOCK_ORDER` from `modules/app-registry.generated.js` are turned into global view aliases and search-scope maps.
 4. `applyAppearanceSnapshot(...)` applies the saved font size and day/night mode, and the shared left-rail resizers are installed.
 5. The undo service is created, then `createModuleRegistry(...)` is seeded with generic UI bridge functions (`showView`, `setSearchInputValue`, `VIEWS`) and `createRendererServices(...)` builds the thin cross-feature service layer.
-6. `createRendererModuleRuntime(...)` initializes every feature module declared in `module-manifests/` and registers its public API in the module registry.
+6. `createRendererModuleRuntime(...)` initializes the loaded features in the order declared in `module-manifests/index.js` and registers each public API in the module registry.
 7. The unsaved-changes service, the navigation shell (`app/navigation-shell.js`), the topbar open-item handlers, and the topbar search controller are created and bound.
-8. The storage setup controller (`app/storage-setup.js`) is prepared, and the core subscribes to `onPaperFileSaved` and `onProtocolRecordSaved`. Protocol events that arrive before hydration finishes are queued.
-9. `initApp()` checks that the preload bridge exists under Electron, runs `hydrateStateFromStorageRoot()`, applies queued protocol events, resets the undo history, renders navigation, and calls `renderAll()`.
-10. If no storage root is set, or loading it failed, the first-launch workspace page (**Choose Folder**) is shown. Otherwise `resolveStartupViewId()` picks the startup view and it opens.
-11. `hikari:app-ready` is dispatched on `window` (with `detail.error` if boot failed).
+8. The core binds the folder picker and storage setup page. Autosaves and external record updates wait for a successful workspace import.
+9. `initApp()` checks the Electron preload bridge and passes the pending read to `hydrateStateFromStorageRoot()`. On success it applies queued protocol updates and marks Papers for a rescan if a PDF arrived. It resets undo history and initializes navigation.
+10. A missing or failed import opens **Choose Folder**. Otherwise `resolveStartupViewId()` picks the startup view. `renderAll({ startupViewId })` prepares shared UI and state migrations. `showView()` draws the selected view once. Notebook, Samples and Papers build their lists on first visit.
+11. `hikari:app-ready` is dispatched on `window` (with `detail.error` if boot failed). The icon finishes lighting as the cover starts to fade. The shell dispatches `hikari:loading-cover-removed` after removing the cover.
+12. On a successful reopen, `core/workspace-autosave.js` waits for the workspace to paint and schedules one storage sync at idle. It includes changes made during initial rendering. First-time folder setup still waits for a successful write before opening the workspace.
 
-The important pattern is that feature modules are created before async hydration finishes, but most visible UI does not matter until `renderAll()` runs after hydration.
+Run `npm run build:ui` followed by `node node_modules/electron/cli.js tests/qa/startup-timing-electron.cjs` to measure the renderer. It uses a temporary workspace, the real preload and importer, and a stubbed background save. The report separates initial pointer recovery from five cached reopens and measures from navigation until app readiness and cover removal. It also checks first navigation and a remembered Notebook launch.
+
+## Reopening from the macOS Dock
+
+Closing the window leaves the renderer and its drafts in memory. Dock activation shows that window immediately, then sends `STORAGE.WORKSPACE_REOPENED`. A protocol-only read adds previously unseen records to the live list and cache. It leaves existing edits and pending local deletions alone.
+
+The Markdown save queue tracks protocol IDs from the last import and successful saves for each workspace. Renderer autosaves send explicit deletions to main. A file added outside Hikari stays on disk even if the user quits while hidden or before the refresh finishes.
+
+Settings keeps the active shared-project context until a different folder opens successfully. A failed read retains the previous folder and its access rules. Read-only projects skip the quit and reload write.
 
 ## App registry and dock behavior
 
@@ -84,7 +92,7 @@ Examples:
 - opening the special sequence-detail pseudo-view still highlights the **DNA** app in navigation
 - opening `agent-view` rerenders only the agent UI instead of rerendering the whole app
 
-`renderAll()` is the heavier path used after hydration or major state replacement. `showView()` is the lighter steady-state path.
+After a workspace switch, `renderAll()` refreshes every manifest with a boot order, including hidden lists that could still show records from the previous folder.
 
 ## State replacement and persistence
 
@@ -92,7 +100,9 @@ The renderer core owns the shared `persist()` callback. Module constructors rece
 
 - normalizes storage paths
 - writes `localStorage`
-- when a storage root is set, auto-saves through `window.hikariApi.autoSaveDataFile(...)`, logging a warning if main reports `{ ok: false }`
+- when a storage root is set, queues a save through `window.hikariApi.autoSaveDataFile(...)` and displays a notice if the write fails
+
+Edits made during a background save queue behind it. Closing or reloading starts any deferred save immediately and waits for storage to confirm the write. A failed background save leaves the workspace open.
 
 That means feature modules usually mutate shared state directly and then call the shared `persist()` callback instead of owning their own storage layer.
 

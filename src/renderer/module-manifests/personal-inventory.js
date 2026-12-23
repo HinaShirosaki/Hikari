@@ -6,6 +6,7 @@ export const personalInventoryManifest = {
   init: initPersonalInventory,
   viewKey: 'SAMPLE_REGISTRY',
   bootOrder: 60,
+  deferInitialRender: true,
   createOptions: ({
     state,
     persist,

@@ -10,7 +10,7 @@ Domain-specific external events should be delegated at the boundary. For example
 
 Current flow:
 
-1. `src/renderer/renderer.js` calls `startHikariCore()` directly.
+1. `src/renderer/renderer.js` starts the workspace read and feature imports together, then passes the pending read to `startHikariCore()` once the core and vendor scripts have loaded.
 2. `startHikariCore()` boots state, services, manifest-declared modules, storage, navigation, and search.
 3. `module-runtime.js` composes feature manifests, and `manifest-runtime.js` fences each manifest's `init` and `render` so one failing module is logged and skipped instead of taking the shell down. `app/` owns navigation, search, plugins, storage setup, and shared shell behavior.
 

@@ -172,6 +172,8 @@ export function createUnsavedChangesService({
     setStatus('');
     setBusy(false);
     overlay.hidden = false;
+    // Main shows the window first if it was closed to the Dock.
+    if (pendingAction === 'quit') api?.respondToAppClose?.('prompt');
     saveButton?.focus?.();
     return true;
   }
