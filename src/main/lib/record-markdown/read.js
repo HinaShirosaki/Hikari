@@ -47,11 +47,15 @@ async function loadRecordDocument(filePath, kind) {
 
 // Alerts are the problems a person must see when the workspace opens: a
 // record that did not load, or loaded without part of its document.
-async function readRecordDocument(filePath, kind) {
+async function readRecordDocument(filePath, kind, documentCache) {
+  const key = `${kind}:${filePath}`;
+  if (documentCache?.has(key)) return documentCache.get(key);
   const result = await loadRecordDocument(filePath, kind);
   const failed = !result.ok && result.exists
     ? [`Could not load ${markdownPathFor(filePath)}: ${String(result.error).split('\n')[0].replace(/\.$/, '')}. The file was left unchanged.`] : [];
-  return { ...result, alerts: [...failed, ...result.warnings.map(warning => warning.split('\n')[0])] };
+  const document = { ...result, alerts: [...failed, ...result.warnings.map(warning => warning.split('\n')[0])] };
+  if (document.ok) documentCache?.set(key, document);
+  return document;
 }
 
 module.exports = { readRecordDocument };

@@ -10,7 +10,7 @@ in `api/`, plus `platform` (`process.platform`):
 
 | File | Methods (examples) | Channel group |
 | --- | --- | --- |
-| `storage-api.js` | `autoSaveDataFile`, `importStorageRoot`, `pickStorageDirectory`, `storeImportedFile`, `readFileBytes`, `transformStoredPaperPdf`, `onProtocolRecordSaved`, `onPaperFileSaved` | `STORAGE` |
+| `storage-api.js` | `autoSaveDataFile`, `importStorageRoot`, `pickStorageDirectory`, `storeImportedFile`, `readFileBytes`, `transformStoredPaperPdf`, `onWorkspaceReopened`, `onProtocolRecordSaved`, `onPaperFileSaved` | `STORAGE` |
 | `system-api.js` | `openExternalUrl`, `openLogsFolder`, `openThirdPartyNotices`, `openTutorial`, `getTutorialStatus`, `checkTutorialUpdate`, `installTutorial`, `getUpdateStatus`, `checkForUpdates`, `installUpdate`, `reportError`, `onAppCloseRequested`, `respondToAppClose` | `SYSTEM` |
 | `plugin-api.js` | `inspectPluginFolder`, `installPluginFromGitHub`, `servePluginFolder`, `readPluginFile`, `writePluginFile`, `exportPluginFile`, `onPluginCanvasRequest`, `respondToPluginCanvasRequest` | `PLUGINS` |
 | `chemical-clipboard-api.js` | `readChemicalClipboard`, `writeTextToClipboard` | none (Electron `clipboard` / `nativeImage` in the preload) |

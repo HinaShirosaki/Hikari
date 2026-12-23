@@ -2,7 +2,7 @@
 
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { asArray, cleanText, ensureObject, sanitizeFolderName } = require('../storage-utils');
+const { asArray, cleanText, ensureObject, forEachInBatches, sanitizeFolderName } = require('../storage-utils');
 const { isPathInside } = require('../../lib/path-safety');
 const { buildWorkflowFolderLayout, collectLinkedNotebookIds } = require('../workflow/folder-names');
 const { buildNotebookStorageFolder } = require('../workflow/fs-helpers');
@@ -18,15 +18,17 @@ function protocolFolderRank(folderName, protocol) {
   return folderName.endsWith(`__${folderIdPart(protocol.id)}`) ? 1 : 2;
 }
 
-async function protocolFoldersById(protocolRootPath, knownProtocols = []) {
+async function protocolFoldersById(protocolRootPath, knownProtocols = [], documentCache) {
   const owners = new Map();
-  for (const entry of await fs.readdir(protocolRootPath, { withFileTypes: true }).catch(error => {
+  const entries = await fs.readdir(protocolRootPath, { withFileTypes: true }).catch(error => {
     if (error.code === 'ENOENT') return [];
     throw error;
-  })) {
-    if (!entry.isDirectory()) continue;
+  });
+  const candidatesByFolder = [];
+  await forEachInBatches(entries, async (entry, index) => {
+    if (!entry.isDirectory()) return;
     try {
-      const loaded = await readRecordDocument(path.join(protocolRootPath, entry.name, 'protocol.md'), 'protocol');
+      const loaded = await readRecordDocument(path.join(protocolRootPath, entry.name, 'protocol.md'), 'protocol', documentCache);
       let protocol = loaded.data?.protocol;
       // Upgrade older Markdown after its companion was lost while the app
       // still has the record. Renamed protocols retain their original folder.
@@ -35,15 +37,18 @@ async function protocolFoldersById(protocolRootPath, knownProtocols = []) {
         if (candidates.length > 1) throw new Error(`Ambiguous protocol folder ${entry.name}`);
         protocol = candidates[0];
       }
-      if (!protocol?.id) continue;
-      const rank = protocolFolderRank(entry.name, protocol);
-      const owner = owners.get(protocol.id);
-      if (!owner || rank < owner.rank || (rank === owner.rank && entry.name < owner.folder)) owners.set(protocol.id, { folder: entry.name, rank });
+      if (!protocol?.id) return;
+      candidatesByFolder[index] = { id: protocol.id, folder: entry.name, rank: protocolFolderRank(entry.name, protocol) };
     } catch (error) {
       if (/Ambiguous protocol folder/.test(error.message)) throw error;
       // Unreadable records are retained by the writer.
     }
-  }
+  });
+  // Preserve directory order even when the reads finish out of order.
+  candidatesByFolder.forEach(({ id, folder, rank }) => {
+    const owner = owners.get(id);
+    if (!owner || rank < owner.rank || (rank === owner.rank && folder < owner.folder)) owners.set(id, { folder, rank });
+  });
   return new Map([...owners].map(([id, owner]) => [id, owner.folder]));
 }
 
@@ -82,7 +87,7 @@ function workflowDocumentInputs(root, snapshot) {
   });
 }
 
-async function snapshotDocumentInputs(root, snapshot) {
+async function snapshotDocumentInputs(root, snapshot, protocolFolders) {
   for (const [key, kind] of [['protocols', 'protocol'], ['notebookEntries', 'notebook']]) {
     const ids = new Set();
     for (const record of asArray(snapshot[key])) {
@@ -92,7 +97,7 @@ async function snapshotDocumentInputs(root, snapshot) {
     }
   }
   const protocolRoot = path.join(root, 'Protocol');
-  const folders = await protocolFoldersById(protocolRoot, snapshot.protocols);
+  const folders = protocolFolders ?? await protocolFoldersById(protocolRoot, snapshot.protocols);
   return [
     ...asArray(snapshot.protocols).map((protocol, index) => ({ kind: 'protocol',
       filePath: path.join(protocolRoot, folders.get(protocol.id) || buildProtocolFolderName(protocol, index), 'protocol.md'), payload: { protocol } })),

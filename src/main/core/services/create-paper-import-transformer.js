@@ -8,20 +8,24 @@ function createPaperImportTransformer({
   getCodexCliWorkingDirectory,
   paperKnowledgeDatabaseRuntime
 } = {}) {
-  return async (input = {}) => {
-    let paperIntake = false;
-    if (input.paperIntake !== false) {
-      try {
-        const status = await getCodexLoginStatus({ cwd: getCodexCliWorkingDirectory(), forceRefresh: true });
-        paperIntake = status.cliAvailable !== false && (status.loggedIn === true
-          || (status.source === 'stored' && status.canRefresh === true));
-      } catch {
-        // Keep local extraction available when account status cannot be checked.
-      }
+  async function canUsePaperIntake() {
+    try {
+      const status = await getCodexLoginStatus({ cwd: getCodexCliWorkingDirectory(), forceRefresh: true });
+      return status.cliAvailable !== false && (status.loggedIn === true
+        || (status.source === 'stored' && status.canRefresh === true));
+    } catch {
+      // Keep local extraction available when account status cannot be checked.
+      return false;
     }
+  }
+
+  return async (input = {}) => {
+    // Login status waits for CLI maintenance. During a normal reopen all PDFs
+    // may already have Markdown, so check only on the first actual ingestion.
+    let intakeCheck;
     return transformPaperRecordsToMarkdown({
       ...input,
-      paperIntake,
+      paperIntake: input.paperIntake === false ? false : () => (intakeCheck ??= canUsePaperIntake()),
       paperKnowledgeDatabaseRuntime
     });
   };

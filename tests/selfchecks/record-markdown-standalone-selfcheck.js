@@ -38,6 +38,30 @@ function helpers() {
   return createMainDataHelpers({ fs, path, syncBundleFromSnapshot, hasSupportedDataExtension: () => true, getDefaultDataFilePath: () => 'hikari-data.json' });
 }
 
+test('startup reads each Markdown document once per import and sees subsequent edits', async () => fixture(async root => {
+  const { sidecarPaths } = await syncBundleFromSnapshot({ snapshot: snapshot(root) });
+  const protocol = sidecarPaths.protocolFilePaths[0];
+  const page = sidecarPaths.notebookPageFolderPaths[0];
+  const reads = new Map([[protocol, 0], [page, 0]]);
+  const readFile = fs.readFile;
+  fs.readFile = (file, ...args) => {
+    if (reads.has(file)) reads.set(file, reads.get(file) + 1);
+    return readFile(file, ...args);
+  };
+  try {
+    const first = await importStorageRoot({ storagePath: root });
+    assert.equal(first.statePatch.notebookEntries[0].result, 'Original notes');
+    assert.deepEqual([...reads.values()], [1, 1]);
+  } finally {
+    fs.readFile = readFile;
+  }
+  await edit(protocol, 'purpose', '## Purpose\n\nRevised purpose');
+  await edit(page, 'result', '## Notes and results\n\nRevised notes');
+  const reopened = await importStorageRoot({ storagePath: root });
+  assert.equal(reopened.statePatch.protocols[0].purpose, 'Revised purpose');
+  assert.equal(reopened.statePatch.notebookEntries[0].result, 'Revised notes');
+}));
+
 test('fresh-process consumption restores all typed notebook data from Markdown alone', async () => fixture(async root => {
   const source = snapshot(root);
   await fs.writeFile(path.join(root, 'raw.csv'), 'signal\n12\n');

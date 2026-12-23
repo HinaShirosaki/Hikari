@@ -1,6 +1,7 @@
 // Spanish preview. Missing entries use the English catalog.
 export const papersSpanish = Object.freeze({
   "find.title": "Buscar artículos con IA",
+  "find.short": "IA",
   "find.close": "Cerrar",
   "find.hint": "El agente busca primero en tu biblioteca y después en Internet.",
   "find.query": "¿Qué buscas?",
@@ -19,7 +20,6 @@ export const papersSpanish = Object.freeze({
   "citation.notLocated": "Se abrió el artículo, pero no se pudo localizar el pasaje citado en el PDF.",
 
   "library.title": "Artículos",
-  "library.count": { one: "{count} artículo", other: "{count} artículos" },
   "library.import": "Importar",
   "library.upload": "Importar PDF",
   "library.processing": "Procesando",

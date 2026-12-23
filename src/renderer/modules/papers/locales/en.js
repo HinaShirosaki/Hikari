@@ -1,5 +1,6 @@
 export const papersEnglish = Object.freeze({
   "find.title": "Find papers with AI",
+  "find.short": "AI",
   "find.close": "Close",
   "find.hint": "The agent searches your library first, then looks online.",
   "find.query": "What are you looking for?",
@@ -18,7 +19,6 @@ export const papersEnglish = Object.freeze({
   "citation.notLocated": "Paper opened, but the cited passage could not be located in the PDF.",
 
   'library.title': 'Papers',
-  'library.count': { one: '{count} paper', other: '{count} papers' },
   'library.import': 'Import',
   'library.upload': 'Import PDF',
   'library.processing': 'Processing',

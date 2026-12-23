@@ -17,11 +17,14 @@ function createStorageApi(ipcRenderer) {
   }
 
   return {
-    autoSaveDataFile: (data, filePath) => ipcRenderer.invoke(STORAGE.AUTO_SAVE, { data, filePath }),
+    autoSaveDataFile: (data, filePath, deletedProtocolIds = []) =>
+      ipcRenderer.invoke(STORAGE.AUTO_SAVE, { data, filePath, deletedProtocolIds }),
     syncSqliteBundle: (payload) => ipcRenderer.invoke(STORAGE.SYNC_SQLITE_BUNDLE, payload),
     pickStorageDirectory: (currentPath) => ipcRenderer.invoke(STORAGE.PICK_DIRECTORY, { currentPath }),
     ensureStorageDirectory: (path) => ipcRenderer.invoke(STORAGE.ENSURE_DIRECTORY, { path }),
-    importStorageRoot: (storagePath) => ipcRenderer.invoke(STORAGE.IMPORT_ROOT, { storagePath }),
+    importStorageRoot: (storagePath, options) => ipcRenderer.invoke(STORAGE.IMPORT_ROOT,
+      options?.protocolsOnly ? { storagePath, protocolsOnly: true } : { storagePath }),
+    onWorkspaceReopened: handler => subscribe(STORAGE.WORKSPACE_REOPENED, handler),
     getLastStorageRoot: () => ipcRenderer.invoke(STORAGE.LAST_ROOT),
     storeImportedFile: (payload) => ipcRenderer.invoke(STORAGE.STORE_IMPORTED_FILE, payload),
     moveStoredFile: (payload) => ipcRenderer.invoke(STORAGE.MOVE_STORED_FILE, payload),

@@ -34,14 +34,16 @@ const NOTEBOOK_SIDECAR_SCHEMA = 'hikari_notebook_pages';
 const SIDECAR_SCHEMA_VERSION = '1.0.0';
 const PROTOCOL_FILE_NAME = 'protocol.md';
 
-async function writeProtocolFiles(protocolRootPath, snapshot, updatedAt, markdownWarnings, skippedRecords) {
+async function writeProtocolFiles(protocolRootPath, snapshot, updatedAt, markdownWarnings, skippedRecords, existingFoldersById, deletedProtocolIds) {
   const protocols = asArray(snapshot.protocols).map((rawProtocol) => ensureObject(rawProtocol));
   if (!protocolRootPath) {
     return [];
   }
   await fs.mkdir(protocolRootPath, { recursive: true });
-  const existingEntries = await fs.readdir(protocolRootPath, { withFileTypes: true }).catch(() => []);
-  const existingFoldersById = await protocolFoldersById(protocolRootPath, protocols);
+  // Renderer autosaves name actual deletions. Standalone full snapshot
+  // writers retain their existing replacement semantics.
+  const deletions = deletedProtocolIds === undefined ? null : new Set(deletedProtocolIds);
+  const existingEntries = deletions?.size === 0 ? [] : await fs.readdir(protocolRootPath, { withFileTypes: true }).catch(() => []);
   const owners = new Map();
   protocols.forEach((protocol, index) => claimDestination(owners,
     existingFoldersById.get(protocol.id) || buildProtocolFolderName(protocol, index), protocol.id || `#${index + 1}`, 'protocol'));
@@ -73,7 +75,8 @@ async function writeProtocolFiles(protocolRootPath, snapshot, updatedAt, markdow
     const filePath = path.join(protocolRootPath, entry.name, PROTOCOL_FILE_NAME);
     const stored = await readRecordDocument(filePath, 'protocol');
     // Unreadable records and copies of a protocol still in use are kept.
-    if ((stored.exists && !stored.ok) || activeIds.has(stored.data?.protocol?.id)) {
+    const id = stored.data?.protocol?.id;
+    if ((stored.exists && !stored.ok) || activeIds.has(id) || (deletions && !deletions.has(id))) {
       continue;
     }
     await removeGeneratedMarkdownSafely(filePath, markdownWarnings);
@@ -244,6 +247,7 @@ async function writeProjectMemoryFiles(
 async function syncBundleFromSnapshotUnlocked({
   dataFilePath,
   snapshot,
+  deletedProtocolIds,
   fallbackDataFilePath = '',
   releaseOfficialMcpSkillsForWorkspace = async () => {},
   requestProjectMemoryConclusion = null,
@@ -266,7 +270,10 @@ async function syncBundleFromSnapshotUnlocked({
   const updatedAt = new Date().toISOString();
   const markdownWarnings = [];
   const skippedRecords = [];
-  preflightDocuments(await snapshotDocumentInputs(storageRootPath, safeSnapshot));
+  // Use the destinations we preflighted. The writer still reads the current
+  // document at each destination to check its identity and merge edits.
+  const protocolFolders = await protocolFoldersById(bundlePaths.protocolsPath, safeSnapshot.protocols);
+  preflightDocuments(await snapshotDocumentInputs(storageRootPath, safeSnapshot, protocolFolders));
   await fs.mkdir(storageRootPath, { recursive: true });
   await releaseOfficialMcpSkillsForWorkspace(storageRootPath, { snapshot: safeSnapshot });
   if (bundlePaths.dataFilePath) {
@@ -279,7 +286,7 @@ async function syncBundleFromSnapshotUnlocked({
     bundlePaths.paperMarkdownRootPath ? fs.mkdir(bundlePaths.paperMarkdownRootPath, { recursive: true }) : Promise.resolve(),
     bundlePaths.samplesRootPath ? fs.mkdir(bundlePaths.samplesRootPath, { recursive: true }) : Promise.resolve()
   ]);
-  const protocolFilePaths = await writeProtocolFiles(bundlePaths.protocolsPath, safeSnapshot, updatedAt, markdownWarnings, skippedRecords);
+  const protocolFilePaths = await writeProtocolFiles(bundlePaths.protocolsPath, safeSnapshot, updatedAt, markdownWarnings, skippedRecords, protocolFolders, deletedProtocolIds);
   const notebookPageFolderPaths = bundlePaths.storageRootPath
     ? await writeNotebookPageFolders(bundlePaths.storageRootPath, safeSnapshot, updatedAt, markdownWarnings, skippedRecords)
     : [];

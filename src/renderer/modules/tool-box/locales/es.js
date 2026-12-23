@@ -154,7 +154,6 @@ export const toolsSpanish = Object.freeze({
   "bench.reaction.incompatible": "las concentraciones de solución madre y final deben usar tipos de unidades compatibles",
   "bench.reaction.higher": "la concentración final no puede superar la de la solución madre",
   "colony.title": "Contador de colonias",
-  "colony.description": "Cuente colonias en una imagen de placa, con el modelo o a mano.",
   "colony.preview": "Colonias anotadas",
   "colony.image": "Imagen de placa",
   "colony.section.result": "Resultado",

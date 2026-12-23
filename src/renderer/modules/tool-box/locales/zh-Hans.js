@@ -157,7 +157,6 @@ export const toolsSimplifiedChinese = Object.freeze({
   "bench.reaction.incompatible": "储液和终浓度必须使用相同类型的单位",
   "bench.reaction.higher": "终浓度不能高于储液浓度",
   "colony.title": "菌落计数",
-  "colony.description": "在平板图像上使用模型或手动计数菌落。",
   "colony.preview": "已标注菌落",
   "colony.image": "平板图像",
   "colony.section.result": "结果",

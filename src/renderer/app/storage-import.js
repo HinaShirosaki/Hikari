@@ -1,5 +1,8 @@
+import { readStartupWorkspace, readStorageRoot } from './storage-read.js';
 import { defaultState } from '../modules/app-state/index.js';
-import { syncMarkdownRecordState } from '../services/markdown-record-storage.js';
+import {
+  knownProtocolIds, rememberImportedProtocols, rememberProtocolAdditions, syncMarkdownRecordState
+} from '../services/markdown-record-storage.js';
 import { showTransientNotice } from '../lib/notify.js';
 import { migrateProteinBuilderCloningNotebookState } from '../services/notebook-record-compat.js';
 import { mergePaperExperimentLinks } from '../../shared/paper-experiment-links.mjs';
@@ -198,27 +201,6 @@ export function createStorageImportController({
     state.settings.storageImport = buildStorageImportError(previous, message);
   }
 
-  async function ensureStorageRootDirectory(storagePath) {
-    if (!windowObject.hikariApi?.ensureStorageDirectory) {
-      return { ok: true, skipped: true };
-    }
-    try {
-      const result = await windowObject.hikariApi.ensureStorageDirectory(storagePath);
-      if (result?.ok === false) {
-        return {
-          ok: false,
-          error: result.error || 'Unable to initialize the storage folder.'
-        };
-      }
-      return { ok: true, path: result?.path || storagePath };
-    } catch (error) {
-      return {
-        ok: false,
-        error: error?.message || 'Unable to initialize the storage folder.'
-      };
-    }
-  }
-
   async function syncStateSidecarsFromStorageRoot() {
     const storagePath = String(state.settings?.storagePath || '').trim();
     if (!storagePath || !windowObject.hikariApi?.autoSaveDataFile) {
@@ -244,34 +226,29 @@ export function createStorageImportController({
     const resetWorkspace = options.resetWorkspace === true;
     const syncSidecars = options.syncSidecars === true;
     const quietErrors = options.quietErrors === true;
+    let refreshed = false;
     try {
-      const ensured = await ensureStorageRootDirectory(resolvedStoragePath);
-      if (!ensured.ok) {
-        updateStorageImportError(ensured.error || 'Unable to initialize the storage folder.', quietErrors);
-        persistState(state);
-        return {
-          ok: false,
-          refreshed: false,
-          error: ensured.error || 'Unable to initialize the storage folder.'
-        };
-      }
-
-      if (resetWorkspace) {
-        refreshWorkspaceForStorageRoot(resolvedStoragePath);
-      }
-
-      const result = await windowObject.hikariApi.importStorageRoot(resolvedStoragePath);
+      const result = options.startupRead
+        ? options.startupRead.result
+        : await readStorageRoot(windowObject.hikariApi, resolvedStoragePath);
       if (!result?.ok) {
         updateStorageImportError(result?.error || 'Storage import failed.', quietErrors);
         persistState(state);
         return {
           ok: false,
-          refreshed: resetWorkspace,
+          refreshed,
           error: result?.error || 'Storage import failed.'
         };
       }
 
+      // Keep the current workspace until the new folder has been read. An empty
+      // state that already points at it would delete its records on the next save.
+      if (resetWorkspace) {
+        refreshWorkspaceForStorageRoot(resolvedStoragePath);
+        refreshed = true;
+      }
       mergeStorageImportPatch(result.statePatch);
+      rememberImportedProtocols(state, result.statePatch?.protocols);
       updateStorageImportState(result);
       // One notice for all alerts: each notice replaces the one on screen.
       const alerts = Array.isArray(result.alerts) ? result.alerts : [];
@@ -295,7 +272,7 @@ export function createStorageImportController({
       }
       return {
         ok: true,
-        refreshed: resetWorkspace,
+        refreshed,
         summary: result.summary || {},
         warnings: result.warnings || [],
         recognized: result.recognized === true,
@@ -306,38 +283,55 @@ export function createStorageImportController({
       persistState(state);
       return {
         ok: false,
-        refreshed: resetWorkspace,
+        refreshed,
         error: error?.message || 'Storage import failed.'
       };
     }
   }
 
-  async function hydrateStateFromStorageRoot() {
-    let storagePath = String(state.settings?.storagePath || '').trim();
-    if (!storagePath) {
-      // localStorage is the only place the renderer keeps the workspace root, and
-      // it can be cleared out from under us. The auto-saved data file still knows
-      // it, so recover from there instead of booting into an empty workspace.
-      let recovered = null;
-      try {
-        recovered = await windowObject.hikariApi?.getLastStorageRoot?.();
-      } catch {
-        recovered = null;
-      }
-      storagePath = String(recovered?.storagePath || '').trim();
-      if (!storagePath) {
-        return;
-      }
-      if (!state.settings || typeof state.settings !== 'object') {
-        state.settings = {};
-      }
-      state.settings.storagePath = storagePath;
+  // Add records created outside Hikari while the window was hidden. Keep
+  // existing objects (including active drafts) and pending local deletions.
+  async function refreshNewProtocols() {
+    const root = state.settings?.storagePath;
+    const currentImport = state.settings?.storageImport;
+    if (!root || !Array.isArray(state.protocols)) return false;
+    const seen = knownProtocolIds(state);
+    for (const record of state.protocols) seen.add(record.id);
+    const result = await windowObject.hikariApi.importStorageRoot(root, { protocolsOnly: true });
+    if (!result?.ok) throw new Error(result?.error || 'Storage import failed.');
+    if (root !== state.settings?.storagePath || currentImport !== state.settings.storageImport) return false;
+    for (const record of state.protocols) seen.add(record.id);
+    const additions = [];
+    for (const record of result.statePatch?.protocols || []) {
+      if (!record?.id || seen.has(record.id)) continue;
+      seen.add(record.id);
+      additions.push(record);
     }
-    return runStorageRootImport(storagePath, { persistMergedState: false, syncSidecars: true, quietErrors: true });
+    if (!additions.length) return false;
+    state.protocols.push(...additions);
+    rememberProtocolAdditions(state, additions);
+    persistState(state);
+    return true;
+  }
+
+  async function hydrateStateFromStorageRoot(pendingRead) {
+    const cachedPath = String(state.settings?.storagePath || '').trim();
+    const startupRead = await (pendingRead || readStartupWorkspace(windowObject.hikariApi, cachedPath));
+    if (!startupRead) return;
+    // An explicit folder change owns its own import, even if it finished
+    // while the earlier launch read was still pending.
+    const currentPath = String(state.settings?.storagePath || '').trim();
+    if (currentPath !== cachedPath || (cachedPath && cachedPath !== startupRead.storagePath)) {
+      return { ok: false, skipped: true };
+    }
+    if (!state.settings || typeof state.settings !== 'object') state.settings = {};
+    state.settings.storagePath = startupRead.storagePath;
+    return runStorageRootImport(startupRead.storagePath, { quietErrors: true, startupRead });
   }
 
   return {
     hydrateStateFromStorageRoot,
+    refreshNewProtocols,
     mergeStorageImportPatch,
     refreshWorkspaceForStorageRoot,
     runStorageRootImport,

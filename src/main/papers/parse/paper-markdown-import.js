@@ -359,7 +359,7 @@ async function transformPaperPdfToMarkdown({
     linked_type: normalizedPaper.linkedType || normalizedPaper.linked_type,
     linked_name: normalizedPaper.linkedName || normalizedPaper.linked_name,
     source,
-    paper_intake: paperIntake,
+    paper_intake: typeof paperIntake === 'function' ? await paperIntake() : paperIntake,
     use_llm_rewrite: false,
     allow_fallback_markdown: true,
     max_pages: 500,

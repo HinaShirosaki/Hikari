@@ -87,7 +87,7 @@ export function createContainerDetailRenderer({
       const linkedTypeLabels = Array.from(new Set(linkedSamples.map((item) => getSampleTypeLabel(item.type))));
       const wellTitle = well.content ? `${well.name}: ${well.content}` : well.name;
       const titleAttribute = linkedSamples.length
-        ? sampleAttributes({ title: linkedTypeLabels.length ? 'well.samplesAndTypes' : 'well.samples' }, {
+        ? sampleAttributes({ 'aria-label': linkedTypeLabels.length ? 'well.samplesAndTypes' : 'well.samples' }, {
           well: wellTitle,
           samples: linkedSamples.map((item) => item.code || item.name || item.id).join(', '),
           ...(linkedTypeLabels.length ? { types: linkedTypeLabels.join(', ') } : {})
@@ -105,8 +105,8 @@ export function createContainerDetailRenderer({
           <span class="well-number${layout.className === 'plate96' ? ' sr-only' : ''}">${safeText(well.name)}</span>
           <span class="well-sample-dot${hasSamples ? ' has-sample' : ''}"${sampleDotFill ? ` style="--well-sample-fill:${sampleDotFill};"` : ''} aria-hidden="true"></span>
           ${hasSamples ? `
-            <span class="well-sample-label" title="${safeText(display.name)}">${safeText(display.name)}</span>
-            <span class="well-sample-values" title="${safeText(display.details.join('\n'))}"${display.details.length ? '' : ' hidden'}>${display.details.map(value => `<span>${safeText(value)}</span>`).join('')}</span>
+            <span class="well-sample-label">${safeText(display.name)}</span>
+            <span class="well-sample-values"${display.details.length ? '' : ' hidden'}>${display.details.map(value => `<span>${safeText(value)}</span>`).join('')}</span>
           ` : ''}
           ${sampleCount > 1 ? `<span class="well-sample-count">${safeText(String(sampleCount))}</span>` : ''}
         </button>

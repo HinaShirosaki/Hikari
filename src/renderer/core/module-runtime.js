@@ -72,8 +72,8 @@ export function createRendererModuleRuntime(config = {}) {
     renderByViewId.get(viewId)?.();
   }
 
-  function renderAll() {
-    renderModuleManifests(rendererModuleManifests, manifestContext);
+  function renderAll(options) {
+    renderModuleManifests(rendererModuleManifests, manifestContext, options);
   }
 
   return {

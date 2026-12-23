@@ -1,6 +1,7 @@
 // Simplified Chinese preview. Missing entries use the English catalog.
 export const papersSimplifiedChinese = Object.freeze({
   "find.title": "AI 找论文",
+  "find.short": "AI",
   "find.close": "关闭",
   "find.hint": "智能体会先搜索你的文献库，再联网查找。",
   "find.query": "你想找什么？",
@@ -19,7 +20,6 @@ export const papersSimplifiedChinese = Object.freeze({
   "citation.notLocated": "已打开论文，但未能在 PDF 中定位引用段落。",
 
   "library.title": "论文",
-  "library.count": "{count} 篇论文",
   "library.import": "导入",
   "library.upload": "导入 PDF",
   "library.processing": "处理中",

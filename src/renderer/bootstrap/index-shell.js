@@ -1,22 +1,8 @@
 import { createPresentation } from "../lib/i18n/presentation.js";
 import "../lib/i18n/shell.js";
 const i18nUi = createPresentation("shell");
-import { applyAppearanceToDocument } from '../app/appearance.js';
-
-const DEFAULT_FONT_SIZE = 16;
-const STORAGE_KEY = 'hikari_state_v1';
 const APP_READY_EVENT = 'hikari:app-ready';
-const MIN_LOADING_COVER_MS = 700;
 const MAX_LOADING_COVER_MS = 8000;
-
-function applyShellAppearance() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
-    const appearance = parsed && parsed.settings ? parsed.settings.appearance || {} : {};
-    applyAppearanceToDocument(appearance, document, DEFAULT_FONT_SIZE);
-  } catch {}
-}
 
 // Self-contained on purpose: this file is its own <script type="module">, so it
 // still runs when the renderer.js graph is the thing that broke. Importing the
@@ -76,40 +62,44 @@ function initLoadingCover() {
   const root = document.documentElement;
   const body = document.body;
   const cover = document.getElementById('app-loading-cover');
-  const startedAt = globalThis?.performance?.now?.() || Date.now();
-  let hasFinished = false;
 
   root.classList.add('app-booting');
   body.classList.add('app-booting');
 
   function finishLoadingCover() {
-    if (hasFinished) {
+    root.classList.remove('app-booting');
+    root.classList.add('app-ready');
+    body.classList.remove('app-booting');
+    if (!cover) return;
+
+    // The icon finishes and the cover fades on one CSS timeline. Ignore the
+    // icon's own transitionend bubbling up before the workspace is visible.
+    cover.classList.add('is-hidden');
+    function removeCover() {
+      cover.remove();
+      globalThis.dispatchEvent(new Event('hikari:loading-cover-removed'));
+    }
+    if (globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      removeCover();
       return;
     }
-    hasFinished = true;
-
-    const hide = () => {
-      root.classList.remove('app-booting');
-      root.classList.add('app-ready');
-      body.classList.remove('app-booting');
-      if (!cover) {
-        return;
-      }
-      cover.classList.add('is-hidden');
-      const cleanup = () => cover.remove();
-      cover.addEventListener('transitionend', cleanup, { once: true });
-      globalThis.setTimeout(cleanup, 500);
-    };
-
-    globalThis.requestAnimationFrame(() => {
-      globalThis.requestAnimationFrame(hide);
+    const fallback = globalThis.setTimeout(removeCover, 500);
+    cover.addEventListener('transitionend', (event) => {
+      if (event.target !== cover || event.propertyName !== 'opacity') return;
+      globalThis.clearTimeout(fallback);
+      removeCover();
     });
   }
 
-  let appReadySeen = false;
+  // A broken renderer must still reveal the error. A late, successful boot
+  // clears the warning without replaying the handoff.
+  const timeout = globalThis.setTimeout(() => {
+    showBootFailure();
+    finishLoadingCover();
+  }, MAX_LOADING_COVER_MS);
 
   globalThis.addEventListener(APP_READY_EVENT, (event) => {
-    appReadySeen = true;
+    globalThis.clearTimeout(timeout);
     // initApp caught something and finished partially: the app is usable but
     // incomplete, so lift the cover and say so rather than pretending.
     if (event?.detail?.error) {
@@ -118,25 +108,11 @@ function initLoadingCover() {
       // A slow-but-healthy boot may land after the cap already warned. Take it back.
       clearBootFailure();
     }
-    const elapsed = (globalThis?.performance?.now?.() || Date.now()) - startedAt;
-    const remaining = Math.max(0, MIN_LOADING_COVER_MS - elapsed);
-    globalThis.setTimeout(finishLoadingCover, remaining);
+    if (root.classList.contains('app-booting')) finishLoadingCover();
   }, { once: true });
-
-  // The cap must never leave the cover up forever, but it must also not reveal a
-  // shell that looks booted and is inert. No event by now means boot either threw
-  // outside initApp (nothing is coming) or is pathologically slow; warn either
-  // way, and let a late app-ready clear it.
-  globalThis.setTimeout(() => {
-    if (!appReadySeen) {
-      showBootFailure();
-    }
-    finishLoadingCover();
-  }, MAX_LOADING_COVER_MS);
 }
 
 // Only the native macOS window overlays its controls on the app header.
 // Browser previews and other desktop platforms keep their normal chrome.
 document.documentElement.dataset.windowChrome = globalThis.hikariApi?.platform === 'darwin' ? 'mac' : 'native';
-applyShellAppearance();
 initLoadingCover();

@@ -186,10 +186,16 @@ function createAgentControllerCore({
   }
 
   async function runAgentController(payload, runtime = {}) {
-    throwIfAgentRequestAborted('Agent request stopped before controller startup.');
     const lifecycleRecorder = runtime && typeof runtime === 'object'
       ? runtime.lifecycleRecorder
       : null;
+    // The chat's live progress shows this stage as "Preparing Codex agent request".
+    observability.recordLifecycleEvent(lifecycleRecorder, {
+      stage: 'controller_codex_agent_selected',
+      status: 'ok',
+      message: 'Using Codex-owned agent controller path.'
+    });
+    throwIfAgentRequestAborted('Agent request stopped before controller startup.');
     const message = cleanText(payload?.message, 3000);
     if (!message) {
       throw new Error('Message is required.');

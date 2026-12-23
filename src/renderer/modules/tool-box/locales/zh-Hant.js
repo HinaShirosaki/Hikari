@@ -157,7 +157,6 @@ export const toolsTraditionalChinese = Object.freeze({
   "bench.reaction.incompatible": "儲液與終濃度必須使用相同類型的單位",
   "bench.reaction.higher": "終濃度不得高於儲液濃度",
   "colony.title": "菌落計數",
-  "colony.description": "在平板影像上使用模型或手動計數菌落。",
   "colony.preview": "已標註菌落",
   "colony.image": "平板影像",
   "colony.section.result": "結果",

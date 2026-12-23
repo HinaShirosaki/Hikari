@@ -1,56 +1,29 @@
-// Each manifest is imported on its own so a module that fails to load (missing
-// file, syntax error) is reported and skipped instead of failing the whole
-// renderer module graph. runtime.js fences init/render the same way; this
-// extends that isolation to load time. Loads are sequential to keep evaluation
-// order identical to the former static imports.
-async function loadManifests(entries) {
-  const manifests = [];
-  for (const [specifier, exportName] of entries) {
-    try {
-      manifests.push((await import(specifier))[exportName]);
-    } catch (error) {
-      console.error(`Module manifest "${specifier}" failed to load:`, error);
-    }
-  }
-  return manifests;
-}
-
-const foundationModuleManifests = await loadManifests([
+// Fetch independent feature graphs together. Promise.all keeps declaration
+// order for initialization, even if a later module loads first. A broken
+// feature still cannot prevent the other controllers from registering.
+const entries = [
   ['./biology-notebook.js', 'biologyNotebookManifest'],
-  ['./protocol.js', 'protocolManifest']
-]);
-
-const collaborationModuleManifests = await loadManifests([
+  ['./protocol.js', 'protocolManifest'],
   ['./agent-chat.js', 'agentChatManifest'],
   ['./agent-chat-rail.js', 'agentChatRailManifest'],
   ['./workflow.js', 'workflowManagementManifest'],
-  ['./papers.js', 'papersManifest']
-]);
-
-const inventoryModuleManifests = await loadManifests([
+  ['./papers.js', 'papersManifest'],
   ['./lab-common-inventory.js', 'labCommonInventoryManifest'],
-  ['./personal-inventory.js', 'personalInventoryManifest']
-]);
-
-const analysisModuleManifests = await loadManifests([
-  ['./assay.js', 'assayManifest']
-]);
-
-const sequenceModuleManifests = await loadManifests([
-  ['./sequence-viewer.js', 'sequenceViewerManifest']
-]);
-
-const utilityModuleManifests = await loadManifests([
+  ['./personal-inventory.js', 'personalInventoryManifest'],
+  ['./assay.js', 'assayManifest'],
+  ['./sequence-viewer.js', 'sequenceViewerManifest'],
   ['./tool-box.js', 'toolBoxManifest'],
   ['./settings.js', 'settingsManifest'],
   ['./home-dashboard.js', 'homeDashboardManifest']
-]);
-
-export const rendererModuleManifests = [
-  ...foundationModuleManifests,
-  ...collaborationModuleManifests,
-  ...inventoryModuleManifests,
-  ...analysisModuleManifests,
-  ...sequenceModuleManifests,
-  ...utilityModuleManifests
 ];
+
+async function loadManifest([specifier, exportName]) {
+  try {
+    return (await import(specifier))[exportName];
+  } catch (error) {
+    console.error(`Module manifest "${specifier}" failed to load:`, error);
+    return null;
+  }
+}
+
+export const rendererModuleManifests = (await Promise.all(entries.map(loadManifest))).filter(Boolean);

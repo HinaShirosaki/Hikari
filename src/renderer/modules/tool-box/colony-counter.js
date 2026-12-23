@@ -83,16 +83,10 @@ export function initColonyCounterTool() {
     suppressNextClick: false
   };
 
-  // Update the status line and optionally switch it into an error color.
+  // Keep routine hints off the canvas. Error notices have their own live region.
   function setColonyStatus(message, isError = false) {
-    if (isError && message) {
-      toolNotice(message, { type: 'error' });
-    }
-    if (!colonyStatus) {
-      return;
-    }
-    bindToolMessage(colonyStatus, message);
-    colonyStatus.classList.toggle('is-error', Boolean(isError));
+    bindToolMessage(colonyStatus, isError ? '' : message);
+    if (isError && message) toolNotice(message, { type: 'error' });
   }
 
   // Clear results when the tool returns to its initial state.
@@ -125,7 +119,7 @@ export function initColonyCounterTool() {
     return colonyState.markers.filter((marker) => isSourcePointInsideMask(marker));
   }
 
-  // Render the current colony count and interaction hints.
+  // Render the current count and any mask breakdown.
   function renderColonySummary() {
     if (!colonySummary) {
       return;

@@ -58,6 +58,9 @@ function createColonyControlState({
     }
     if (colonyAutoCountBtn) {
       colonyAutoCountBtn.disabled = !hasImage || cropActive || busy || drawingMask;
+      const label = colonyState.isImageLoading ? 'colony.imageLoading'
+        : hasImage && colonyState.isModelRunning ? 'colony.modelLoading' : 'colony.autoCount';
+      setToolText(colonyAutoCountBtn, label);
     }
     if (colonyStartMaskBtn) {
       colonyStartMaskBtn.disabled = !hasImage || cropActive || busy;

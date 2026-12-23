@@ -101,7 +101,8 @@ export async function checkLocalizedColonyAndSearch({ core, i18n, check }) {
   byId('colony-clear-mask-btn').click(); pointer('contextmenu', 180, 130, { button: 2 });
   check(byId('colony-summary').textContent.trim() === 'Colonias contadas: 1', 'Right-click marker removal updates the count');
   byId('colony-counter-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-  check(byId('colony-status').textContent === 'Recuento de colonias guardado: 1', 'Manual confirmation status translates');
+  check(document.querySelector('[data-hikari-transient-toast]:not([hidden])')?.textContent === 'Recuento de colonias guardado: 1', 'Manual confirmation notice translates');
+  hideNotice();
 
   byId('colony-crop-menu-btn').click();
   check(!byId('colony-crop-menu').hidden && byId('colony-start-crop-btn').textContent === 'Iniciar recorte', 'Crop menu opens with translated controls');
@@ -124,7 +125,7 @@ export async function checkLocalizedColonyAndSearch({ core, i18n, check }) {
     isCropModeActive: () => false, hasActiveMask: () => false, normalizeMask: value => ({ ...value }), renderPreviewCanvas() {}, renderColonySummary() { byId('colony-summary').innerHTML = colonySummaryMarkup({ count: modelState.markers.length, total: modelState.markers.length, hasMask: false, lastCountSource: modelState.lastCountSource }); },
     setColonyStatus: message => bindToolMessage(byId('colony-status'), message), updateControlState: controls.updateControlState,
     countWithModel: async (image, request) => { modelCalls++; modelRequest = { image, ...request }; if (modelFailure) throw new Error('Backend <&>'); return new Promise(resolve => { resolveModel = resolve; }); } });
-  const running = model.runModelCount(); check(byId('colony-status').textContent === 'Cargando el modelo de colonias y contando...' && byId('colony-auto-count-btn').disabled, 'Deferred model run keeps translated busy text and disabled controls');
+  const running = model.runModelCount(); check(byId('colony-auto-count-btn').textContent === 'Cargando el modelo de colonias y contando...' && byId('colony-auto-count-btn').disabled, 'Deferred model run keeps translated busy text and disabled controls');
   const modelPixels = source.toDataURL(); i18n.setLocale('en'); i18n.setLocale('es');
   check(modelCalls === 1 && modelState.isModelRunning && source.toDataURL() === modelPixels, 'Locale updates never repeat model inference or alter its source image');
   resolveModel({ colonies: [{ x: 35, y: 40, score: 0.9 }], maskSource: 'plate-model', detectedPlateMask: { kind: 'circle', x: 0, y: 0, width: 200, height: 160 },

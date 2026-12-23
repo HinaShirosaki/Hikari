@@ -79,7 +79,7 @@ See [Sequence library](../sequences/sequence-library.md) and `src/renderer/modul
 | `lib/chemical-import-parser.js` + `lib/chemical-import/` | Support | parses chemical-inventory import tables (incl. gzip) |
 | `lib/path-safety.js` | Support | `ensurePathWithinRoot`, `isPathInside`, and related guards |
 | `lib/shared-json-file.js` | Support | serialized read-modify-write and atomic replace for shared JSON files |
-| `lib/sqlite.js`, `lib/sqlite-persist.js`, `lib/sqljs-path.js` | Support | sql.js loading and queries, crash-safe database persistence, and locating the sql.js wasm across dev/packaged layouts |
+| `lib/sqlite.js`, `lib/sqlite-persist.js` | Support | sql.js loading and queries, and crash-safe database persistence |
 | `lib/normalize.js`, `lib/value-utils.js` | Support | canonical value normalizers (`asArray`, `ensureObject`, `clamp`, …) |
 | `lib/web-text.js` | Support | safe URL parsing, HTML stripping, and response-text reading for web tools |
 | `lib/preferred-journals.js` | Support | normalizes the preferred-journal list from Settings |

@@ -192,14 +192,14 @@ test('failed clean quit shows its storage error and stays open until retry succe
   let failed = true;
   const f = fixture({ autoSaveDataFile: async () => failed ? { ok: false, error: 'Disk full' } : { ok: true } }, { settings: { storagePath: '/synthetic' } });
   await f.service.handleCloseRequested();
-  assert.deepEqual(f.responses, ['pending']);
+  assert.deepEqual(f.responses, ['pending', 'prompt']);
   assert.equal(f.element('overlay').hidden, false);
   assert.match(f.element('status').textContent, /Disk full/);
   await f.service.handleCloseRequested();
   assert.match(f.element('status').textContent, /Disk full/, 'another quit cannot clear the error');
   failed = false;
   await f.service.saveAndQuit();
-  assert.deepEqual(f.responses, ['pending', 'pending', 'quit']);
+  assert.deepEqual(f.responses, ['pending', 'prompt', 'pending', 'quit']);
 });
 
 test('Discard & Quit after a shown storage error quits without retrying the failing write', async () => {
@@ -210,7 +210,7 @@ test('Discard & Quit after a shown storage error quits without retrying the fail
   f.element('discard-btn').click();
   for (let i = 0; i < 5; i++) await turn();
   assert.equal(writes, 1);
-  assert.deepEqual(f.responses, ['pending', 'quit']);
+  assert.deepEqual(f.responses, ['pending', 'prompt', 'quit']);
   assert.equal(f.element('overlay').hidden, true);
   f.events.beforeunload({ preventDefault: () => assert.fail('approved quit was blocked') });
   // Cancel clears the error: the next quit tries storage again before Discard skips it.
@@ -234,7 +234,7 @@ test('repeated quit preserves unchecked editors and waits for the user decision'
   await f.service.handleCloseRequested();
   assert.equal(f.element('list').children, rows);
   assert.equal(checkbox.checked, false);
-  assert.deepEqual(f.responses, ['pending', 'pending']);
+  assert.deepEqual(f.responses, ['pending', 'prompt', 'pending']);
   await f.service.saveAndQuit();
   assert.equal(f.editorSaves, 1);
   assert.equal(pluginSaves, 0);
@@ -259,7 +259,7 @@ test('an edit made while clean quit waits for storage gets a save choice', async
   const closing = f.service.handleCloseRequested();
   await started.promise;
   f.dirty(); gate.resolve(); await closing;
-  assert.deepEqual(f.responses, ['pending']);
+  assert.deepEqual(f.responses, ['pending', 'prompt']);
   assert.equal(f.element('overlay').hidden, false);
   assert.equal(f.element('list').children[0].textContent, 'Protocol');
   assert.equal(f.element('save-btn').disabled, false);

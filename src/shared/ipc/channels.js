@@ -54,6 +54,7 @@ const STORAGE = Object.freeze({
   READ_FILE_BYTES: 'storage:read-file-bytes',
   READ_FILE_BASE64: 'storage:read-file-base64',
   PROTOCOL_RECORD_SAVED: 'storage:protocol-record-saved',
+  WORKSPACE_REOPENED: 'storage:workspace-reopened',
   PAPER_FILE_SAVED: 'storage:paper-file-saved'
 });
 

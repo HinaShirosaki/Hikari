@@ -6,6 +6,7 @@ export const biologyNotebookManifest = {
   init: initBiologyNotebook,
   viewKey: 'BIOLOGY_NOTEBOOK',
   bootOrder: 50,
+  deferInitialRender: true,
   createOptions: ({
     state,
     persist,

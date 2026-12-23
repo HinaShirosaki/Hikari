@@ -201,6 +201,18 @@ try {
     paperKnowledgeDatabaseRuntime: paperRuntime
   });
   const batch = { storagePath: scratch, papers: [{ id: 'paper', title: 'Paper', storedFilePath: pdfPath }], skipExistingMarkdown: false };
+  const { buildKnowledgeDatabasePaths } = require('../../src/main/papers/store/paper-knowledge-paths.js');
+  const paths = buildKnowledgeDatabasePaths({ storagePath: scratch, title: 'Paper' });
+  fs.mkdirSync(paths.paper_folder_path, { recursive: true });
+  fs.writeFileSync(paths.markdown_path, '# Paper');
+  await transform({ storagePath: scratch, papers: [] });
+  const reopened = await transform({ ...batch, skipExistingMarkdown: true, source: 'storage_import' });
+  assert.equal(reopened.skipped, 1);
+  assert.equal(statusChecks, 0, 'reopening an empty or already indexed library never waits for CLI maintenance');
+  assert.equal(inputs.length, 0);
+  await transform({ ...batch, papers: [...batch.papers, { ...batch.papers[0], id: 'second' }] });
+  assert.equal(statusChecks, 1, 'new PDFs share one account check per batch');
+  assert.equal(inputs.length, 2);
   await transform({ ...batch, source: 'storage_scan' });
   assert.equal(inputs.at(-1).paper_intake, false, 'offline discovery still extracts the PDF without model intake');
   paperStatus = new Error('status unavailable');

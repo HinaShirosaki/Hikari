@@ -8,6 +8,7 @@ const { readNotebookEntriesForWorkflowFolder, readWorkflowFolders } = require('.
 const { syncWorkflowRootFromSnapshot } = require('./workflow/sync-root.js');
 
 async function hydrateWorkflowRootFromStoragePath({
+  documentCache,
   storagePath = ''
 } = {}) {
   const rootPaths = resolveWorkflowStoragePaths(storagePath);
@@ -52,7 +53,7 @@ async function hydrateWorkflowRootFromStoragePath({
     }
     const workflowFolderPath = path.join(rootPaths.workflowRootPath, ...relativeFolderPath.split('/').filter(Boolean));
     try {
-      const notebookEntries = await readNotebookEntriesForWorkflowFolder(workflowFolderPath, warnings, alerts);
+      const notebookEntries = await readNotebookEntriesForWorkflowFolder(workflowFolderPath, warnings, alerts, documentCache);
       notebookEntries.forEach((entry) => {
         const notebookId = cleanText(entry?.id, 220);
         if (notebookId) {
@@ -97,9 +98,10 @@ async function hydrateWorkflowRootFromStoragePath({
 }
 
 async function importWorkflowRoot({
+  documentCache,
   storagePath = ''
 } = {}) {
-  const hydrated = await hydrateWorkflowRootFromStoragePath({ storagePath });
+  const hydrated = await hydrateWorkflowRootFromStoragePath({ storagePath, documentCache });
   return {
     statePatch: {
       workflowTemplates: hydrated.workflowTemplates,

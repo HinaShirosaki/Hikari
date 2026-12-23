@@ -2,7 +2,7 @@
 
 const fs = require('fs/promises');
 const path = require('path');
-const { SQLJS_WASM_JS_PATH, loadSqlJs } = require('../lib/sqlite.js');
+const { loadSqlJs } = require('../lib/sqlite.js');
 const { asArray } = require('../lib/normalize.js');
 const { sanitizeFolderName } = require('../../shared/storage-layout.mjs');
 
@@ -145,7 +145,6 @@ function claimDestination(owners, name, id, label) {
 }
 
 module.exports = {
-  SQLJS_WASM_JS_PATH,
   asArray,
   buildSearchText,
   claimDestination,

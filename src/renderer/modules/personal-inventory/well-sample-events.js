@@ -60,13 +60,11 @@ export function bindWellSampleEvents(ctx) {
     const label = well.querySelector('.well-sample-label');
     const values = well.querySelector('.well-sample-values');
     label.textContent = name;
-    label.title = name;
     values.replaceChildren(...details.map(value => {
       const line = well.ownerDocument.createElement('span');
       line.textContent = value;
       return line;
     }));
-    values.title = details.join('\n');
     values.hidden = !details.length;
   }
 
@@ -143,6 +141,7 @@ export function bindWellSampleEvents(ctx) {
 
   inventorySections.querySelectorAll('[data-well-index]').forEach((button) => {
     button.addEventListener('mousedown', (event) => {
+      ctx.hideWellHoverPreview?.();
       if (!uiState.cloningSampleId) {
         return;
       }
@@ -165,6 +164,7 @@ export function bindWellSampleEvents(ctx) {
     });
 
     button.addEventListener('click', () => {
+      ctx.hideWellHoverPreview?.();
       if (dragClone.suppressClick) {
         return;
       }

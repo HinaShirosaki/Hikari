@@ -52,7 +52,7 @@ function mergeInventoryMap(targetInventoryMap, inventoryPayload) {
   });
 }
 
-async function importProtocolRoot({ storagePath = '' } = {}) {
+async function importProtocolRoot({ storagePath = '', documentCache } = {}) {
   const protocolPaths = resolveProtocolBundlePaths({ storagePath });
   const protocolRootPath = cleanText(protocolPaths.protocolRootPath, 2400);
   if (!protocolRootPath) {
@@ -61,7 +61,7 @@ async function importProtocolRoot({ storagePath = '' } = {}) {
       protocolRootPath: ''
     };
   }
-  const found = await readProtocolDirectory(protocolRootPath);
+  const found = await readProtocolDirectory(protocolRootPath, documentCache);
 
   return {
     protocols: found.data,
@@ -80,11 +80,15 @@ const HIKARI_ROOT_FOLDER_NAMES = new Set([
   'DNA'
 ]);
 
-async function importStorageRootUnlocked({ storagePath = '', transformPaperRecordsToMarkdown = null } = {}) {
+async function importStorageRootUnlocked({ storagePath = '', transformPaperRecordsToMarkdown = null, protocolsOnly = false } = {}) {
   const resolvedStoragePath = resolveStorageRoot(cleanText(storagePath, 2400));
   const storageStat = await fs.stat(resolvedStoragePath);
   if (!storageStat.isDirectory()) {
     throw new Error('Storage path must be a directory.');
+  }
+  if (protocolsOnly) {
+    const { protocols, warnings, alerts } = await importProtocolRoot({ storagePath: resolvedStoragePath });
+    return { statePatch: { protocols }, warnings, alerts };
   }
   // Look before creating anything: a folder Hikari has used before has at least
   // one of its folders or a snapshot in it. The layout itself is the marker.
@@ -214,8 +218,13 @@ async function importStorageRootUnlocked({ storagePath = '', transformPaperRecor
     };
   }
 
+  // Bundle hydration and the final folder merge visit the same Markdown
+  // documents. Share parsed records only within this import. Folder ownership
+  // is still resolved on each pass, and saves and later imports read afresh.
+  const documentCache = new Map();
   const rootBundlePaths = getBundlePaths({ storagePath: resolvedStoragePath });
   const rootHydrated = await hydrateSnapshotFromBundle({
+    documentCache,
     snapshot: { settings: { storagePath: resolvedStoragePath } },
     bundlePaths: rootBundlePaths
   });
@@ -267,6 +276,7 @@ async function importStorageRootUnlocked({ storagePath = '', transformPaperRecor
     }
 
     const hydrated = await hydrateSnapshotFromBundle({
+      documentCache,
       dataFilePath: candidatePath,
       snapshot: parsed,
       bundlePaths
@@ -288,10 +298,11 @@ async function importStorageRootUnlocked({ storagePath = '', transformPaperRecor
     });
   }
 
-  const protocolRoot = await importProtocolRoot({ storagePath: resolvedStoragePath });
+  const protocolRoot = await importProtocolRoot({ storagePath: resolvedStoragePath, documentCache });
   warnings.push(...asArray(protocolRoot.warnings));
   mergeByIdMap(protocolMap, protocolRoot.protocols, 'protocol');
   const projectRoot = await hydrateProjectRootFromStoragePath({
+    documentCache,
     storagePath: resolvedStoragePath,
     knownProjects: [...projectMap.values()]
   });
@@ -369,7 +380,7 @@ async function importStorageRootUnlocked({ storagePath = '', transformPaperRecor
     };
   }
 
-  const workflowRoot = await importWorkflowRoot({ storagePath: resolvedStoragePath });
+  const workflowRoot = await importWorkflowRoot({ storagePath: resolvedStoragePath, documentCache });
   mergeByIdMap(workflowTemplateMap, workflowRoot?.statePatch?.workflowTemplates, 'workflow_template');
   mergeByIdMap(workflowMap, workflowRoot?.statePatch?.workflows, 'workflow');
   mergeByIdMap(notebookMap, workflowRoot?.statePatch?.notebookEntries, 'notebook');

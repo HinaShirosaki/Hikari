@@ -1,4 +1,4 @@
-import { toolUi } from '../localization.js';
+import { toolNotice, toolUi } from '../localization.js';
 import { clampNumber } from '../common.js';
 import { EMPTY_MASK, clearCanvas, getCanvasPointerPosition } from './canvas-utils.js';
 import { invalidateColonyImage, isColonyBusy } from './operation-state.js';
@@ -185,7 +185,7 @@ function createColonyPointerInteractions({
     updateControlState();
   }
 
-  // Finalize the current count into the status and summary display.
+  // Confirm an explicit save without adding another count above the plate.
   function renderManualCountResult() {
     if (isColonyBusy(colonyState) || isCropModeActive() || colonyState.isDrawingMask) return;
     if (!colonyState.hasImage) {
@@ -194,7 +194,8 @@ function createColonyPointerInteractions({
     }
 
     const count = getCountedMarkers().length;
-    setColonyStatus(toolUi('colony.saved', { count }));
+    setColonyStatus('');
+    toolNotice(toolUi('colony.saved', { count }));
     renderColonySummary();
   }
 

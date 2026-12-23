@@ -14,7 +14,7 @@ function hydrateSamplesRootFromStoragePath({ storagePath = '' } = {}) {
   return readSampleContainers(resolvedStoragePath ? path.join(resolvedStoragePath, SAMPLES_ROOT_FOLDER_NAME) : '');
 }
 
-async function readProtocolDirectory(protocolRootPath) {
+async function readProtocolDirectory(protocolRootPath, documentCache = new Map()) {
   const directoryPath = cleanText(protocolRootPath, 2400);
   if (!directoryPath) {
     return {
@@ -36,7 +36,7 @@ async function readProtocolDirectory(protocolRootPath) {
       };
     }
     const entries = await fs.readdir(directoryPath, { withFileTypes: true });
-    const owners = await protocolFoldersById(directoryPath);
+    const owners = await protocolFoldersById(directoryPath, [], documentCache);
     const protocols = [];
     const warnings = [];
     const alerts = [];
@@ -46,7 +46,7 @@ async function readProtocolDirectory(protocolRootPath) {
         continue;
       }
       const filePath = path.join(directoryPath, entry.name, 'protocol.md');
-      const payload = await readRecordDocument(filePath, 'protocol');
+      const payload = await readRecordDocument(filePath, 'protocol', documentCache);
       warnings.push(...payload.warnings);
       alerts.push(...payload.alerts);
       if (payload.ok) {

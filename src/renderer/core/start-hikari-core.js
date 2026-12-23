@@ -21,7 +21,8 @@ import {
   SHARED_LEFT_RAIL_CHANGED_EVENT
 } from '../app/shared-left-rail.js';
 import { normalizeStateStoragePaths } from '../modules/app-state/storage-path-normalizer.js';
-import { flushMarkdownRecordState, hasPendingMarkdownSaves, syncMarkdownRecordState } from '../services/markdown-record-storage.js';
+import { beginWorkspaceStartup } from './workspace-startup.js';
+import { createWorkspaceAutosave } from './workspace-autosave.js';
 import {
   applyAppearanceSnapshot,
   createNavigationShell
@@ -119,10 +120,11 @@ function createSearchController() {
 // failure) so the loading cover always lifts.
 export function startHikariCore({
   documentObject = document,
-  windowObject = window
+  windowObject = window,
+  state = loadState(),
+  startup = beginWorkspaceStartup(windowObject.hikariApi, state.settings.storagePath)
 } = {}) {
   installPlotlyNotifications({ documentObject, windowObject });
-  const state = loadState();
   const localization = createAppLocalization({ state, documentObject, windowObject });
   // Plugin views and registry entries must exist before the navigation shell
   // and search maps below snapshot APP_REGISTRY and the `.view` sections.
@@ -200,35 +202,19 @@ export function startHikariCore({
   let moduleRuntime = null;
   let undoService = null;
   let navigationShell = null;
-  let saveError = '';
+  let workspaceReady = false;
+  const autosave = createWorkspaceAutosave({
+    state, windowObject, documentObject,
+    isReady: () => workspaceReady,
+    onSaved: () => undoService?.acceptExternalChanges()
+  });
 
   function persistStateNow() {
     if (!maySaveServerProject(state)) return { ok: false, error: 'This server project is read only.' };
     normalizeStateStoragePaths(state);
     if (!isServerProjectTemporary(state)) persistState(state);
-    if (windowObject.hikariApi?.autoSaveDataFile && String(state.settings?.storagePath || '').trim()) {
-      return syncMarkdownRecordState(windowObject.hikariApi, state)
-        .then((result) => {
-          undoService?.acceptExternalChanges();
-          // autoSaveDataFile resolves { ok:false, error } on a write failure (it
-          // does not throw), so the result must be inspected — otherwise a failed
-          // durable save to the storage folder is lost silently.
-          if (result && result.ok === false) {
-            console.warn('Auto-save to the storage folder failed:', result.error);
-            const message = String(result.error || '').replace(/^Error:\s*/, '');
-            if (saveError !== message) {
-              saveError = message;
-              showTransientNotice(message, { type: 'error' });
-            }
-          } else {
-            saveError = '';
-          }
-          return result;
-        })
-        .catch((error) => {
-          console.warn('Auto-save to the storage folder failed:', error);
-          return { ok: false, error: error.message };
-        });
+    if (workspaceReady && windowObject.hikariApi?.autoSaveDataFile && String(state.settings?.storagePath || '').trim()) {
+      return autosave.save();
     }
   }
 
@@ -238,9 +224,9 @@ export function startHikariCore({
     return undoService ? undoService.persist(options) : persistStateNow();
   }
 
-  function renderAll() {
+  function renderAll(options) {
     localization.sync();
-    moduleRuntime?.renderAll();
+    moduleRuntime?.renderAll(options);
   }
 
   function renderRestoredState(change) {
@@ -288,8 +274,8 @@ export function startHikariCore({
   const unsavedChangesService = createUnsavedChangesService({
     moduleRegistry,
     api: windowObject.hikariApi || null,
-    flushPendingSaves: () => flushMarkdownRecordState(windowObject.hikariApi, state),
-    hasPendingSaves: hasPendingMarkdownSaves,
+    flushPendingSaves: autosave.flush,
+    hasPendingSaves: autosave.hasPendingSaves,
     externalSources: () => pluginBridge.getUnsavedSources(),
     documentObject,
     windowObject
@@ -314,11 +300,17 @@ export function startHikariCore({
     windowObject,
     onReloadRequested: unsavedChangesService.requestReload,
     onStoragePathSaved: async (storagePath, options = {}) => {
-      setServerProjectContext(state, null, windowObject);
+      // Finish the previous root's pointer update before opening another.
+      await autosave.finishStartupSave();
       const result = await storageImportController.runStorageRootImport(storagePath, {
         persistMergedState: true,
         resetWorkspace: options.resetWorkspace === true
       });
+      // A refused switch leaves the same project and its access rules active.
+      // A different root already stops matching the old context during merge.
+      if (result.ok && result.refreshed) setServerProjectContext(state, null, windowObject);
+      // A switch that broke off halfway left part of the new folder in state.
+      if (result.refreshed) workspaceReady = result.ok;
       if (result.ok || result.refreshed) undoService.reset();
       renderAll();
       return result;
@@ -367,13 +359,8 @@ export function startHikariCore({
   });
   searchController.bind(topbarSearchController);
 
-  // Protocol files saved by another process (e.g. the agent) can arrive before
-  // hydration; applying them then would be overwritten by the hydrated state, so
-  // they queue until initApp drains them.
-  let hydrationComplete = false;
-  const pendingProtocolRecordEvents = [];
-  installProjectServerSync({ state, api: windowObject.hikariApi, isReady: () => hydrationComplete,
-    flushPendingSaves: () => flushMarkdownRecordState(windowObject.hikariApi, state), persist, render: () => renderAll(),
+  installProjectServerSync({ state, api: windowObject.hikariApi, isReady: () => workspaceReady,
+    flushPendingSaves: autosave.flush, persist, render: () => renderAll(),
     isEditing: () => unsavedChangesService.getUnsavedSources().length > 0, windowObject, documentObject,
     openWorkspace: async (root, initialize) => {
       if (initialize) { storageImportController.refreshWorkspaceForStorageRoot(root); await initialize(); }
@@ -384,12 +371,24 @@ export function startHikariCore({
       undoService?.reset();
     } });
   installServerProjectReadOnly({ state, documentObject, windowObject });
-  installChemicalServerSync({ state, api: windowObject.hikariApi, isReady: () => hydrationComplete,
+  windowObject.hikariApi?.onWorkspaceReopened?.(async () => {
+    if (!workspaceReady || isServerProjectTemporary(state)) return;
+    try {
+      if (await storageImportController.refreshNewProtocols()) {
+        undoService.acceptExternalChanges();
+        const active = viewController.getActiveViewId();
+        if (active === VIEWS.PROTOCOL_MANAGEMENT) moduleRuntime.modules.protocol?.renderList?.();
+        if (active === VIEWS.BIOLOGY_NOTEBOOK) moduleRuntime.modules.biologyNotebook?.renderProtocolOptions?.();
+      }
+    } catch (error) {
+      showTransientNotice(error.message, { type: 'error' });
+    }
+  });
+  installChemicalServerSync({ state, api: windowObject.hikariApi, isReady: () => workspaceReady,
     isEditing: () => { const dialog = documentObject.getElementById('chemical-dialog-overlay'); return !!dialog && !dialog.hidden; },
     persist, render: () => moduleRuntime?.modules.labCommonInventory?.renderAll?.() });
 
-  function openStartupView() {
-    const viewId = navigationShell.resolveStartupViewId(state);
+  function openStartupView(viewId = navigationShell.resolveStartupViewId(state)) {
     navigationShell.enableLastViewPersistence();
     navigationShell.showView(viewId);
   }
@@ -407,6 +406,7 @@ export function startHikariCore({
       if (result.sidecarSync?.ok !== true) {
         return { ok: false, error: result.sidecarSync?.error || 'Could not save this workspace. Please try again.' };
       }
+      workspaceReady = true;
       undoService.reset();
       renderAll();
       windowObject.dispatchEvent(new windowObject.CustomEvent('hikari:storage-changed'));
@@ -415,17 +415,13 @@ export function startHikariCore({
     onComplete: openStartupView
   });
 
-  windowObject.hikariApi?.onPaperFileSaved?.(() => {
-    moduleRuntime.modules.papers?.handleStoredPaperSaved?.();
-  });
-
-  windowObject.hikariApi?.onProtocolRecordSaved?.((payload) => {
-    if (hydrationComplete) {
-      rendererServices.protocol.handleExternalProtocolRecordSaved(payload);
-    } else {
-      pendingProtocolRecordEvents.push(payload);
-    }
-  });
+  // A failed reopen can leave a cached path in Settings. Applying a broadcast
+  // there would persist stale records or commit a failed folder selection.
+  function applyExternalProtocol(payload) {
+    if (!workspaceReady) return;
+    if (payload?.storagePath && payload.storagePath !== state.settings.storagePath) return;
+    rendererServices.protocol.handleExternalProtocolRecordSaved(payload);
+  }
 
   async function initApp() {
     // Under Electron the preload bridge is mandatory. Without this check a build
@@ -434,12 +430,17 @@ export function startHikariCore({
     if (!windowObject.hikariApi && /\bElectron\//.test(windowObject.navigator?.userAgent || '')) {
       throw new Error('hikariApi bridge is missing: the preload script did not load');
     }
-    const hydration = await storageImportController.hydrateStateFromStorageRoot();
-    hydrationComplete = true;
-    while (pendingProtocolRecordEvents.length) {
-      const payload = pendingProtocolRecordEvents.shift();
+    const hydration = await storageImportController.hydrateStateFromStorageRoot(startup?.read);
+    workspaceReady = hydration?.ok === true;
+    if (workspaceReady) autosave.deferStartupSave();
+    const pendingProtocolRecordEvents = startup?.connect({
+      protocol: applyExternalProtocol,
+      paper: () => { if (workspaceReady) moduleRuntime.modules.papers?.handleStoredPaperSaved?.(); }
+    });
+    startup = null;
+    for (const payload of pendingProtocolRecordEvents || []) {
       try {
-        rendererServices.protocol.handleExternalProtocolRecordSaved(payload);
+        applyExternalProtocol(payload);
       } catch (error) {
         console.error('Failed to apply queued protocol record:', error);
         showTransientNotice(i18nUi.message("A protocol saved outside the app could not be applied."), { type: 'error' });
@@ -451,16 +452,14 @@ export function startHikariCore({
       api: windowObject.hikariApi, documentObject });
     navigationShell.renderAppNavigation();
     navigationShell.initNavigation();
-    renderAll();
     // Keep workspace setup outside module navigation and last-view history.
-    const storageError = state.settings?.storageImport?.error
-      || (hydration?.sidecarSync?.ok === false
-        ? hydration.sidecarSync.error || 'Could not save the workspace.' : '');
-    if (!String(state.settings?.storagePath || '').trim() || storageError) {
+    if (!String(state.settings?.storagePath || '').trim() || state.settings?.storageImport?.error) {
       storageSetup.show();
       return;
     }
-    openStartupView();
+    const startupViewId = navigationShell.resolveStartupViewId(state);
+    renderAll({ startupViewId });
+    openStartupView(startupViewId);
   }
 
   let resolveReady;

@@ -85,7 +85,9 @@ function registerDataIpc(deps = {}) {
     if (!data) {
       return { ok: false, error: 'Missing data payload.' };
     }
-    const result = await mainDataHelpers.autoSaveDataFile({ data, filePath });
+    const result = await mainDataHelpers.autoSaveDataFile({
+      data, filePath, deletedProtocolIds: asArray(normalizedPayload.deletedProtocolIds)
+    });
     if (result?.ok) {
       await mirrorStorageRoot(data?.settings?.storagePath);
       deps.onWorkspaceSaved?.(data?.settings?.storagePath);
@@ -115,6 +117,13 @@ function registerDataIpc(deps = {}) {
     const storageRoot = await readConfiguredStorageRoot();
     if (!storageRoot) {
       return { ok: false, error: 'No storage path is configured yet.' };
+    }
+    // During a folder switch the recorded root is still the old folder until the
+    // new one's first full save, which writes these chemicals itself. Writing
+    // them here would replace the old folder's inventory.
+    const snapshotRoot = cleanText(snapshot.settings?.storagePath, 2400);
+    if (snapshotRoot && path.resolve(snapshotRoot) !== path.resolve(storageRoot)) {
+      return { ok: true, skipped: true };
     }
     if (mode.toLowerCase() !== 'chemical') {
       return { ok: false, error: `Unsupported sqlite bundle mode: ${mode || '(none)'}` };
@@ -328,7 +337,8 @@ function registerDataIpc(deps = {}) {
       return { ok: false, error: 'Missing storage path.' };
     }
     try {
-      const imported = await importStorageRoot({ storagePath });
+      const imported = await importStorageRoot(normalizedPayload.protocolsOnly === true
+        ? { storagePath, protocolsOnly: true } : { storagePath });
       return { ok: true, ...imported };
     } catch (error) {
       return { ok: false, error: String(error?.message || error) };

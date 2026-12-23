@@ -21,24 +21,26 @@
         </div>
       </dialog>
       <div id="papers-layout" class="papers-layout is-comments-collapsed left-rail-template left-rail-template--preserve-columns-on-narrow" data-left-rail-foldable="true">
-        <aside id="papers-library-rail" class="papers-library-rail app-left-rail left-rail-template__rail left-rail-template__rail--pinned" data-sync-left-rail>
+        <aside id="papers-library-rail" class="papers-library-rail app-left-rail left-rail-template__rail left-rail-template__rail--pinned" data-sync-left-rail aria-label="Papers" data-i18n-aria-label="papers.library.title">
           <div class="papers-library-pinned left-rail-template__pinned">
             <div class="papers-library-header">
-              <div class="papers-library-heading">
-                <h2 class="papers-library-title" data-i18n="papers.library.title">Papers</h2>
-                <span id="papers-library-count" class="papers-library-count" aria-label="0 papers" data-i18n-aria-label="papers.library.count" data-i18n-params='{"count":0}'>0</span>
-              </div>
+              <label class="left-rail-template__search papers-library-search">
+                <input id="papers-library-search" type="search" placeholder="Search papers" aria-label="Search folders, titles, authors, or DOI" aria-controls="journal-club-list" autocomplete="off" data-i18n-placeholder="papers.library.searchPlaceholder" data-i18n-aria-label="papers.library.searchLabel" />
+              </label>
+              <button type="button" class="ghost-btn papers-find-trigger" id="papers-find-trigger" data-requires-agent aria-haspopup="dialog" aria-controls="papers-find"
+                aria-label="Find papers with AI" title="Find papers with AI" data-i18n-aria-label="papers.find.title" data-i18n-title="papers.find.title">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M10 4c1 6 2 8 8 9-6 1-7 3-8 9-1-6-2-8-8-9 6-1 7-3 8-9ZM19 2v6m-3-3h6"/>
+                </svg>
+                <span data-i18n="papers.find.short">AI</span>
+              </button>
               <button type="button" id="paper-upload-trigger" class="ghost-btn papers-library-upload-btn" aria-label="Import PDF" title="Import PDF" data-i18n-aria-label="papers.library.upload" data-i18n-title="papers.library.upload">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <path d="M12 3v12M7 10l5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"></path>
                 </svg>
                 <span data-i18n="papers.library.import">Import</span>
               </button>
             </div>
-            <label class="left-rail-template__search papers-library-search">
-              <input id="papers-library-search" type="search" placeholder="Search papers" aria-label="Search folders, titles, authors, or DOI" aria-controls="journal-club-list" autocomplete="off" data-i18n-placeholder="papers.library.searchPlaceholder" data-i18n-aria-label="papers.library.searchLabel" />
-            </label>
-            <button type="button" class="ghost-btn papers-find-trigger" id="papers-find-trigger" data-requires-agent aria-haspopup="dialog" aria-controls="papers-find" data-i18n="papers.find.title">Find papers with AI</button>
             <p id="paper-folder-selection" class="papers-library-status" hidden><span data-i18n="papers.full.7ece2f33">No folder selected</span></p>
           </div>
           <div class="papers-library-scroll left-rail-template__scroll">
